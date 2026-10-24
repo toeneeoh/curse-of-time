@@ -11,6 +11,7 @@ OnInit.final("Chaos", function(Require)
     Require('ItemEventRegistry')
     Require('FactionMining')
     Require('FactionEvents')
+    Require('ScarabEntranceShop')
 
     god_portal = nil ---@type unit 
 
@@ -242,6 +243,7 @@ OnInit.final("Chaos", function(Require)
 
         FactionMining.activate()
         FactionEvents.activate()
+        ScarabEntrance.activate()
         CHAOS_LOADING = false
     end
 

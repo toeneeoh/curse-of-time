@@ -86,4 +86,13 @@ assert(d:queue(1))
 for pid = 1, 3 do Hero[pid].near = false end
 periodic[#periodic].fn()
 assert(not QUEUE_DUNGEON and #QUEUE_GROUP == 0, 'An empty queue must close')
+Hero[1].near, Hero[1].level = true, 449
+d.level, d.chaos_only, CHAOS_MODE, CHAOS_LOADING = 450, true, false, false
+assert(not d:queue(1), 'Chaos-only dungeons reject pre-Chaos participants')
+CHAOS_MODE = true
+assert(not d:queue(1), 'Level 449 must not enter a level-450 dungeon')
+Hero[1].level = 450
+assert(d:queue(1), 'Level 450 must qualify')
+CHAOS_LOADING = true; periodic[#periodic].fn()
+assert(not QUEUE_DUNGEON, 'A world transition invalidates the pending roster')
 print('PASS: standalone dungeon queue, readiness, live roster, replacement heroes, delayed start validation, managed entry and teardown.')

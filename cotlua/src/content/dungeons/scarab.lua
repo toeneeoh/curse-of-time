@@ -9,10 +9,14 @@ OnInit.final('ScarabDungeon', function(Require)
     DUNGEON_SCARAB = Dungeon.define('scarab_crawl')
     local dungeon = DUNGEON_SCARAB
     dungeon.name = 'Scarab Tunnels'
-    dungeon.level = 500 -- Provisional: intended for max-upgrade Azazoth gear.
+    dungeon.level = 450
+    dungeon.chaos_only = true
     dungeon.queue_x, dungeon.queue_y = 16000., 6311.
     dungeon.managed_entry = true -- Crawl owns camera, positioning and teardown.
-    function dungeon:canStart() return ScarabCrawl.canStart() end
+    function dungeon:canStart()
+        if not CHAOS_MODE or CHAOS_LOADING then return false, 'The Scarab Expedition opens in Chaos.' end
+        return ScarabCrawl.canStart()
+    end
 
     -- The allocated corner has already been cleared/flattened in the editor.
     -- This flag authorizes generation; it does not edit terrain at startup.

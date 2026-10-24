@@ -22,6 +22,7 @@ OnInit.final("Faction", function(Require)
     }
     local player_faction = {}
     local pending_faction = {}
+    local selection_requests = {}
     ---@class FactionViewAdapter
     ---@field onSelected fun(faction: Faction, pid: integer)
     ---@field promptJoin fun(faction: Faction, pid: integer, callback: fun(pid: integer): boolean): boolean
@@ -441,6 +442,15 @@ OnInit.final("Faction", function(Require)
             or not IsUnitInRange(faction.leader, Hero[pid], 1000.) then
             return
         end
+
+        -- Native selection, mouse release and UI refresh can report the same
+        -- click separately. Commit the interaction once, without delaying it.
+        if selection_requests[pid] and selection_requests[pid].unit == selected then return end
+        local request = {unit = selected}
+        selection_requests[pid] = request
+        TimerQueue:callDelayed(.25, function()
+            if selection_requests[pid] == request then selection_requests[pid] = nil end
+        end)
 
         if view then
             view.onSelected(faction, pid)
@@ -911,6 +921,7 @@ OnInit.final("Faction", function(Require)
     end
 
     local function clear_player(pid)
+        selection_requests[pid] = nil
         player_faction[pid] = nil
         pending_faction[pid] = nil
         clear_quest_state(pid)

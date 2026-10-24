@@ -28,6 +28,7 @@ OnInit.final("Dungeons", function(Require)
     ---@field queue_y number
     ---@field starting? boolean
     ---@field managed_entry? boolean
+    ---@field chaos_only? boolean
     ---@field canStart? fun(self: Dungeon): boolean, string?
     ---@field onStart fun(self: Dungeon)
     ---@field queue fun(self: Dungeon, pid: integer): boolean, string?
@@ -177,6 +178,7 @@ OnInit.final("Dungeons", function(Require)
         local function eligible(self, pid)
             local hero = Hero[pid]
             return hero and UnitAlive(hero) and not Unit[hero].busy
+                and (not self.chaos_only or (CHAOS_MODE and not CHAOS_LOADING))
                 and GetHeroLevel(hero) >= self.level
                 and IsUnitInRangeXY(hero, self.queue_x, self.queue_y, 750.)
         end

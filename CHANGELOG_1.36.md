@@ -74,7 +74,7 @@ Verification notes and remaining editorial checks are kept in
 ## Dungeons
 
 - Added a dungeon ready-check window showing party readiness, with controls to ready up and start the run.
-- Added a level-500 Scarab Tunnels preview with seeded room layouts, branching passages, and doorway traversal. Boss access and rewards are still in development.
+- Added a level-450 Scarab Tunnels preview with seeded room layouts, branching passages, and doorway traversal. The expedition appears after Chaos begins. Boss access and rewards are still in development.
 
 ## Factions
 
@@ -82,6 +82,7 @@ Verification notes and remaining editorial checks are kept in
 - Faction membership, rank progress, unspent Faction Points, and completed quest rotations save with the character.
 - Added rotating faction contracts.
 - Players may change factions after the switching cooldown.
+- Fixed duplicate faction warnings and prompts from a single selection.
 - Added mining deposits for Cave Voyagers, including rare and guarded deposits.
 - Added rare hunts and empowered rare creatures for Ashen Vanguard.
 - Added rotating faction events: Cave Voyagers' Hold the Line, Stormwatch's Eye of the Storm, and Ashen Vanguard's Grand Hunt.

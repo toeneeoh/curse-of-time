@@ -4,6 +4,7 @@ local _ENV = env
 OnInit = {final = function(_, fn) fn(function() end) end}
 FourCC, Player = function(id) return id end, function(id) return id end
 PLAYER_NEUTRAL_PASSIVE, ABIL_AVUL = 15, 'invuln'
+CHAOS_MODE, CHAOS_LOADING = false, false
 Hero, Unit = {}, {}
 for pid = 1, 3 do Hero[pid] = {}; Unit[Hero[pid]] = {busy = false} end
 TableHas = function(t, value) for _, v in ipairs(t) do if v == value then return true end end return false end
@@ -38,7 +39,11 @@ local function source(path)
 end
 source('content/dungeons/scarab.lua')
 local d = DUNGEON_SCARAB
-assert(d.managed_entry and d.level == 500 and d.queue_x == 16000 and d.queue_y == 6311 and prepared)
+assert(d.managed_entry and d.level == 450 and d.chaos_only and d.queue_x == 16000 and d.queue_y == 6311 and prepared)
+assert(not d:canStart(), 'Public dungeon must reject pre-Chaos access')
+CHAOS_MODE = true
+assert(d:canStart())
+CHAOS_LOADING = true; assert(not d:canStart()); CHAOS_LOADING = false
 d.players, d.started = {1, 2}, true; d:onStart()
 assert(#entered == 2 and entered[1][2] == entered[2][2], 'Party must enter one shared seed')
 assert(Unit[Hero[1]].busy and Unit[Hero[2]].busy and teleports[1] and teleports[2])
@@ -51,13 +56,20 @@ deferred[1](); assert(stopped == 1)
 d.players, d.started, failure = {1, 2}, true, 2; d:onStart()
 assert(not d.started and #d.players == 0 and next(members) == nil and not Unit[Hero[1]].busy and not teleports[1])
 local merchant, catalog, offer
-CreateUnit = function(owner, id, x, y) merchant = {owner = owner, id = id, x = x, y = y, removed_abilities = {}}; return merchant end
+local merchant_count = 0
+CreateUnit = function(owner, id, x, y) merchant_count = merchant_count + 1; merchant = {owner = owner, id = id, x = x, y = y, removed_abilities = {}}; return merchant end
 BlzSetUnitName = function(u, name) u.name = name end
 UnitAddAbility = function(u, id) u.ability = id end
 UnitRemoveAbility = function(u, id) u.removed_abilities[id] = true end
 CreateShop = function(id, range) catalog = {id, range} end
 ShopAddOffer = function(_, value) offer = value end
+CHAOS_MODE = false
 source('content/shops/scarab_entrance.lua')
+assert(not merchant and not offer.availability(1), 'Expedition must not exist or be accessible before Chaos')
+ScarabEntrance.activate(); assert(not merchant)
+CHAOS_MODE = true
+ScarabEntrance.activate(); ScarabEntrance.activate()
+assert(merchant_count == 1, 'Chaos activation must not create duplicate entrances')
 assert(merchant.id == 'nmrk' and merchant.x == 16000 and merchant.y == 6311)
 assert(merchant.removed_abilities.Asid and merchant.removed_abilities.Asud)
 assert(catalog[2] == 750 and offer.key == 'scarab_dungeon_entrance' and offer.price == 0)
