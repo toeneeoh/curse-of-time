@@ -2,6 +2,8 @@ OnInit.final("Xallarath", function(Require)
     Require('BossSchema')
     Require("Spells")
     Require("SpellTools")
+    Require('XallarathSiege')
+    Require('XallarathLayout')
 
     local TQ = TimerQueue
     local distance = MISSILE_DISTANCE
@@ -12,19 +14,14 @@ OnInit.final("Xallarath", function(Require)
     do
         local thistype = REINFORCEMENTS
 
-        local function summon(angle, x, y)
-            UnitApplyTimedLife(CreateUnit(PLAYER_BOSS, FourCC('o034'), x + 400 * math.cos((angle + 90) * bj_DEGTORAD), y + 400 * math.sin((angle + 90) * bj_DEGTORAD), angle), FourCC('BTLF'), 120.)
-            UnitApplyTimedLife(CreateUnit(PLAYER_BOSS, FourCC('o034'), x + 400 * math.cos((angle - 90) * bj_DEGTORAD), y + 400 * math.sin((angle - 90) * bj_DEGTORAD), angle), FourCC('BTLF'), 120.)
-        end
-
         local function onStruck(target)
-            if GetWidgetLife(target) <= BlzGetUnitMaxHP(target) * 0.5 then
+            if GetWidgetLife(target) <= BlzGetUnitMaxHP(target) * 0.5 and XallarathSiege.canReinforce(target) then
                 if CastSpell(target, thistype.id, 0., 3, 1.) then
                     FloatingTextUnit(thistype.tag, target, 1.75, 100, 0, 12, 255, 0, 0, 0, true)
-                    local angle, x, y = GetUnitFacing(target), GetUnitX(target), GetUnitY(target)
-                    DestroyEffect(AddSpecialEffect("Abilities\\Spells\\Demon\\DarkPortal\\DarkPortalTarget.mdl", x + 400. * math.cos((angle + 90) * bj_DEGTORAD), y + 400. * math.sin((angle + 90) * bj_DEGTORAD)))
-                    DestroyEffect(AddSpecialEffect("Abilities\\Spells\\Demon\\DarkPortal\\DarkPortalTarget.mdl", x + 400. * math.cos((angle - 90) * bj_DEGTORAD), y + 400. * math.sin((angle - 90) * bj_DEGTORAD)))
-                    TQ:callDelayed(2., summon, angle, x, y)
+                    for _, post in ipairs(XallarathLayout.outposts) do
+                        DestroyEffect(AddSpecialEffect("Abilities\\Spells\\Demon\\DarkPortal\\DarkPortalTarget.mdl", post.summon.x, post.summon.y))
+                    end
+                    TQ:callDelayed(2., XallarathSiege.spawnReinforcements, target)
                 end
             end
         end
@@ -131,7 +128,7 @@ OnInit.final("Xallarath", function(Require)
 
         ---@type fun(pt: PlayerTimer): boolean
         local function fireball(pt)
-            if UnitAlive(pt.source) then
+            if UnitAlive(pt.source) and XallarathSiege.isCurrent(pt.caster) then
                 local x = GetUnitX(pt.source)
                 local y = GetUnitY(pt.source)
 
@@ -171,10 +168,8 @@ OnInit.final("Xallarath", function(Require)
 
         ---@type fun(pt: PlayerTimer): boolean
         local function focus_fire(pt)
-            local x = GetUnitX(pt.source)
-            local y = GetUnitY(pt.source)
-
-            if UnitAlive(pt.source) then
+            if UnitAlive(pt.source) and XallarathSiege.isCurrent(pt.caster) then
+                local x, y = GetUnitX(pt.source), GetUnitY(pt.source)
                 if pt.target == nil then
                     local ug = CreateGroup()
                     MakeGroupInRange(BOSS_ID, ug, x, y, 4000., Condition(FilterEnemy))
@@ -186,9 +181,10 @@ OnInit.final("Xallarath", function(Require)
                         IssueTargetOrder(pt.source, "attack", pt.target)
 
                         if not pt.lfx then
-                            pt.lfx = AddLightning("RLAS", false, x, y, GetUnitX(pt.target), GetUnitY(pt.target))
+                            pt.lfx = AddLightningEx("RLAS", false, x, y, BlzGetUnitZ(pt.source) + 50.,
+                                GetUnitX(pt.target), GetUnitY(pt.target), BlzGetUnitZ(pt.target) + 50.)
                         else
-                            MoveLightningEx(pt.lfx, false, x, y, BlzGetUnitZ(pt.source) + GetUnitFlyHeight(pt.source) + 50., GetUnitX(pt.target), GetUnitY(pt.target), BlzGetUnitZ(pt.target) + 50.)
+                            MoveLightningEx(pt.lfx, false, x, y, BlzGetUnitZ(pt.source) + 50., GetUnitX(pt.target), GetUnitY(pt.target), BlzGetUnitZ(pt.target) + 50.)
                         end
                     end
 
@@ -196,7 +192,7 @@ OnInit.final("Xallarath", function(Require)
 
                     return true
                 else
-                    if not IsUnitVisible(pt.target, PLAYER_BOSS) or UnitDistance(pt.source, pt.target) > 4000. then
+                    if not UnitAlive(pt.target) or not IsUnitVisible(pt.target, PLAYER_BOSS) or UnitDistance(pt.source, pt.target) > 4000. then
                         pt.target = nil
                         pt.time = 0.
                         pt.agi = 0
@@ -206,7 +202,7 @@ OnInit.final("Xallarath", function(Require)
                         BlzStartUnitAbilityCooldown(pt.source, FOCUS_FIRE_ID, 0.001)
                     else
                         pt.time = pt.time + FPS_32
-                        MoveLightningEx(pt.lfx, false, x, y, BlzGetUnitZ(pt.source) + GetUnitFlyHeight(pt.source) + 50., GetUnitX(pt.target), GetUnitY(pt.target), BlzGetUnitZ(pt.target) + 50.)
+                        MoveLightningEx(pt.lfx, false, x, y, BlzGetUnitZ(pt.source) + 50., GetUnitX(pt.target), GetUnitY(pt.target), BlzGetUnitZ(pt.target) + 50.)
 
                         CastSpell(pt.source, FOCUS_FIRE_ID, 5., 0, 1.)
 
@@ -225,47 +221,44 @@ OnInit.final("Xallarath", function(Require)
             return false
         end
 
-        local function spawn_archer(x, y, height)
+        local function spawn_archer(caster, x, y)
             local pt = TimerList[BOSS_ID]:add()
             pt.source = CreateUnit(PLAYER_BOSS, FourCC('o001'), x, y, 0.)
-            if UnitAddAbility(pt.source, FourCC('Amrf')) then
-                UnitRemoveAbility(pt.source, FourCC('Amrf'))
-            end
-            SetUnitFlyHeight(pt.source, height, 0.)
-            ShowUnit(pt.source, false)
-            ShowUnit(pt.source, true)
-            UnitApplyTimedLife(pt.source, FourCC('BTLF'), 300.)
+            pt.caster = caster
+            if not XallarathSiege.trackAmbusher(caster, pt.source) then pt:destroy(); return end
+            SetUnitFlyHeight(pt.source, 0., 0.)
+            SetUnitPosition(pt.source, x, y)
+            UnitApplyTimedLife(pt.source, FourCC('BTLF'), 90.)
             pt:startLoop(FPS_32, focus_fire)
         end
 
-        local function spawn_mage(x, y, height)
+        local function spawn_mage(caster, x, y)
             local pt = TimerList[BOSS_ID]:add()
             pt.source = CreateUnit(PLAYER_BOSS, FourCC('o000'), x, y, 0.)
+            pt.caster = caster
+            if not XallarathSiege.trackAmbusher(caster, pt.source) then pt:destroy(); return end
             pt.ug = CreateGroup()
-            if UnitAddAbility(pt.source, FourCC('Amrf')) then
-                UnitRemoveAbility(pt.source, FourCC('Amrf'))
-            end
-            SetUnitFlyHeight(pt.source, height, 0.)
-            ShowUnit(pt.source, false)
-            ShowUnit(pt.source, true)
-            UnitApplyTimedLife(pt.source, FourCC('BTLF'), 300.)
+            SetUnitFlyHeight(pt.source, 0., 0.)
+            SetUnitPosition(pt.source, x, y)
+            UnitApplyTimedLife(pt.source, FourCC('BTLF'), 90.)
             pt:startLoop(1., fireball)
         end
 
         local function onStruck(target)
-            if GetWidgetLife(target) <= BlzGetUnitMaxHP(target) * 0.9 then
+            if GetWidgetLife(target) <= BlzGetUnitMaxHP(target) * 0.9 and XallarathSiege.canAmbush(target) then
                 if CastSpell(target, thistype.id, 0., 3, 1.) then
-                    spawn_archer(12349., -15307., 770.)
-                    spawn_archer(13500., -12300., 575.)
-                    spawn_archer(14079., -11550., 575.)
-                    spawn_mage(14315., -12863., 770.)
-                    spawn_mage(11788., -14279., 575.)
-                    spawn_mage(11214., -15133., 575.)
+                    for index, post in ipairs(XallarathLayout.outposts) do
+                        for slot, point in ipairs(post.spawns) do
+                            local spawn = (index + slot) % 2 == 0 and spawn_archer or spawn_mage
+                            spawn(target, point.x, point.y)
+                        end
+                    end
                 end
             end
         end
 
         function thistype.onSetup(u)
+            XallarathSiege.bindBoss(u)
             EVENT_ENEMY_AI:register_unit_action(u, onStruck)
         end
     end

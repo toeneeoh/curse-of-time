@@ -1,6 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),zlib=require('node:zlib');
 const N=require('./overworld_native'),patch=require('../assets/overworld/native_patch.json'),layout=require('../assets/overworld/layout.json');
+const presentation=require('./update_boss_presentation');
 const directory=process.argv[2];if(!directory)throw Error('Original editable map or backup directory required');
 const before=Object.fromEntries(Object.keys(patch.files).map(name=>{
     const p=patch.files[name],original=path.join(directory,name),backup=path.resolve(__dirname,'../../output/overworld-backup',name+'.'+p.before+'.bak');
@@ -27,8 +28,27 @@ assert(!newDoo.records.some(r=>r.id==='B0XB'));
 for(const ext of ['w3d','w3b','w3u']) {
     const old=N.objects(before['war3map.'+ext],ext==='w3d'),next=N.objects(after['war3map.'+ext],ext==='w3d');
     assert(N.encodeObjects(old).equals(before['war3map.'+ext]));
-    for(const r of old.tables.flat())assert(next.tables.flat().find(n=>n.id===r.id).bytes.equals(r.bytes),'Unrelated object changed '+r.id);
+    const expected=ext==='w3u'?N.objects(presentation.transform(before['war3map.w3u'])).tables.flat():old.tables.flat();
+    for(const r of expected)assert(next.tables.flat().find(n=>n.id===r.id).bytes.equals(r.bytes),'Unrelated object changed '+r.id);
 }
+for(const [name,skin]of [['war3map.w3u',false],['war3mapSkin.w3u',true]]){
+    // The only additional gameplay object is the existing waypoint definition.
+    const withWaypoint=N.objects(before[name]);
+    if(!skin)withWaypoint.tables[1].push(N.objects(after[name]).tables[1].find(r=>r.id==='nWPT'));
+    presentation.verify(N.encodeObjects(withWaypoint),after[name],skin);
+    const records=N.objects(after[name]).tables.flat();
+    for(const [id,fields]of Object.entries(presentation.CHANGES)){
+        const r=records.find(r=>r.id===id);if(skin&&!r)continue;
+        assert(r,'Missing presentation target '+id);
+        for(const [name,[type,value]]of Object.entries(fields)){
+            const field=r.fields.find(f=>f.field===name);
+            if(skin&&name!=='uico'&&!field)continue;
+            assert.equal(field?.type,type,id+'.'+name+' type');
+            assert.equal(field?.value,value,id+'.'+name+' value');
+        }
+    }
+}
+console.log('All five boss icons and ambusher movement fields authored in native objects/skins; unrelated fields preserved.');
 for(let i=16;i<wp.b.length;i++)assert.equal(wp.b[i]&~2,oldWp.b[i]&~2,'Non-walkability pathing flag changed');
 // Texture variation is a custom-atlas selector here, not random visual noise.
 assert(after['war3map.w3e'].subarray(0,t.start).equals(before['war3map.w3e'].subarray(0,t.start)));
@@ -64,6 +84,10 @@ for(const s of layout.sites) {
 }
 const x=layout.xallarath;
 route(x.approach.slice(0,2),x.boss,x.bounds.map((v,i)=>v+(i<2?-300:300)));
+for(const post of x.outposts){
+    for(const p of [post,...post.spawns,post.summon])route(x.boss,[p.x,p.y],x.bounds);
+    console.log(post.name+': boss, siege pad and all ambush/reinforcement positions connected.');
+}
 assert(x.bossFloor>400&&x.bossFloor<470);
 assert.equal(x.bridge.id,'D08J');assert.equal(x.bridge.modelScale,2.5);
 const originalBridge=oldDoo.records.find(r=>r.id==='D08J');

@@ -43,7 +43,8 @@ public class MeasureOverworldModels {
     }
     public static void main(String[] args)throws Exception {
         String[] names={"NorthrendWall","WoodWall135","Barrens Large Rock","Good Tent","MedMines","LumberMill",
-            "Crate","ConjuringTower","DragonmawBannerHQ","Firelands_Mainbridge_Complete","Firelands_Raid_Ragnaros_Platform_Phase0"};
+            "Crate","ConjuringTower","DragonmawBannerHQ","Firelands_Mainbridge_Complete","Firelands_Raid_Ragnaros_Platform_Phase0",
+            "TWcolumn2E4DoubleE","draenei_Floor1","draenei_Floor2","blackwingdescent_lava_round_room_02_2"};
         try(PrintWriter out=new PrintWriter(new File(args[1]),"UTF-8")) {
             out.print("{");boolean firstModel=true;
             for(String name:names) {

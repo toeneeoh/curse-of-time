@@ -15,7 +15,9 @@ Verification notes and remaining editorial checks are kept in
 - Removed homes and bases. Factions replace their progression role, and gaining experience no longer requires a home.
 - Added enclosed overworld camps for the three factions, with dedicated courtyards, entrances, quartermasters, and waypoints.
 - Added travel between town and discovered faction waypoints. Town starts unlocked; other waypoints must be visited by each character during the current game.
-- Reworked Xallarath's approach pathing and added invisible walking-height supports fitted to the existing bridge, preserving its original placement and appearance.
+- Reworked Xallarath's approach and side-platform pathing, with invisible walking-height supports fitted to the existing scenery.
+- Replaced the remote Forgotten Barracks with two War Gates on Xallarath's northern and western platforms. Destroy both to break his barrier; each gate sends capped waves while heroes are nearby.
+- Moved Xallarath's ambush and heavy reinforcements onto those platforms. Ambushers now use the walking surfaces, with beams aligned to their actual height.
 - Raised the hero level cap to 500 and the total stat cap to 255,000.
 - Completely reworked the XP and kill-reward systems. Leveling now follows a smoother progression curve instead of the old home-dependent XP rates and steep late-game XP slowdown.
 - Reworked how XP and gold are shared with nearby allies.
@@ -58,6 +60,7 @@ Verification notes and remaining editorial checks are kept in
 - Added Drop Rate and Boss Drop Rate to the stat display.
 - Added a completely new multiboard with boss health, retarget timing, current target, fight duration, individual damage contribution, and DPS.
 - Added boss drop previews showing current drop chances.
+- Updated Nerubian Empress, Satan, Thanatos, Pure Existence, and Xallarath's unit icons to better match their models.
 - Added a Damage Log and improved reward notifications.
 - Added an on-screen tracker for active repeatable kill quests.
 - Added a new shop interface for buying and crafting. Crafting and upgrading can use items from all 24 inventory/backpack slots.

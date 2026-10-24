@@ -41,6 +41,8 @@ for(const cfg of configs){
         marker(s.cx,s.cy-1100,'ENTRANCE',[153,239,151]);
     }else{
         const x=layout.xallarath;outline(x.bridgeHull,[90,222,255]);outline(x.platformHull,[255,205,110]);
+        for(const r of x.sideFloorHulls||[])outline(r.hull,[140,175,195]);
+        for(const post of x.outposts||[])marker(post.x,post.y,post.name,[255,210,100]);
         for(const r of layout.heightSupports){const [px,py]=pos(r.x,r.y);pixel(px,py,[120,240,200]);}
         marker(...x.approach.slice(0,2),'APPROACH',[153,239,151]);marker(...x.boss,'XALLARATH',[236,120,255]);
     }

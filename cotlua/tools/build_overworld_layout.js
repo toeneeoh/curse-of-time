@@ -3,6 +3,8 @@
 // node cotlua/tools/build_overworld_layout.js <map-directory> <measured.json>
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),N=require('./overworld_native');
+const {sidePaths}=require('./xallarath_side_paths');
+const presentation=require('./update_boss_presentation');
 const ASSETS=path.resolve(__dirname,'../assets/overworld');
 const OUTPUT=path.resolve(__dirname,'../../output/overworld');
 const SITES=[
@@ -46,7 +48,7 @@ function vertices(t,bounds,callback){
 function build(directory,measurementFile){
     fs.mkdirSync(ASSETS,{recursive:true});fs.mkdirSync(OUTPUT,{recursive:true});
     const measured=JSON.parse(fs.readFileSync(measurementFile,'utf8'));
-    const names=['war3map.w3e','war3map.wpm','war3map.doo','war3map.w3d','war3map.w3b','war3map.w3u'];
+    const names=['war3map.w3e','war3map.wpm','war3map.doo','war3map.w3d','war3map.w3b','war3map.w3u','war3mapSkin.w3u'];
     const priorFile=path.join(ASSETS,'native_patch.json');
     const prior=fs.existsSync(priorFile)?JSON.parse(fs.readFileSync(priorFile,'utf8')):null;
     // Always rebuild from the original audit, including when correcting our own
@@ -182,52 +184,59 @@ function build(directory,measurementFile){
     // Keep upward deck faces below the surrounding blades, not a material-name guess.
     const platformLocal=surface(platformModel,[0,1,2,3,4,5,6,7,8,9]).filter(tri=>tri.every(v=>v[2]>=95&&v[2]<=135));
     const bridgeWorld=bridgeLocal.map(tri=>tri.map(v=>N.transform(v,bridge))),platformWorld=platformLocal.map(tri=>tri.map(v=>N.transform(v,platform)));
+    const sides=sidePaths(measured,doo.records,definitions,ray);
     const fullHull=N.hull([...points(bridgeModel).map(v=>N.transform(v,bridge)),...points(platformModel).map(v=>N.transform(v,platform))]);
     function bridgeFloor(x,y){const [lx,ly]=localXY(bridge,x,y);return lx>=-245&&lx<=280&&Math.abs(ly)<=45?ray(bridgeWorld,x,y):-Infinity;}
     function platformFloor(x,y){
         const [lx,ly]=localXY(platform,x,y);
         const arena=lx>=-185&&lx<=185&&ly>=-145&&ly<=150;
         const stairs=lx>170&&lx<=215&&Math.abs(ly)<=65;
-        return arena||stairs?ray(platformWorld,x,y):-Infinity;
+        const northEntry=lx>=20&&lx<=155&&ly>=-205&&ly< -135;
+        const westEntry=lx>=-95&&lx<=95&&ly>145&&ly<=215;
+        return arena||stairs||northEntry||westEntry?ray(platformWorld,x,y):-Infinity;
     }
     const entrance=N.transform([280,0,0],bridge),approach=N.transform([340,0,0],bridge);
-    const navBounds=extent(fullHull,192);
+    const sideHull=N.hull(sides.hulls.flatMap(r=>r.hull));
+    const navBounds=extent(N.hull([...fullHull,...sideHull]),192);
     raster(wp,t,navBounds,(x,y,ix,iy)=>{
-        if(N.distance(x,y,fullHull)>160)return;
-        const [lx,ly]=localXY(bridge,x,y),floor=Math.max(bridgeFloor(x,y),platformFloor(x,y));
+        if(N.distance(x,y,fullHull)>160&&N.distance(x,y,sideHull)>48)return;
+        const [lx,ly]=localXY(bridge,x,y),floor=Math.max(bridgeFloor(x,y),platformFloor(x,y),sides.floor(x,y));
         const land=lx>=275&&lx<=350&&Math.abs(ly)<=45;
-        if(N.distance(x,y,fullHull)>32&&!land)return;
+        if(N.distance(x,y,fullHull)>32&&N.distance(x,y,sideHull)>32&&!land)return;
         wp.block(ix,iy,!(Number.isFinite(floor)||land)||x>16320||y<-16384);
     });
     // Only height-simulation objects may change in this area. Refit existing
     // small invisible platforms where present and fill missing bridge support.
-    const supportBounds=extent(N.hull(points(bridgeModel).map(v=>N.transform(v,bridge))),96);
+    const bridgeHull=N.hull(points(bridgeModel).map(v=>N.transform(v,bridge)));
+    const supportBounds=extent(N.hull([...bridgeHull,...sideHull]),96);
     const supportCandidates=doo.records.filter(r=>['OTip','OTis'].includes(r.id)
         &&r.x>=supportBounds[0]&&r.x<=supportBounds[2]&&r.y>=supportBounds[1]&&r.y<=supportBounds[3]);
     for(const r of supportCandidates) {
-        const floor=Math.max(bridgeFloor(r.x,r.y),platformFloor(r.x,r.y));
+        const floor=Math.max(bridgeFloor(r.x,r.y),platformFloor(r.x,r.y),sides.floor(r.x,r.y));
         if(!Number.isFinite(floor))continue;
         const zBefore=r.z;r.z=floor-(r.id==='OTip'?2.9479:1.9479);N.writeTransform(r);
         report.heightSupports.push({id:r.id,editorId:r.editorId,x:r.x,y:r.y,z:r.z,zBefore,action:'refitted'});
     }
     for(let y=Math.ceil(supportBounds[1]/64)*64;y<=supportBounds[3];y+=64)
         for(let x=Math.ceil(supportBounds[0]/64)*64;x<=supportBounds[2];x+=64) {
-            const floor=Math.max(bridgeFloor(x,y),platformFloor(x,y)),[px]=localXY(platform,x,y);
-            if(!Number.isFinite(floor)||px<170)continue; // Existing B00O already supports the main arena.
+            const sideFloor=sides.floor(x,y),floor=Math.max(bridgeFloor(x,y),platformFloor(x,y),sideFloor),[px]=localXY(platform,x,y);
+            if(!Number.isFinite(floor)||(px<170&&!Number.isFinite(sideFloor)))continue;
             if(supportCandidates.some(r=>Math.abs(r.x-x)<16&&Math.abs(r.y-y)<16))continue;
             const r=N.placement('OTis',x,y,floor-1.9479,0,[1,1,1],editorId++,true);
             r.bytes[44]=6;doo.records.push(r);
             report.heightSupports.push({id:r.id,editorId:r.editorId,x,y,z:r.z,floor,action:'added'});
         }
-    report.xallarath={placementPolicy:'All visible scenery and underlying terrain restored byte-for-byte.',
+    report.xallarath={placementPolicy:'All visible scenery and underlying terrain restored byte-for-byte.',sideFloorHulls:sides.hulls,outposts:sides.outposts,
         bridge:{id:bridge.id,x:bridge.x,y:bridge.y,z:bridge.z,angle:bridge.angle,scale:bridge.scale,modelScale:bridge.modelScale},
         bounds:navBounds,entrance,approach,boss:[16080,-16048],bossFloor:platformFloor(16080,-16048),bridgeHull:N.hull(points(bridgeModel).map(v=>N.transform(v,bridge))),
         platformHull:N.hull(points(platformModel).map(v=>N.transform(v,platform)))};
     const after={'war3map.w3e':t.b,'war3map.wpm':wp.b,'war3map.doo':N.encodePlacements(doo),
-        'war3map.w3d':before['war3map.w3d'],'war3map.w3b':before['war3map.w3b'],'war3map.w3u':N.encodeObjects(units)};
+        'war3map.w3d':before['war3map.w3d'],'war3map.w3b':before['war3map.w3b'],
+        'war3map.w3u':presentation.transform(N.encodeObjects(units)),
+        'war3mapSkin.w3u':presentation.transform(before['war3mapSkin.w3u'],true)};
     for(let q=t.start;q<t.b.length;q+=8)if(!t.b.subarray(q,q+8).equals(before['war3map.w3e'].subarray(q,q+8)))report.terrainVertices++;
     for(let q=16;q<wp.b.length;q++)if(wp.b[q]!==before['war3map.wpm'][q])report.pathingCells++;
-    const patch={version:2,description:'Atlas-preserving camp enclosures; original Xallarath scenery with invisible height supports',files:{}};
+    const patch={version:2,description:'Atlas-preserving camps; Xallarath walking supports and ground ambushers; authored boss icons',files:{}};
     for(const name of names){
         const p=N.makePatch(before[name],after[name]),old=prior?.files[name];
         p.previous=[...new Set([...(old?.previous||[]),...(old?[old.after]:[])])].filter(h=>h!==p.before&&h!==p.after);
@@ -240,6 +249,14 @@ function build(directory,measurementFile){
     for(const s of SITES)lua+='        {name = '+JSON.stringify(s.name)+', x = '+s.x+', y = '+s.y+', arrivalX = '+s.arrivalX+', arrivalY = '+s.arrivalY+(s.faction?', faction = '+s.faction+', leaderX = '+s.leaderX+', leaderY = '+s.leaderY:'')+'},\n';
     lua+='    }\nend, Debug and Debug.getLine())\n';
     fs.writeFileSync(path.resolve(__dirname,'../src/config/overworld_sites.lua'),lua);
+    let siege='-- Generated from the authored side-platform floor meshes.\nOnInit.global("XallarathLayout", function()\n    XallarathLayout = {outposts = {\n';
+    for(const post of sides.outposts){
+        siege+='        {name = '+JSON.stringify(post.name)+', x = '+post.x+', y = '+post.y+', z = '+post.z.toFixed(3)+', spawns = {\n';
+        for(const p of post.spawns)siege+='            {x = '+p.x+', y = '+p.y+', z = '+p.z.toFixed(3)+'},\n';
+        siege+='        }, summon = {x = '+post.summon.x+', y = '+post.summon.y+', z = '+post.summon.z.toFixed(3)+'}},\n';
+    }
+    siege+='    }}\nend, Debug and Debug.getLine())\n';
+    fs.writeFileSync(path.resolve(__dirname,'../src/config/xallarath_layout.lua'),siege);
     console.log(`Staged ${report.added.length} authored scenery placements, ${report.heightSupports.length} invisible height supports; ${report.terrainVertices} height-only vertices, ${report.pathingCells} pathing cells.`);
     return {before,after,report};
 }

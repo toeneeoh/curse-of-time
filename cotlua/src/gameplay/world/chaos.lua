@@ -62,30 +62,6 @@ OnInit.final("Chaos", function(Require)
         return false
     end
 
-    local forgotten_spawner = nil ---@type unit 
-    local forgotten_count    = 0 ---@type integer 
-    local forgotten_types = {
-        FourCC('o030'), -- corpse basher
-        FourCC('o033'), -- destroyer
-        FourCC('o036'), -- spirit
-        FourCC('o02W'), -- warrior
-        FourCC('o02Y'), -- monster
-    }
-
-    ---@type fun(num: integer)
-    local function spawn_forgotten(num)
-        if UnitAlive(forgotten_spawner) and forgotten_count < 5 then
-            for _ = 1, num do
-                local id = forgotten_types[math.random(1, 5)] ---@type integer 
-
-                forgotten_count = forgotten_count + 1
-                CreateUnit(PLAYER_CREEP, id, 13699 + GetRandomInt(-250, 250), -14393 + GetRandomInt(-250, 250), GetRandomInt(0, 359))
-            end
-
-            TimerQueue:callDelayed(60., spawn_forgotten, 1)
-        end
-    end
-
     function SetupChaos()
         BANISH_FLAG = false
 
@@ -221,11 +197,6 @@ OnInit.final("Chaos", function(Require)
 
         -- chaotic enemies
         SpawnCreeps(1)
-
-        forgotten_spawner = CreateUnit(PLAYER_BOSS, FourCC('o02E'), 15100., -12650., bj_UNIT_FACING)
-        SetUnitAnimation(forgotten_spawner, "Stand Work")
-        spawn_forgotten(5)
-        TimerQueue:callDelayed(60., spawn_forgotten, 1)
 
         SetCineFilterTexture("ReplaceableTextures\\CameraMasks\\Black_mask.blp")
         SetCineFilterBlendMode(BLEND_MODE_BLEND)

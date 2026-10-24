@@ -71,8 +71,8 @@ definition are removed. Its forced fixed rotation was also wrong.
 All other original visible scenery and every Xallarath terrain record remain
 byte-exact. Only native pathing and invisible walking-height helpers are in scope.
 The existing `B00O` arena support remains untouched. The audited original file
-contains no small invisible platforms along this bridge route; 78 stock `OTis`
-helpers fill that support, including the transition onto the arena stairs.
+contains no small invisible platforms along this bridge route; 461 stock `OTis`
+helpers now cover the bridge, arena transition, and two protruding side paths.
 
 The helpers are the stock **non-selectable invisible platforms**, placed on a
 64-unit grid. Their heights follow upward bridge/stair mesh faces, including
@@ -80,6 +80,22 @@ the bridge's default scale. The stock small platform's local floor offset
 (approximately 1.9479) is subtracted from placement Z. No visible bridge or
 platform is moved, rotated, resized or converted. Walkability follows the
 existing deck and arena and excludes the decorative sides and unsupported edges.
+
+The north and west branches use the existing `D0DH` column caps (default scale
+7), `D08F` floors (default scale 2), and `D0DB` room mesh (default scale 0.2).
+Only upward floor faces in the expected height band are used. Narrow floor
+seams may be bridged where opposing surfaces agree in height. Gate, ambush,
+and heavy-summon positions are generated in `src/config/xallarath_layout.lua`;
+each has a path to the boss with clearance for a normal 32-radius unit.
+
+The old remote barracks is replaced by two War Gates. Each starts with three
+defenders and adds two every 25 seconds, capped at six living defenders per
+gate. Destroying both gates removes Xallarath's invulnerability and unpauses
+him. Waves stop while the lair is empty, with summoned armies removed after
+30 seconds of abandonment. Gate progress lasts until the boss dies; a new
+boss spawn starts a fresh siege. Ambushes cap at six and heavy summons at four.
+`tools/test_xallarath_siege.lua` exercises the actual service and spell handlers
+with mocked Warcraft APIs, including death/respawn and stale timer cleanup.
 
 ## Waypoints
 
@@ -101,6 +117,9 @@ and permanent summons travel together; presentation and camera are local.
   hashes. Actual placements also record the object default-scale multiplier.
 - `assets/overworld/native_patch.json`: compressed native outputs and exact
   original/current/known-previous hashes. Application refuses unrecognized edits.
+  It also includes the five boss icons and foot movement for the two ambusher
+  unit types in native unit/skin Object Editor data, so a later application
+  cannot restore their old presentation or flying heights.
 - `src/config/overworld_sites.lua`: coordinates shared with factions/waypoints.
 - `tools/build_overworld_layout.js`: stages from the original audit. When the
   input is a recognized previous output, it recovers original bytes from
