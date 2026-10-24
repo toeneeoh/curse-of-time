@@ -2,6 +2,7 @@
 
 OnInit.final("AshenVanguard", function(Require)
     Require('Faction')
+    Require('OverworldSites')
     Require('FactionEvents')
     Require('BuffsWorldFactions')
     Require('Currency')
@@ -35,8 +36,8 @@ OnInit.final("AshenVanguard", function(Require)
     local ashen_vanguard = Faction.create(
         ASHEN_VANGUARD_ID,
         "Ashen Vanguard",
-        -8800.,
-        -13124.,
+        OverworldSites[4].leaderX,
+        OverworldSites[4].leaderY,
         AshenVanguardBuff,
         "Join the Ashen Vanguard to hunt the deadliest creatures in Chaos.|n|n|cffffcc00Faction progress is saved with this character.|r",
         "ReplaceableTextures\\CommandButtons\\BTNHarbingerHelm.blp"

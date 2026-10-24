@@ -2,6 +2,7 @@
 
 OnInit.final("CaveVoyagers", function(Require)
     Require('Faction')
+    Require('OverworldSites')
     Require('FactionMining')
     Require('BuffsWorldFactions')
     Require('Users')
@@ -16,8 +17,8 @@ OnInit.final("CaveVoyagers", function(Require)
     local cave_voyagers = Faction.create(
         CAVE_VOYAGERS_ID,
         "Cave Voyagers",
-        15000.,
-        10500.,
+        OverworldSites[2].leaderX,
+        OverworldSites[2].leaderY,
         HardHatBuff,
         "The Cave Voyagers are a mining faction that provide access to earth materials.|n|n|cffffcc00Membership, rank progress, and unspent Faction Points are saved with this character.|r",
         "ReplaceableTextures\\CommandButtons\\BTNDiamondPickaxe.blp"

@@ -13,6 +13,9 @@ Verification notes and remaining editorial checks are kept in
 ## System Changes
 
 - Removed homes and bases. Factions replace their progression role, and gaining experience no longer requires a home.
+- Added enclosed overworld camps for the three factions, with dedicated courtyards, entrances, quartermasters, and waypoints.
+- Added travel between town and discovered faction waypoints. Town starts unlocked; other waypoints must be visited by each character during the current game.
+- Repaired Xallarath's approach with a raised, walkable bridge and terrain/pathing fitted to the scaled platform geometry.
 - Raised the hero level cap to 500 and the total stat cap to 255,000.
 - Completely reworked the XP and kill-reward systems. Leveling now follows a smoother progression curve instead of the old home-dependent XP rates and steep late-game XP slowdown.
 - Reworked how XP and gold are shared with nearby allies.

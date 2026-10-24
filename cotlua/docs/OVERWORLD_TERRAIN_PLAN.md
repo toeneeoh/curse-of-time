@@ -1,7 +1,79 @@
 # Overworld encampments, waypoints and Xallarath terrain
 
-Initial investigation: October 24, 2026. This is a design and repair proposal;
-the map's terrain and placements have not been changed by this investigation.
+Initial investigation and first implementation: October 24, 2026.
+The first terrain/scenery pass has been applied to the editable map. The design
+notes below explain the audit and choices; implementation details follow.
+
+## Implemented first pass
+
+- Cave Voyagers: recessed quarry courtyard, rock perimeter, mine, lumber shed
+  and supplies. Stormwatch: stone-walled observatory courtyard with a central
+  tower. Ashen Vanguard: timber enclosure, lodge/supply buildings and grass
+  around the dirt paths. Each has a broad south entrance and a distinct outline.
+- 97 new scenery instances; 134 replaceable ambient trees, rubble and blockers
+  cleared from courtyards/entrances. 1,015 terrain vertices and 5,214 native
+  pathing cells changed. Other pathing flags and unrelated placements are
+  preserved, including original instance overrides and terrain-doodad records.
+- Leaders and quartermasters moved into their courtyards. The camp footprints
+  do not intersect the authored overworld creep/boss spawn rectangles checked
+  in the editable map's region definitions.
+- Four selectable, Neutral Passive building waypoints: town plus the camps.
+  Town starts discovered; faction pads unlock personally within 450 units.
+  Discovery resets on character cleanup/load and does not enter save data.
+  Faction membership remains separate from waypoint discovery.
+- Travel validates hero identity, character generation, request serial, origin
+  proximity, discovery, life and control state in synchronized gameplay. Arrival
+  checks use the existing pathing probe, with nearby courtyard fallbacks. The
+  hero, backpack and permanent summons travel together; UI/camera are local.
+- Xallarath's original decorative bridge became a walkable destructible. Its
+  center moved 75 units on both axes, Z changed from -85.4 to 245, and its
+  placed scale changed from (1,1,1) to (2.9,1.8,1). This spans the gap from the
+  northern approach to the existing 3x platform. Underlying terrain and the
+  landfall are graded below the model deck; walkability follows the measured
+  deck/arena and excludes rails, unsupported edges and the overworld boundary.
+
+All new asset footprints use evaluated Stand-pose bones, then the instance's
+per-axis scale, rotation and translation. In particular, the timber fence's
+Stand pose rotates its long axis relative to the model axes; the perimeter
+fits that posed long axis rather than the raw model extent. Existing ambient
+clearance also includes the instance's placed scale.
+
+### Source, application and verification
+
+- `cotlua/assets/overworld/layout.json`: sites, scenery transforms/footprints,
+  removals and Xallarath route measurements.
+- `cotlua/assets/overworld/model_footprints.json`: evaluated local footprints,
+  bounds and source-model hashes.
+- `cotlua/assets/overworld/native_patch.json`: compressed native outputs with
+  exact before/after hashes for all six edited files. This deliberately refuses
+  to overwrite a map with later, unrelated native edits.
+- `cotlua/src/config/overworld_sites.lua`: generated coordinates shared by
+  factions and waypoint gameplay/UI.
+- `MeasureOverworldModels.java`: evaluate model Stand poses with Retera's Model
+  Studio libraries. Its output feeds `build_overworld_layout.js`, which stages
+  changes without writing the input map. Regeneration requires the original
+  audited native files, retained in `output/overworld-backup/` after application.
+- `apply_overworld_layout.js <map-directory> [--check]`: validate every input,
+  keep original backups, apply prepared native data, then verify hashes. A
+  second application is a no-op. This has already been applied to the active
+  editable map.
+- `preview_overworld_layout.js [native-directory]`: produce diagnostic maps
+  under `output/overworld/`: `quarry.png`, `observatory.png`, `lodge.png`, and
+  `xallarath.png`. These show terrain, walkability and scaled footprints.
+- `test_overworld_layout.js <map-directory>`: native format round trips,
+  unrelated-data preservation, pathing-flag preservation, new placement IDs,
+  normal-unit clearance from each entrance to its services, Xallarath approach
+  to boss connectivity, patch idempotence and unexpected-input rejection.
+- `test_waypoints.lua`: actual gameplay/UI modules in two isolated client
+  environments; discovery isolation, local-only presentation, deferred sync,
+  duplicate/stale requests, death/control/range checks, blocked landfalls,
+  backpack/summon recall and character cleanup. Native APIs are mocked.
+
+Offline route checks include a one-cell clearance margin around the moving
+unit. They do not simulate Warcraft's runtime destructible walk surfaces,
+projectiles or camera. In-game verification is still needed for bridge seams,
+walkable-model height selection, scenery appearance, summon/boss pursuit and
+multiplayer interaction. The diagrams are diagnostic previews, not game renders.
 
 ## Editable data and current layout
 

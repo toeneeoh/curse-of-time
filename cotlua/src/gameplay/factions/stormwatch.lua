@@ -2,6 +2,7 @@
 
 OnInit.final("Stormwatch", function(Require)
     Require('Faction')
+    Require('OverworldSites')
     Require('FactionEvents')
     Require('Currency')
     Require('Damage')
@@ -23,8 +24,8 @@ OnInit.final("Stormwatch", function(Require)
     local stormwatch = Faction.create(
         STORMWATCH_ID,
         "Stormwatch",
-        0.,
-        15400.,
+        OverworldSites[3].leaderX,
+        OverworldSites[3].leaderY,
         StormwatchBuff,
         "The Stormwatch study the skies and turn volatile weather to their advantage.|n|n|cffffcc00Membership, rank progress, and unspent Faction Points are saved with this character.|r",
         "ReplaceableTextures\\CommandButtons\\BTNTownWatch.blp"
