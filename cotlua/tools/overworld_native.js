@@ -75,9 +75,9 @@ function terrain(input) {
     const offset=(x,y)=>p+(y*width+x)*8;
     const z=(x,y)=>{const q=offset(x,y);return (b.readUInt16LE(q)-8192)/4+((b[q+7]&15)-2)*128;};
     const set=(x,y,height,tile)=>{
+        if(tile!==undefined)throw Error('Height edits must preserve packed terrain textures and variation selectors');
         const q=offset(x,y),raw=Math.round((height-((b[q+7]&15)-2)*128)*4+8192);
         if(raw<0||raw>65535)throw Error('Height out of range');b.writeUInt16LE(raw,q);
-        if(tile){const i=tiles.indexOf(tile);if(i<0)throw Error('Missing terrain tile '+tile);b.writeUInt16LE((b.readUInt16LE(q+4)&0xffc0)|i,q+4);}
     };
     const at=(x,y)=> {
         let fx=(x-ox)/128,fy=(y-oy)/128,ix=Math.floor(fx),iy=Math.floor(fy);fx-=ix;fy-=iy;
@@ -96,7 +96,9 @@ function pathing(input,t) {
     const block=(x,y,blocked)=>{const q=offset(x,y);b[q]=blocked?b[q]|2:b[q]&~2;};
     return {b,width,height,cell,offset,block};
 }
-function transform(v,r){const c=Math.cos(r.angle),s=Math.sin(r.angle);return [r.x+v[0]*r.scale[0]*c-v[1]*r.scale[1]*s,r.y+v[0]*r.scale[0]*s+v[1]*r.scale[1]*c,r.z+v[2]*r.scale[2]];}
+// Doodads multiply placed XYZ scale by their object-data default scale.
+// Destructibles have no equivalent multiplier. Callers resolve modelScale first.
+function transform(v,r){const c=Math.cos(r.angle),s=Math.sin(r.angle),k=r.modelScale??1;return [r.x+(v[0]*r.scale[0]*c-v[1]*r.scale[1]*s)*k,r.y+(v[0]*r.scale[0]*s+v[1]*r.scale[1]*c)*k,r.z+v[2]*r.scale[2]*k];}
 function hull(points) {
     const p=[...new Map(points.map(v=>[v[0]+','+v[1],v.slice(0,2)])).values()].sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
     const cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
@@ -113,7 +115,7 @@ function makePatch(before,after) {
 function preparePatch(directory,patch) {
     return Object.entries(patch.files).map(([name,p])=> {
         const file=require('node:path').join(directory,name),input=fs.readFileSync(file),h=hash(input);
-        if(h!==p.before&&h!==p.after)throw Error('Map has changed; refusing to overwrite '+name);
+        if(![p.before,p.after,...(p.previous||[])].includes(h))throw Error('Map has changed; refusing to overwrite '+name);
         const output=zlib.gunzipSync(Buffer.from(p.data,'base64'));
         if(hash(output)!==p.after)throw Error('Corrupt patch: '+name);
         return {file,name,input,output,changed:h!==p.after};

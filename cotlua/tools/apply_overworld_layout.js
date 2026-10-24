@@ -1,4 +1,4 @@
-// Apply once to the exact audited native data; repeated applications are no-ops.
+// Apply to the audited native data or a known prior output; repeats are no-ops.
 // node cotlua/tools/apply_overworld_layout.js <editable-map-directory> [--check]
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),N=require('./overworld_native');

@@ -13,16 +13,33 @@ assert(N.encodePlacements(oldDoo).equals(before['war3map.doo']));assert(newDoo.t
 const oldIds=new Set(oldDoo.records.map(r=>r.editorId)),ids=new Set();
 for(const r of newDoo.records)if(!oldIds.has(r.editorId)){assert(!ids.has(r.editorId));ids.add(r.editorId);}
 const removed=new Set(layout.removed.map(r=>r.editorId));
+const refitted=new Set(layout.heightSupports.filter(r=>r.action==='refitted').map(r=>r.editorId));
 for(const r of oldDoo.records){const newer=newDoo.records.filter(n=>n.editorId===r.editorId);
-    if(removed.has(r.editorId))assert.equal(newer.length,0);else if(r.id==='D08J')assert.equal(newer[0].id,'B0XB');else assert(newer.some(n=>n.bytes.equals(r.bytes)),'Unrelated placement changed: '+r.editorId);
+    if(removed.has(r.editorId))assert.equal(newer.length,0);
+    else if(refitted.has(r.editorId)){
+        assert(['OTip','OTis'].includes(r.id));
+        const a=Buffer.from(newer[0].bytes),b=Buffer.from(r.bytes);a.fill(0,16,20);b.fill(0,16,20);assert(a.equals(b),'Only invisible-platform Z may change');
+    }else assert(newer.some(n=>n.bytes.equals(r.bytes)),'Unrelated placement changed: '+r.editorId);
 }
-assert.equal(newDoo.records.length,oldDoo.records.length-removed.size+layout.added.length);
+assert.equal(newDoo.records.length,oldDoo.records.length-removed.size+layout.added.length+layout.heightSupports.filter(r=>r.action==='added').length);
+for(const name of ['war3map.w3d','war3map.w3b'])assert(after[name].equals(before[name]),'Preserve authored scenery definitions; remove the converted bridge');
+assert(!newDoo.records.some(r=>r.id==='B0XB'));
 for(const ext of ['w3d','w3b','w3u']) {
     const old=N.objects(before['war3map.'+ext],ext==='w3d'),next=N.objects(after['war3map.'+ext],ext==='w3d');
     assert(N.encodeObjects(old).equals(before['war3map.'+ext]));
     for(const r of old.tables.flat())assert(next.tables.flat().find(n=>n.id===r.id).bytes.equals(r.bytes),'Unrelated object changed '+r.id);
 }
 for(let i=16;i<wp.b.length;i++)assert.equal(wp.b[i]&~2,oldWp.b[i]&~2,'Non-walkability pathing flag changed');
+// Texture variation is a custom-atlas selector here, not random visual noise.
+assert(after['war3map.w3e'].subarray(0,t.start).equals(before['war3map.w3e'].subarray(0,t.start)));
+for(let iy=0;iy<t.height;iy++)for(let ix=0;ix<t.width;ix++){
+    const q=t.offset(ix,iy);
+    assert(t.b.subarray(q+2,q+8).equals(before['war3map.w3e'].subarray(q+2,q+8)),'Packed texture/variation or water/cliff metadata changed');
+    const x=t.ox+ix*128,y=t.oy+iy*128;
+    if(x>12500&&x<18000&&y< -12000&&y> -18000)
+        assert(t.b.subarray(q,q+8).equals(before['war3map.w3e'].subarray(q,q+8)),'Xallarath terrain must remain original');
+}
+assert.throws(()=>t.set(1,1,128,'Adrd'),/packed terrain/);
 function blocked(ix,iy){return ix<0||iy<0||ix>=wp.width||iy>=wp.height||(wp.b[wp.offset(ix,iy)]&2)!==0;}
 // Require room for a normal 32-radius unit, not just a chain of isolated open pixels.
 function clear(ix,iy,radius=1){for(let y=-radius;y<=radius;y++)for(let x=-radius;x<=radius;x++)if(blocked(ix+x,iy+y))return false;return true;}
@@ -47,14 +64,28 @@ for(const s of layout.sites) {
 }
 const x=layout.xallarath;
 route(x.approach.slice(0,2),x.boss,x.bounds.map((v,i)=>v+(i<2?-300:300)));
-assert(x.bossFloor>400&&x.bossFloor<470);assert.equal(newDoo.records.find(r=>r.id==='B0XB').scale[0],Math.fround(2.9));
-console.log('Xallarath: landfall to boss route connected with unit clearance; walking surface fitted to scaled geometry.');
-const rock=layout.added.find(r=>r.id==='dOR1');assert(rock.scale[0]>10,'Tiny source rock must be enlarged by its measured footprint');
+assert(x.bossFloor>400&&x.bossFloor<470);
+assert.equal(x.bridge.id,'D08J');assert.equal(x.bridge.modelScale,2.5);
+const originalBridge=oldDoo.records.find(r=>r.id==='D08J');
+assert(newDoo.records.find(r=>r.id==='D08J').bytes.equals(originalBridge.bytes),'Bridge position, angle, type, flags and scale must be original');
+assert(layout.heightSupports.length>0&&layout.heightSupports.every(r=>['OTip','OTis'].includes(r.id)));
+console.log('Xallarath: original visible placements and terrain preserved; bridge uses authored 2.5x scale; invisible height support and pathing only.');
+const rock=layout.added.find(r=>r.id==='D0E5');assert.equal(rock.modelScale,10);
 assert(rock.hull.some(v=>Math.hypot(v[0]-rock.x,v[1]-rock.y)>100));
+assert(layout.added.filter(r=>r.id==='D01G').every(r=>r.visibleHeight>=300),'Timber enclosure needs a substantial visible fence');
+const authoredIds=new Set(N.objects(before['war3map.w3d'],true).tables.flat().map(r=>r.id));
+assert(layout.added.every(r=>authoredIds.has(r.id)),'Reuse existing scenery definitions');
+const originalTerrain=N.terrain(before['war3map.w3e']);
+for(const s of layout.sites.filter(s=>s.theme==='quarry'||s.theme==='observatory')){
+    let rise=0;for(let iy=0;iy<t.height;iy++)for(let ix=0;ix<t.width;ix++){
+        const x=t.ox+ix*128,y=t.oy+iy*128;if(Math.abs(x-s.cx)<1400&&Math.abs(y-s.cy)<1300)rise=Math.max(rise,t.z(ix,iy)-originalTerrain.z(ix,iy));
+    }
+    assert(rise>=200,'Camp earth boundary is too low: '+s.name);
+}
 // Guarded patch application is idempotent and rejects unexpected map edits.
 const scratch=path.resolve(__dirname,'../../output/overworld-patch-test');fs.mkdirSync(scratch,{recursive:true});
 for(const [name,b]of Object.entries(after))fs.writeFileSync(path.join(scratch,name),b);
 assert(N.preparePatch(scratch,patch).every(c=>!c.changed));
 const corrupted=Buffer.from(after['war3map.wpm']);corrupted[100]^=2;fs.writeFileSync(path.join(scratch,'war3map.wpm'),corrupted);
 assert.throws(()=>N.preparePatch(scratch,patch),/refusing to overwrite/);
-console.log('Native round trips, unrelated records, opaque overrides, pathing flags, unique IDs and guarded application passed.');
+console.log('Packed atlas selectors, terrain metadata, native round trips, unrelated records, tall boundaries, default scales and guarded application passed.');
