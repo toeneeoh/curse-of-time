@@ -1,0 +1,2113 @@
+{
+  "date": "2026-10-24",
+  "notes": "Authored rectangles from editable war3map.lua; WPM walkable-area samples at 64-unit spacing. Excludes destructible footprints, runtime units and reachability. No game data changed.",
+  "groups": [
+    {
+      "mode": 0,
+      "group": 1,
+      "total": 28,
+      "walkableArea": 18251776,
+      "unionWalkableArea": 18251776,
+      "densityPerMillion": 1.5340972845601437,
+      "units": [
+        {
+          "id": "n0tt",
+          "count": 18,
+          "group": 1,
+          "mode": 0,
+          "name": "ice troll trapper",
+          "level": 2,
+          "hp": 120,
+          "armor": 0,
+          "damage": 8
+        },
+        {
+          "id": "n0tb",
+          "count": 10,
+          "group": 1,
+          "mode": 0,
+          "name": "ice troll berserker",
+          "level": 3,
+          "hp": 150,
+          "armor": null,
+          "damage": 10
+        }
+      ],
+      "regions": [
+        {
+          "name": "gg_rct_Troll_Demon_1",
+          "rect": [
+            288,
+            -4960,
+            4032,
+            -2752
+          ],
+          "area": 8266752,
+          "walkableArea": 8425472,
+          "expectedCount": 9.333333333333334
+        },
+        {
+          "name": "gg_rct_Troll_Demon_2",
+          "rect": [
+            4032,
+            -4960,
+            5440,
+            -224
+          ],
+          "area": 6668288,
+          "walkableArea": 6668288,
+          "expectedCount": 9.333333333333334
+        },
+        {
+          "name": "gg_rct_Troll_Demon_3",
+          "rect": [
+            2688,
+            -160,
+            4576,
+            1536
+          ],
+          "area": 3202048,
+          "walkableArea": 3158016,
+          "expectedCount": 9.333333333333334
+        }
+      ]
+    },
+    {
+      "mode": 0,
+      "group": 2,
+      "total": 30,
+      "walkableArea": 23539712,
+      "unionWalkableArea": 23539712,
+      "densityPerMillion": 1.274442100226205,
+      "units": [
+        {
+          "id": "n0ts",
+          "count": 10,
+          "group": 2,
+          "mode": 0,
+          "name": "tuskarr sorc",
+          "level": 6,
+          "hp": 300,
+          "armor": -1,
+          "damage": 20
+        },
+        {
+          "id": "n0tw",
+          "count": 11,
+          "group": 2,
+          "mode": 0,
+          "name": "tuskarr warrior",
+          "level": 5,
+          "hp": 360,
+          "armor": 3,
+          "damage": 24
+        },
+        {
+          "id": "n0tc",
+          "count": 9,
+          "group": 2,
+          "mode": 0,
+          "name": "tuskarr chieftain",
+          "level": null,
+          "hp": 440,
+          "armor": null,
+          "damage": 34
+        }
+      ],
+      "regions": [
+        {
+          "name": "gg_rct_Tuskar_Horror_1",
+          "rect": [
+            -2592,
+            4832,
+            448,
+            7040
+          ],
+          "area": 6712320,
+          "walkableArea": 6815744,
+          "expectedCount": 10
+        },
+        {
+          "name": "gg_rct_Tuskar_Horror_2",
+          "rect": [
+            -992,
+            7040,
+            2944,
+            8800
+          ],
+          "area": 6927360,
+          "walkableArea": 6758400,
+          "expectedCount": 10
+        },
+        {
+          "name": "gg_rct_Tuskar_Horror_3",
+          "rect": [
+            -256,
+            8800,
+            4800,
+            10784
+          ],
+          "area": 10031104,
+          "walkableArea": 9965568,
+          "expectedCount": 10
+        }
+      ]
+    },
+    {
+      "mode": 0,
+      "group": 3,
+      "total": 36,
+      "walkableArea": 25890816,
+      "unionWalkableArea": 25890816,
+      "densityPerMillion": 1.3904544375889891,
+      "units": [
+        {
+          "id": "n0ss",
+          "count": 18,
+          "group": 3,
+          "mode": 0,
+          "name": "spider seer",
+          "level": 10,
+          "hp": 700,
+          "armor": 4,
+          "damage": 76
+        },
+        {
+          "id": "n0sl",
+          "count": 18,
+          "group": 3,
+          "mode": 0,
+          "name": "spider lord",
+          "level": 11,
+          "hp": 900,
+          "armor": 8,
+          "damage": 99
+        }
+      ],
+      "regions": [
+        {
+          "name": "gg_rct_Spider_Horror_1",
+          "rect": [
+            7712,
+            2528,
+            8864,
+            8256
+          ],
+          "area": 6598656,
+          "walkableArea": 6217728,
+          "expectedCount": 9
+        },
+        {
+          "name": "gg_rct_Spider_Horror_2",
+          "rect": [
+            6272,
+            2880,
+            7712,
+            7584
+          ],
+          "area": 6773760,
+          "walkableArea": 6348800,
+          "expectedCount": 9
+        },
+        {
+          "name": "gg_rct_Spider_Horror_3",
+          "rect": [
+            4672,
+            2720,
+            6272,
+            6944
+          ],
+          "area": 6758400,
+          "walkableArea": 6660096,
+          "expectedCount": 9
+        },
+        {
+          "name": "gg_rct_Spider_Horror_4",
+          "rect": [
+            2464,
+            2368,
+            4672,
+            5408
+          ],
+          "area": 6712320,
+          "walkableArea": 6664192,
+          "expectedCount": 9
+        }
+      ]
+    },
+    {
+      "mode": 0,
+      "group": 4,
+      "total": 57,
+      "walkableArea": 54800384,
+      "unionWalkableArea": 54800384,
+      "densityPerMillion": 1.0401386968383288,
+      "units": [
+        {
+          "id": "n0uw",
+          "count": 35,
+          "group": 4,
+          "mode": 0,
+          "name": "ursa warrior",
+          "level": 15,
+          "hp": 2000,
+          "armor": 15,
+          "damage": 144
+        },
+        {
+          "id": "n0us",
+          "count": 22,
+          "group": 4,
+          "mode": 0,
+          "name": "ursa shaman",
+          "level": 16,
+          "hp": 1500,
+          "armor": 10,
+          "damage": 129
+        }
+      ],
+      "regions": [
+        {
+          "name": "gg_rct_Ursa_Abyssal_1",
+          "rect": [
+            -4768,
+            8128,
+            -2624,
+            13728
+          ],
+          "area": 12006400,
+          "walkableArea": 11038720,
+          "expectedCount": 9.5
+        },
+        {
+          "name": "gg_rct_Ursa_Abyssal_2",
+          "rect": [
+            -6848,
+            5376,
+            -4768,
+            11744
+          ],
+          "area": 13245440,
+          "walkableArea": 10575872,
+          "expectedCount": 9.5
+        },
+        {
+          "name": "gg_rct_Ursa_Abyssal_3",
+          "rect": [
+            -8864,
+            7168,
+            -6848,
+            11264
+          ],
+          "area": 8257536,
+          "walkableArea": 8388608,
+          "expectedCount": 9.5
+        },
+        {
+          "name": "gg_rct_Ursa_Abyssal_4",
+          "rect": [
+            -11520,
+            3360,
+            -8288,
+            6336
+          ],
+          "area": 9618432,
+          "walkableArea": 9150464,
+          "expectedCount": 9.5
+        },
+        {
+          "name": "gg_rct_Ursa_Abyssal_5",
+          "rect": [
+            -13344,
+            6336,
+            -10400,
+            8896
+          ],
+          "area": 7536640,
+          "walkableArea": 7536640,
+          "expectedCount": 9.5
+        },
+        {
+          "name": "gg_rct_Ursa_Abyssal_6",
+          "rect": [
+            -16160,
+            6016,
+            -13344,
+            8928
+          ],
+          "area": 8200192,
+          "walkableArea": 8110080,
+          "expectedCount": 9.5
+        }
+      ]
+    },
+    {
+      "mode": 0,
+      "group": 5,
+      "total": 36,
+      "walkableArea": 16187392,
+      "unionWalkableArea": 16187392,
+      "densityPerMillion": 2.2239530617408905,
+      "units": [
+        {
+          "id": "n0po",
+          "count": 20,
+          "group": 5,
+          "mode": 0,
+          "name": "polar bear",
+          "level": 22,
+          "hp": 3000,
+          "armor": 20,
+          "damage": 384
+        },
+        {
+          "id": "n0dm",
+          "count": 16,
+          "group": 5,
+          "mode": 0,
+          "name": "dire mammoth",
+          "level": 23,
+          "hp": 3500,
+          "armor": 25,
+          "damage": 599
+        }
+      ],
+      "regions": [
+        {
+          "name": "gg_rct_Bear_1",
+          "rect": [
+            -7424,
+            2816,
+            -4544,
+            3936
+          ],
+          "area": 3225600,
+          "walkableArea": 3125248,
+          "expectedCount": 7.2
+        },
+        {
+          "name": "gg_rct_Bear_2",
+          "rect": [
+            -7808,
+            1696,
+            -4928,
+            2816
+          ],
+          "area": 3225600,
+          "walkableArea": 3293184,
+          "expectedCount": 7.2
+        },
+        {
+          "name": "gg_rct_Bear_3",
+          "rect": [
+            -9248,
+            -1376,
+            -6368,
+            -256
+          ],
+          "area": 3225600,
+          "walkableArea": 3317760,
+          "expectedCount": 7.2
+        },
+        {
+          "name": "gg_rct_Bear_4",
+          "rect": [
+            -9856,
+            -2496,
+            -6976,
+            -1376
+          ],
+          "area": 3225600,
+          "walkableArea": 3133440,
+          "expectedCount": 7.2
+        },
+        {
+          "name": "gg_rct_Bear_5",
+          "rect": [
+            -11200,
+            -3616,
+            -8320,
+            -2496
+          ],
+          "area": 3225600,
+          "walkableArea": 3317760,
+          "expectedCount": 7.2
+        }
+      ]
+    },
+    {
+      "mode": 0,
+      "group": 6,
+      "total": 90,
+      "walkableArea": 75743232,
+      "unionWalkableArea": 75743232,
+      "densityPerMillion": 1.1882249756651524,
+      "units": [
+        {
+          "id": "n01G",
+          "count": 50,
+          "group": 6,
+          "mode": 0,
+          "name": "ogre overlord",
+          "level": 29,
+          "hp": 7000,
+          "armor": 35,
+          "damage": 659
+        },
+        {
+          "id": "o01G",
+          "count": 40,
+          "group": 6,
+          "mode": 0,
+          "name": "tauren",
+          "level": 30,
+          "hp": 8000,
+          "armor": 40,
+          "damage": 810
+        }
+      ],
+      "regions": [
+        {
+          "name": "gg_rct_OgreTauren_Void_1",
+          "rect": [
+            -3392,
+            -12288,
+            -736,
+            -8160
+          ],
+          "area": 10963968,
+          "walkableArea": 10747904,
+          "expectedCount": 12.857142857142858
+        },
+        {
+          "name": "gg_rct_OgreTauren_Void_2",
+          "rect": [
+            -6048,
+            -12288,
+            -3392,
+            -8160
+          ],
+          "area": 10963968,
+          "walkableArea": 11010048,
+          "expectedCount": 12.857142857142858
+        },
+        {
+          "name": "gg_rct_OgreTauren_Void_3",
+          "rect": [
+            -6048,
+            -8160,
+            -736,
+            -6080
+          ],
+          "area": 11048960,
+          "walkableArea": 11153408,
+          "expectedCount": 12.857142857142858
+        },
+        {
+          "name": "gg_rct_OgreTauren_Void_4",
+          "rect": [
+            -8288,
+            -10976,
+            -6048,
+            -6080
+          ],
+          "area": 10967040,
+          "walkableArea": 11038720,
+          "expectedCount": 12.857142857142858
+        },
+        {
+          "name": "gg_rct_OgreTauren_Void_5",
+          "rect": [
+            -8288,
+            -6080,
+            -2624,
+            -4160
+          ],
+          "area": 10874880,
+          "walkableArea": 10936320,
+          "expectedCount": 12.857142857142858
+        },
+        {
+          "name": "gg_rct_OgreTauren_Void_6",
+          "rect": [
+            -9792,
+            -11200,
+            -8288,
+            -4384
+          ],
+          "area": 10251264,
+          "walkableArea": 9920512,
+          "expectedCount": 12.857142857142858
+        },
+        {
+          "name": "gg_rct_OgreTauren_Void_7",
+          "rect": [
+            -736,
+            -10080,
+            4928,
+            -8160
+          ],
+          "area": 10874880,
+          "walkableArea": 10936320,
+          "expectedCount": 12.857142857142858
+        }
+      ]
+    },
+    {
+      "mode": 0,
+      "group": 7,
+      "total": 45,
+      "walkableArea": 34013184,
+      "unionWalkableArea": 34013184,
+      "densityPerMillion": 1.3230163927023122,
+      "units": [
+        {
+          "id": "n0ub",
+          "count": 18,
+          "group": 7,
+          "mode": 0,
+          "name": "unbroken deathbringer",
+          "level": 41,
+          "hp": 15000,
+          "armor": 60,
+          "damage": 1899
+        },
+        {
+          "id": "n0ut",
+          "count": 15,
+          "group": 7,
+          "mode": 0,
+          "name": "unbroken trickster",
+          "level": 38,
+          "hp": 12500,
+          "armor": 55,
+          "damage": 879
+        },
+        {
+          "id": "n0ud",
+          "count": 12,
+          "group": 7,
+          "mode": 0,
+          "name": "unbroken darkweaver",
+          "level": 39,
+          "hp": 10000,
+          "armor": 40,
+          "damage": 929
+        }
+      ],
+      "regions": [
+        {
+          "name": "gg_rct_Unbroken_Dimensional_1",
+          "rect": [
+            3712,
+            -16128,
+            7296,
+            -11072
+          ],
+          "area": 18120704,
+          "walkableArea": 17186816,
+          "expectedCount": 22.5
+        },
+        {
+          "name": "gg_rct_Unbroken_Dimensional_2",
+          "rect": [
+            7488,
+            -15840,
+            10624,
+            -9984
+          ],
+          "area": 18364416,
+          "walkableArea": 16826368,
+          "expectedCount": 22.5
+        }
+      ]
+    },
+    {
+      "mode": 0,
+      "group": 8,
+      "total": 55,
+      "walkableArea": 34512896,
+      "unionWalkableArea": 34512896,
+      "densityPerMillion": 1.5936072127937337,
+      "units": [
+        {
+          "id": "n0hs",
+          "count": 25,
+          "group": 8,
+          "mode": 0,
+          "name": "lesser hellfire",
+          "level": 52,
+          "hp": 24000,
+          "armor": 50,
+          "damage": 1539
+        },
+        {
+          "id": "n0hh",
+          "count": 30,
+          "group": 8,
+          "mode": 0,
+          "name": "lesser hellhound",
+          "level": 54,
+          "hp": 30000,
+          "armor": 70,
+          "damage": 1599
+        }
+      ],
+      "regions": [
+        {
+          "name": "gg_rct_Hell_1",
+          "rect": [
+            -13440,
+            13600,
+            -10464,
+            15936
+          ],
+          "area": 6951936,
+          "walkableArea": 6909952,
+          "expectedCount": 11
+        },
+        {
+          "name": "gg_rct_Hell_2",
+          "rect": [
+            -10464,
+            13600,
+            -7488,
+            15936
+          ],
+          "area": 6951936,
+          "walkableArea": 7036928,
+          "expectedCount": 11
+        },
+        {
+          "name": "gg_rct_Hell_3",
+          "rect": [
+            -16064,
+            11776,
+            -12256,
+            13600
+          ],
+          "area": 6945792,
+          "walkableArea": 6713344,
+          "expectedCount": 11
+        },
+        {
+          "name": "gg_rct_Hell_4",
+          "rect": [
+            -12256,
+            12128,
+            -7552,
+            13600
+          ],
+          "area": 6924288,
+          "walkableArea": 6926336,
+          "expectedCount": 11
+        },
+        {
+          "name": "gg_rct_Hell_5",
+          "rect": [
+            -7488,
+            13984,
+            -4512,
+            16320
+          ],
+          "area": 6951936,
+          "walkableArea": 6926336,
+          "expectedCount": 11
+        }
+      ]
+    },
+    {
+      "mode": 0,
+      "group": 9,
+      "total": 60,
+      "walkableArea": 35663872,
+      "unionWalkableArea": 35663872,
+      "densityPerMillion": 1.682374813368554,
+      "units": [
+        {
+          "id": "n027",
+          "count": 25,
+          "group": 9,
+          "mode": 0,
+          "name": "centaur lancer",
+          "level": 66,
+          "hp": 40000,
+          "armor": 75,
+          "damage": 3599
+        },
+        {
+          "id": "n024",
+          "count": 20,
+          "group": 9,
+          "mode": 0,
+          "name": "centaur ranger",
+          "level": 65,
+          "hp": 35000,
+          "armor": 55,
+          "damage": 3599
+        },
+        {
+          "id": "n028",
+          "count": 15,
+          "group": 9,
+          "mode": 0,
+          "name": "centaur mage",
+          "level": 68,
+          "hp": 37500,
+          "armor": 55,
+          "damage": 3299
+        }
+      ],
+      "regions": [
+        {
+          "name": "gg_rct_Centaur_Nightmare_1",
+          "rect": [
+            -12672,
+            -16288,
+            -6496,
+            -15168
+          ],
+          "area": 6917120,
+          "walkableArea": 7012352,
+          "expectedCount": 12
+        },
+        {
+          "name": "gg_rct_Centaur_Nightmare_2",
+          "rect": [
+            -12672,
+            -15168,
+            -10560,
+            -11904
+          ],
+          "area": 6893568,
+          "walkableArea": 6893568,
+          "expectedCount": 12
+        },
+        {
+          "name": "gg_rct_Centaur_Nightmare_3",
+          "rect": [
+            -13664,
+            -14304,
+            -12672,
+            -7360
+          ],
+          "area": 6888448,
+          "walkableArea": 7143424,
+          "expectedCount": 12
+        },
+        {
+          "name": "gg_rct_Centaur_Nightmare_4",
+          "rect": [
+            -15712,
+            -11328,
+            -13664,
+            -7744
+          ],
+          "area": 7340032,
+          "walkableArea": 7340032,
+          "expectedCount": 12
+        },
+        {
+          "name": "gg_rct_Centaur_Nightmare_5",
+          "rect": [
+            -12672,
+            -11904,
+            -10848,
+            -7808
+          ],
+          "area": 7471104,
+          "walkableArea": 7274496,
+          "expectedCount": 12
+        }
+      ]
+    },
+    {
+      "mode": 0,
+      "group": 10,
+      "total": 65,
+      "walkableArea": 36732928,
+      "unionWalkableArea": 33865728,
+      "densityPerMillion": 1.919344536163522,
+      "units": [
+        {
+          "id": "n01M",
+          "count": 45,
+          "group": 10,
+          "mode": 0,
+          "name": "magnataur destroyer",
+          "level": 80,
+          "hp": 62500,
+          "armor": 80,
+          "damage": 4499
+        },
+        {
+          "id": "n08M",
+          "count": 20,
+          "group": 10,
+          "mode": 0,
+          "name": "forgotten one",
+          "level": 82,
+          "hp": 50000,
+          "armor": 60,
+          "damage": 1099
+        }
+      ],
+      "regions": [
+        {
+          "name": "gg_rct_Magnataur_Despair_1",
+          "rect": [
+            10176,
+            -4640,
+            13952,
+            1888
+          ],
+          "area": 24649728,
+          "walkableArea": 24649728,
+          "expectedCount": 32.5
+        },
+        {
+          "name": "gg_rct_Magnataur_Despair_2",
+          "rect": [
+            7328,
+            -4576,
+            11104,
+            -1376
+          ],
+          "area": 12083200,
+          "walkableArea": 12083200,
+          "expectedCount": 32.5
+        }
+      ]
+    },
+    {
+      "mode": 0,
+      "group": 11,
+      "total": 4,
+      "walkableArea": 466944,
+      "unionWalkableArea": 466944,
+      "densityPerMillion": 8.566337719298245,
+      "units": [
+        {
+          "id": "n01H",
+          "count": 4,
+          "group": 11,
+          "mode": 0,
+          "name": "ancient hydra",
+          "level": 70,
+          "hp": 60000,
+          "armor": 70,
+          "damage": 6599
+        }
+      ],
+      "regions": [
+        {
+          "name": "gg_rct_Hydra_Spawn",
+          "rect": [
+            -11744,
+            -1536,
+            -10944,
+            -704
+          ],
+          "area": 665600,
+          "walkableArea": 466944,
+          "expectedCount": 4
+        }
+      ]
+    },
+    {
+      "mode": 0,
+      "group": 12,
+      "total": 36,
+      "walkableArea": 17018880,
+      "unionWalkableArea": 17018880,
+      "densityPerMillion": 2.115297833935018,
+      "units": [
+        {
+          "id": "n02P",
+          "count": 18,
+          "group": 12,
+          "mode": 0,
+          "name": "frost dragon",
+          "level": 102,
+          "hp": 90000,
+          "armor": 95,
+          "damage": 8799
+        },
+        {
+          "id": "n01R",
+          "count": 18,
+          "group": 12,
+          "mode": 0,
+          "name": "frost drake",
+          "level": 95,
+          "hp": 70000,
+          "armor": 80,
+          "damage": 5499
+        }
+      ],
+      "regions": [
+        {
+          "name": "gg_rct_Dragon_Astral_1",
+          "rect": [
+            12160,
+            14336,
+            14784,
+            15360
+          ],
+          "area": 2686976,
+          "walkableArea": 1875968,
+          "expectedCount": 4.5
+        },
+        {
+          "name": "gg_rct_Dragon_Astral_2",
+          "rect": [
+            9440,
+            14080,
+            12160,
+            14848
+          ],
+          "area": 2088960,
+          "walkableArea": 1802240,
+          "expectedCount": 4.5
+        },
+        {
+          "name": "gg_rct_Dragon_Astral_3",
+          "rect": [
+            9440,
+            13280,
+            11840,
+            14080
+          ],
+          "area": 1920000,
+          "walkableArea": 1843200,
+          "expectedCount": 4.5
+        },
+        {
+          "name": "gg_rct_Dragon_Astral_4",
+          "rect": [
+            8288,
+            13280,
+            9440,
+            15840
+          ],
+          "area": 2949120,
+          "walkableArea": 1572864,
+          "expectedCount": 4.5
+        },
+        {
+          "name": "gg_rct_Dragon_Astral_5",
+          "rect": [
+            8288,
+            11360,
+            9632,
+            13280
+          ],
+          "area": 2580480,
+          "walkableArea": 2306048,
+          "expectedCount": 4.5
+        },
+        {
+          "name": "gg_rct_Dragon_Astral_6",
+          "rect": [
+            6048,
+            12448,
+            8288,
+            13600
+          ],
+          "area": 2580480,
+          "walkableArea": 2441216,
+          "expectedCount": 4.5
+        },
+        {
+          "name": "gg_rct_Dragon_Astral_7",
+          "rect": [
+            6048,
+            11296,
+            8288,
+            12448
+          ],
+          "area": 2580480,
+          "walkableArea": 2572288,
+          "expectedCount": 4.5
+        },
+        {
+          "name": "gg_rct_Dragon_Astral_8",
+          "rect": [
+            5600,
+            9792,
+            7360,
+            11296
+          ],
+          "area": 2647040,
+          "walkableArea": 2605056,
+          "expectedCount": 4.5
+        }
+      ]
+    },
+    {
+      "mode": 0,
+      "group": 14,
+      "total": 1,
+      "walkableArea": 102400,
+      "unionWalkableArea": 102400,
+      "densityPerMillion": 9.765625,
+      "units": [
+        {
+          "id": "n099",
+          "count": 1,
+          "group": 14,
+          "mode": 0,
+          "name": "frost elder",
+          "level": 135,
+          "hp": 300000,
+          "armor": 200,
+          "damage": 7699
+        }
+      ],
+      "regions": [
+        {
+          "name": "gg_rct_Azazoth_Circle_Spawn",
+          "rect": [
+            15072,
+            14976,
+            15392,
+            15328
+          ],
+          "area": 112640,
+          "walkableArea": 102400,
+          "expectedCount": 1
+        }
+      ]
+    },
+    {
+      "mode": 0,
+      "group": 13,
+      "total": 22,
+      "walkableArea": 6684672,
+      "unionWalkableArea": 6684672,
+      "densityPerMillion": 3.2911113664215685,
+      "units": [
+        {
+          "id": "n00C",
+          "count": 7,
+          "group": 13,
+          "mode": 0,
+          "name": "medean berserker",
+          "level": 115,
+          "hp": 120000,
+          "armor": 130,
+          "damage": 9899
+        },
+        {
+          "id": "n02L",
+          "count": 15,
+          "group": 13,
+          "mode": 0,
+          "name": "medean devourer",
+          "level": 118,
+          "hp": 160000,
+          "armor": 175,
+          "damage": 7699
+        }
+      ],
+      "regions": [
+        {
+          "name": "gg_rct_Devourer_Existence_1",
+          "rect": [
+            26912,
+            -5056,
+            28416,
+            -2880
+          ],
+          "area": 3272704,
+          "walkableArea": 3342336,
+          "expectedCount": 11
+        },
+        {
+          "name": "gg_rct_Devourer_Existence_2",
+          "rect": [
+            28416,
+            -5632,
+            29952,
+            -3456
+          ],
+          "area": 3342336,
+          "walkableArea": 3342336,
+          "expectedCount": 11
+        }
+      ]
+    },
+    {
+      "mode": 1,
+      "group": 1,
+      "total": 31,
+      "walkableArea": 18251776,
+      "unionWalkableArea": 18251776,
+      "densityPerMillion": 1.6984648507630162,
+      "units": [
+        {
+          "id": "n033",
+          "count": 20,
+          "group": 1,
+          "mode": 1,
+          "name": "demon",
+          "level": 176,
+          "hp": 20000,
+          "armor": 95,
+          "damage": 439
+        },
+        {
+          "id": "n034",
+          "count": 11,
+          "group": 1,
+          "mode": 1,
+          "name": "demon wizard",
+          "level": 178,
+          "hp": 15000,
+          "armor": 75,
+          "damage": 364
+        }
+      ],
+      "regions": [
+        {
+          "name": "gg_rct_Troll_Demon_1",
+          "rect": [
+            288,
+            -4960,
+            4032,
+            -2752
+          ],
+          "area": 8266752,
+          "walkableArea": 8425472,
+          "expectedCount": 10.333333333333334
+        },
+        {
+          "name": "gg_rct_Troll_Demon_2",
+          "rect": [
+            4032,
+            -4960,
+            5440,
+            -224
+          ],
+          "area": 6668288,
+          "walkableArea": 6668288,
+          "expectedCount": 10.333333333333334
+        },
+        {
+          "name": "gg_rct_Troll_Demon_3",
+          "rect": [
+            2688,
+            -160,
+            4576,
+            1536
+          ],
+          "area": 3202048,
+          "walkableArea": 3158016,
+          "expectedCount": 10.333333333333334
+        }
+      ]
+    },
+    {
+      "mode": 1,
+      "group": 15,
+      "total": 81,
+      "walkableArea": 49430528,
+      "unionWalkableArea": 49430528,
+      "densityPerMillion": 1.6386634591481604,
+      "units": [
+        {
+          "id": "n03C",
+          "count": 24,
+          "group": 15,
+          "mode": 1,
+          "name": "horror young",
+          "level": 196,
+          "hp": 25000,
+          "armor": 130,
+          "damage": 799
+        },
+        {
+          "id": "n03A",
+          "count": 46,
+          "group": 15,
+          "mode": 1,
+          "name": "horror mindless",
+          "level": 200,
+          "hp": 30000,
+          "armor": 140,
+          "damage": 989
+        },
+        {
+          "id": "n03B",
+          "count": 11,
+          "group": 15,
+          "mode": 1,
+          "name": "horror leader",
+          "level": 205,
+          "hp": 35000,
+          "armor": 150,
+          "damage": 1999
+        }
+      ],
+      "regions": [
+        {
+          "name": "gg_rct_Tuskar_Horror_1",
+          "rect": [
+            -2592,
+            4832,
+            448,
+            7040
+          ],
+          "area": 6712320,
+          "walkableArea": 6815744,
+          "expectedCount": 11.571428571428571
+        },
+        {
+          "name": "gg_rct_Tuskar_Horror_2",
+          "rect": [
+            -992,
+            7040,
+            2944,
+            8800
+          ],
+          "area": 6927360,
+          "walkableArea": 6758400,
+          "expectedCount": 11.571428571428571
+        },
+        {
+          "name": "gg_rct_Tuskar_Horror_3",
+          "rect": [
+            -256,
+            8800,
+            4800,
+            10784
+          ],
+          "area": 10031104,
+          "walkableArea": 9965568,
+          "expectedCount": 11.571428571428571
+        },
+        {
+          "name": "gg_rct_Spider_Horror_1",
+          "rect": [
+            7712,
+            2528,
+            8864,
+            8256
+          ],
+          "area": 6598656,
+          "walkableArea": 6217728,
+          "expectedCount": 11.571428571428571
+        },
+        {
+          "name": "gg_rct_Spider_Horror_2",
+          "rect": [
+            6272,
+            2880,
+            7712,
+            7584
+          ],
+          "area": 6773760,
+          "walkableArea": 6348800,
+          "expectedCount": 11.571428571428571
+        },
+        {
+          "name": "gg_rct_Spider_Horror_3",
+          "rect": [
+            4672,
+            2720,
+            6272,
+            6944
+          ],
+          "area": 6758400,
+          "walkableArea": 6660096,
+          "expectedCount": 11.571428571428571
+        },
+        {
+          "name": "gg_rct_Spider_Horror_4",
+          "rect": [
+            2464,
+            2368,
+            4672,
+            5408
+          ],
+          "area": 6712320,
+          "walkableArea": 6664192,
+          "expectedCount": 11.571428571428571
+        }
+      ]
+    },
+    {
+      "mode": 1,
+      "group": 18,
+      "total": 92,
+      "walkableArea": 36732928,
+      "unionWalkableArea": 33865728,
+      "densityPerMillion": 2.71661072810837,
+      "units": [
+        {
+          "id": "n03F",
+          "count": 62,
+          "group": 18,
+          "mode": 1,
+          "name": "despair",
+          "level": 220,
+          "hp": 55000,
+          "armor": 160,
+          "damage": 2849
+        },
+        {
+          "id": "n01W",
+          "count": 30,
+          "group": 18,
+          "mode": 1,
+          "name": "despair wizard",
+          "level": 221,
+          "hp": 40000,
+          "armor": 120,
+          "damage": 2199
+        }
+      ],
+      "regions": [
+        {
+          "name": "gg_rct_Magnataur_Despair_1",
+          "rect": [
+            10176,
+            -4640,
+            13952,
+            1888
+          ],
+          "area": 24649728,
+          "walkableArea": 24649728,
+          "expectedCount": 46
+        },
+        {
+          "name": "gg_rct_Magnataur_Despair_2",
+          "rect": [
+            7328,
+            -4576,
+            11104,
+            -1376
+          ],
+          "area": 12083200,
+          "walkableArea": 12083200,
+          "expectedCount": 46
+        }
+      ]
+    },
+    {
+      "mode": 1,
+      "group": 16,
+      "total": 87,
+      "walkableArea": 63758336,
+      "unionWalkableArea": 63758336,
+      "densityPerMillion": 1.36452745567262,
+      "units": [
+        {
+          "id": "n00X",
+          "count": 19,
+          "group": 16,
+          "mode": 1,
+          "name": "abyssal beast",
+          "level": 242,
+          "hp": 80000,
+          "armor": 190,
+          "damage": 9599
+        },
+        {
+          "id": "n08N",
+          "count": 34,
+          "group": 16,
+          "mode": 1,
+          "name": "abyssal guardian",
+          "level": 239,
+          "hp": 70000,
+          "armor": 180,
+          "damage": 3499
+        },
+        {
+          "id": "n00W",
+          "count": 34,
+          "group": 16,
+          "mode": 1,
+          "name": "abyssal spirit",
+          "level": 241,
+          "hp": 60000,
+          "armor": 140,
+          "damage": 3599
+        }
+      ],
+      "regions": [
+        {
+          "name": "gg_rct_Ursa_Abyssal_1",
+          "rect": [
+            -4768,
+            8128,
+            -2624,
+            13728
+          ],
+          "area": 12006400,
+          "walkableArea": 11038720,
+          "expectedCount": 12.428571428571429
+        },
+        {
+          "name": "gg_rct_Ursa_Abyssal_2",
+          "rect": [
+            -6848,
+            5376,
+            -4768,
+            11744
+          ],
+          "area": 13245440,
+          "walkableArea": 10575872,
+          "expectedCount": 12.428571428571429
+        },
+        {
+          "name": "gg_rct_Ursa_Abyssal_3",
+          "rect": [
+            -8864,
+            7168,
+            -6848,
+            11264
+          ],
+          "area": 8257536,
+          "walkableArea": 8388608,
+          "expectedCount": 12.428571428571429
+        },
+        {
+          "name": "gg_rct_Ursa_Abyssal_4",
+          "rect": [
+            -11520,
+            3360,
+            -8288,
+            6336
+          ],
+          "area": 9618432,
+          "walkableArea": 9150464,
+          "expectedCount": 12.428571428571429
+        },
+        {
+          "name": "gg_rct_Ursa_Abyssal_5",
+          "rect": [
+            -13344,
+            6336,
+            -10400,
+            8896
+          ],
+          "area": 7536640,
+          "walkableArea": 7536640,
+          "expectedCount": 12.428571428571429
+        },
+        {
+          "name": "gg_rct_Ursa_Abyssal_6",
+          "rect": [
+            -16160,
+            6016,
+            -13344,
+            8928
+          ],
+          "area": 8200192,
+          "walkableArea": 8110080,
+          "expectedCount": 12.428571428571429
+        },
+        {
+          "name": "gg_rct_Abyssal_Only",
+          "rect": [
+            -7456,
+            1248,
+            -4448,
+            4256
+          ],
+          "area": 9048064,
+          "walkableArea": 8957952,
+          "expectedCount": 12.428571428571429
+        }
+      ]
+    },
+    {
+      "mode": 1,
+      "group": 17,
+      "total": 110,
+      "walkableArea": 87703552,
+      "unionWalkableArea": 87703552,
+      "densityPerMillion": 1.2542251424434896,
+      "units": [
+        {
+          "id": "n030",
+          "count": 30,
+          "group": 17,
+          "mode": 1,
+          "name": "void seeker",
+          "level": 262,
+          "hp": 95000,
+          "armor": 170,
+          "damage": 4399
+        },
+        {
+          "id": "n031",
+          "count": 40,
+          "group": 17,
+          "mode": 1,
+          "name": "void keeper",
+          "level": 258,
+          "hp": 85000,
+          "armor": 160,
+          "damage": 9899
+        },
+        {
+          "id": "n02Z",
+          "count": 40,
+          "group": 17,
+          "mode": 1,
+          "name": "void mother",
+          "level": 260,
+          "hp": 110000,
+          "armor": 220,
+          "damage": 6999
+        }
+      ],
+      "regions": [
+        {
+          "name": "gg_rct_OgreTauren_Void_1",
+          "rect": [
+            -3392,
+            -12288,
+            -736,
+            -8160
+          ],
+          "area": 10963968,
+          "walkableArea": 10747904,
+          "expectedCount": 13.75
+        },
+        {
+          "name": "gg_rct_OgreTauren_Void_2",
+          "rect": [
+            -6048,
+            -12288,
+            -3392,
+            -8160
+          ],
+          "area": 10963968,
+          "walkableArea": 11010048,
+          "expectedCount": 13.75
+        },
+        {
+          "name": "gg_rct_OgreTauren_Void_3",
+          "rect": [
+            -6048,
+            -8160,
+            -736,
+            -6080
+          ],
+          "area": 11048960,
+          "walkableArea": 11153408,
+          "expectedCount": 13.75
+        },
+        {
+          "name": "gg_rct_OgreTauren_Void_4",
+          "rect": [
+            -8288,
+            -10976,
+            -6048,
+            -6080
+          ],
+          "area": 10967040,
+          "walkableArea": 11038720,
+          "expectedCount": 13.75
+        },
+        {
+          "name": "gg_rct_OgreTauren_Void_5",
+          "rect": [
+            -8288,
+            -6080,
+            -2624,
+            -4160
+          ],
+          "area": 10874880,
+          "walkableArea": 10936320,
+          "expectedCount": 13.75
+        },
+        {
+          "name": "gg_rct_OgreTauren_Void_6",
+          "rect": [
+            -9792,
+            -11200,
+            -8288,
+            -4384
+          ],
+          "area": 10251264,
+          "walkableArea": 9920512,
+          "expectedCount": 13.75
+        },
+        {
+          "name": "gg_rct_OgreTauren_Void_7",
+          "rect": [
+            -736,
+            -10080,
+            4928,
+            -8160
+          ],
+          "area": 10874880,
+          "walkableArea": 10936320,
+          "expectedCount": 13.75
+        },
+        {
+          "name": "gg_rct_Void_Only",
+          "rect": [
+            -10304,
+            -3104,
+            -7040,
+            1056
+          ],
+          "area": 13578240,
+          "walkableArea": 11960320,
+          "expectedCount": 13.75
+        }
+      ]
+    },
+    {
+      "mode": 1,
+      "group": 9,
+      "total": 40,
+      "walkableArea": 35663872,
+      "unionWalkableArea": 35663872,
+      "densityPerMillion": 1.1215832089123694,
+      "units": [
+        {
+          "id": "n020",
+          "count": 22,
+          "group": 9,
+          "mode": 1,
+          "name": "nightmare creature",
+          "level": 280,
+          "hp": 165000,
+          "armor": 240,
+          "damage": 9299
+        },
+        {
+          "id": "n02J",
+          "count": 18,
+          "group": 9,
+          "mode": 1,
+          "name": "nightmare spirit",
+          "level": 280,
+          "hp": 130000,
+          "armor": 190,
+          "damage": 13199
+        }
+      ],
+      "regions": [
+        {
+          "name": "gg_rct_Centaur_Nightmare_1",
+          "rect": [
+            -12672,
+            -16288,
+            -6496,
+            -15168
+          ],
+          "area": 6917120,
+          "walkableArea": 7012352,
+          "expectedCount": 8
+        },
+        {
+          "name": "gg_rct_Centaur_Nightmare_2",
+          "rect": [
+            -12672,
+            -15168,
+            -10560,
+            -11904
+          ],
+          "area": 6893568,
+          "walkableArea": 6893568,
+          "expectedCount": 8
+        },
+        {
+          "name": "gg_rct_Centaur_Nightmare_3",
+          "rect": [
+            -13664,
+            -14304,
+            -12672,
+            -7360
+          ],
+          "area": 6888448,
+          "walkableArea": 7143424,
+          "expectedCount": 8
+        },
+        {
+          "name": "gg_rct_Centaur_Nightmare_4",
+          "rect": [
+            -15712,
+            -11328,
+            -13664,
+            -7744
+          ],
+          "area": 7340032,
+          "walkableArea": 7340032,
+          "expectedCount": 8
+        },
+        {
+          "name": "gg_rct_Centaur_Nightmare_5",
+          "rect": [
+            -12672,
+            -11904,
+            -10848,
+            -7808
+          ],
+          "area": 7471104,
+          "walkableArea": 7274496,
+          "expectedCount": 8
+        }
+      ]
+    },
+    {
+      "mode": 1,
+      "group": 8,
+      "total": 40,
+      "walkableArea": 34512896,
+      "unionWalkableArea": 34512896,
+      "densityPerMillion": 1.1589870638499882,
+      "units": [
+        {
+          "id": "n03E",
+          "count": 18,
+          "group": 8,
+          "mode": 1,
+          "name": "spawn of hell",
+          "level": 299,
+          "hp": 250000,
+          "armor": 280,
+          "damage": 32999
+        },
+        {
+          "id": "n03D",
+          "count": 16,
+          "group": 8,
+          "mode": 1,
+          "name": "death dealer",
+          "level": 300,
+          "hp": 250000,
+          "armor": 270,
+          "damage": 16499
+        },
+        {
+          "id": "n03G",
+          "count": 6,
+          "group": 8,
+          "mode": 1,
+          "name": "lord of plague",
+          "level": 302,
+          "hp": 200000,
+          "armor": 210,
+          "damage": 10999
+        }
+      ],
+      "regions": [
+        {
+          "name": "gg_rct_Hell_1",
+          "rect": [
+            -13440,
+            13600,
+            -10464,
+            15936
+          ],
+          "area": 6951936,
+          "walkableArea": 6909952,
+          "expectedCount": 8
+        },
+        {
+          "name": "gg_rct_Hell_2",
+          "rect": [
+            -10464,
+            13600,
+            -7488,
+            15936
+          ],
+          "area": 6951936,
+          "walkableArea": 7036928,
+          "expectedCount": 8
+        },
+        {
+          "name": "gg_rct_Hell_3",
+          "rect": [
+            -16064,
+            11776,
+            -12256,
+            13600
+          ],
+          "area": 6945792,
+          "walkableArea": 6713344,
+          "expectedCount": 8
+        },
+        {
+          "name": "gg_rct_Hell_4",
+          "rect": [
+            -12256,
+            12128,
+            -7552,
+            13600
+          ],
+          "area": 6924288,
+          "walkableArea": 6926336,
+          "expectedCount": 8
+        },
+        {
+          "name": "gg_rct_Hell_5",
+          "rect": [
+            -7488,
+            13984,
+            -4512,
+            16320
+          ],
+          "area": 6951936,
+          "walkableArea": 6926336,
+          "expectedCount": 8
+        }
+      ]
+    },
+    {
+      "mode": 1,
+      "group": 13,
+      "total": 37,
+      "walkableArea": 6684672,
+      "unionWalkableArea": 6684672,
+      "densityPerMillion": 5.535050934436274,
+      "units": [
+        {
+          "id": "n03J",
+          "count": 24,
+          "group": 13,
+          "mode": 1,
+          "name": "denied existence",
+          "level": 320,
+          "hp": 375000,
+          "armor": 320,
+          "damage": 38499
+        },
+        {
+          "id": "n01X",
+          "count": 13,
+          "group": 13,
+          "mode": 1,
+          "name": "deprived existence",
+          "level": 321,
+          "hp": 300000,
+          "armor": 240,
+          "damage": 43999
+        }
+      ],
+      "regions": [
+        {
+          "name": "gg_rct_Devourer_Existence_1",
+          "rect": [
+            26912,
+            -5056,
+            28416,
+            -2880
+          ],
+          "area": 3272704,
+          "walkableArea": 3342336,
+          "expectedCount": 18.5
+        },
+        {
+          "name": "gg_rct_Devourer_Existence_2",
+          "rect": [
+            28416,
+            -5632,
+            29952,
+            -3456
+          ],
+          "area": 3342336,
+          "walkableArea": 3342336,
+          "expectedCount": 18.5
+        }
+      ]
+    },
+    {
+      "mode": 1,
+      "group": 12,
+      "total": 37,
+      "walkableArea": 17018880,
+      "unionWalkableArea": 17018880,
+      "densityPerMillion": 2.17405610709988,
+      "units": [
+        {
+          "id": "n03M",
+          "count": 24,
+          "group": 12,
+          "mode": 1,
+          "name": "astral being",
+          "level": 340,
+          "hp": 550000,
+          "armor": 360,
+          "damage": 29999
+        },
+        {
+          "id": "n01V",
+          "count": 13,
+          "group": 12,
+          "mode": 1,
+          "name": "astral entity",
+          "level": 340,
+          "hp": 450000,
+          "armor": 280,
+          "damage": 27499
+        }
+      ],
+      "regions": [
+        {
+          "name": "gg_rct_Dragon_Astral_1",
+          "rect": [
+            12160,
+            14336,
+            14784,
+            15360
+          ],
+          "area": 2686976,
+          "walkableArea": 1875968,
+          "expectedCount": 4.625
+        },
+        {
+          "name": "gg_rct_Dragon_Astral_2",
+          "rect": [
+            9440,
+            14080,
+            12160,
+            14848
+          ],
+          "area": 2088960,
+          "walkableArea": 1802240,
+          "expectedCount": 4.625
+        },
+        {
+          "name": "gg_rct_Dragon_Astral_3",
+          "rect": [
+            9440,
+            13280,
+            11840,
+            14080
+          ],
+          "area": 1920000,
+          "walkableArea": 1843200,
+          "expectedCount": 4.625
+        },
+        {
+          "name": "gg_rct_Dragon_Astral_4",
+          "rect": [
+            8288,
+            13280,
+            9440,
+            15840
+          ],
+          "area": 2949120,
+          "walkableArea": 1572864,
+          "expectedCount": 4.625
+        },
+        {
+          "name": "gg_rct_Dragon_Astral_5",
+          "rect": [
+            8288,
+            11360,
+            9632,
+            13280
+          ],
+          "area": 2580480,
+          "walkableArea": 2306048,
+          "expectedCount": 4.625
+        },
+        {
+          "name": "gg_rct_Dragon_Astral_6",
+          "rect": [
+            6048,
+            12448,
+            8288,
+            13600
+          ],
+          "area": 2580480,
+          "walkableArea": 2441216,
+          "expectedCount": 4.625
+        },
+        {
+          "name": "gg_rct_Dragon_Astral_7",
+          "rect": [
+            6048,
+            11296,
+            8288,
+            12448
+          ],
+          "area": 2580480,
+          "walkableArea": 2572288,
+          "expectedCount": 4.625
+        },
+        {
+          "name": "gg_rct_Dragon_Astral_8",
+          "rect": [
+            5600,
+            9792,
+            7360,
+            11296
+          ],
+          "area": 2647040,
+          "walkableArea": 2605056,
+          "expectedCount": 4.625
+        }
+      ]
+    },
+    {
+      "mode": 1,
+      "group": 7,
+      "total": 40,
+      "walkableArea": 34013184,
+      "unionWalkableArea": 34013184,
+      "densityPerMillion": 1.1760145712909442,
+      "units": [
+        {
+          "id": "n026",
+          "count": 22,
+          "group": 7,
+          "mode": 1,
+          "name": "dimensional planewalker",
+          "level": 360,
+          "hp": 800000,
+          "armor": 400,
+          "damage": 54999
+        },
+        {
+          "id": "n03T",
+          "count": 18,
+          "group": 7,
+          "mode": 1,
+          "name": "dimensional planeshifter",
+          "level": 362,
+          "hp": 675000,
+          "armor": 310,
+          "damage": 109999
+        }
+      ],
+      "regions": [
+        {
+          "name": "gg_rct_Unbroken_Dimensional_1",
+          "rect": [
+            3712,
+            -16128,
+            7296,
+            -11072
+          ],
+          "area": 18120704,
+          "walkableArea": 17186816,
+          "expectedCount": 20
+        },
+        {
+          "name": "gg_rct_Unbroken_Dimensional_2",
+          "rect": [
+            7488,
+            -15840,
+            10624,
+            -9984
+          ],
+          "area": 18364416,
+          "walkableArea": 16826368,
+          "expectedCount": 20
+        }
+      ]
+    }
+  ]
+}
