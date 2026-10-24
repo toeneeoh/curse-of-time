@@ -21,6 +21,20 @@ These are distinct layers. A decorative wall does not necessarily block movement
 a pathing blocker does not supply a raised walking surface. Placed objects can
 also contribute pathing independently of the native pathing grid.
 
+### Placed asset size
+
+Use each instance's actual X/Y/Z scale, then its rotation and world position
+when measuring model geometry. Vertical scaling applies to local floor heights
+as well as horizontal footprint size. The platform/bridge surface measurements
+below already include these transforms: the platform is placed at 3x scale,
+and the bridge at 1x, each with its own rotation.
+
+Terrain boundaries, camp clearances and bridge approaches must follow the
+transformed geometry. Include an asset when its scaled footprint overlaps the
+work area even if its origin lies outside it. Check native pathing footprints
+separately against the visible geometry. For animated or internally transformed
+models, resolve those model transforms before deriving a final floor surface.
+
 The overworld region is approximately (-16,384, -16,416) to (16,352, 16,384).
 The rest of the terrain file also contains the separate dungeon/minigame areas.
 Changes should be bounded to the intended overworld areas.
