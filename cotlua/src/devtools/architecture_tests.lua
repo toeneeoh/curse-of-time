@@ -363,7 +363,7 @@ OnInit.final("ArchitectureTests", function(Require)
         end
 
         local shop_ids = {'n004', 'n0P0', 'n0P1'}
-        local expected_offer_counts = {3, 3, 3}
+        local expected_offer_counts = {5, 5, 5}
         local restoration_ranges = {
             "10500-21000", "10500-21000", "5250-10500"
         }
@@ -421,6 +421,14 @@ OnInit.final("ArchitectureTests", function(Require)
                     FactionConsumables.VANGUARD_BOUNTY_KEY,
                     "Vanguard Bounty", "Marked Bounty", 4,
                     "Boss Drop Rate"
+                }, {
+                    FactionConsumables.CLEARING_CHARGE_KEY,
+                    "Clearing Charge", "Clear Ground", false,
+                    "350 range"
+                }, {
+                    FactionConsumables.EXPEDITION_WAYPOINT_KEY,
+                    "Expedition Waystone", "Establish Waypoint", 1,
+                    "Allied backpacks can Teleport"
                 }
             }
 
@@ -447,9 +455,9 @@ OnInit.final("ArchitectureTests", function(Require)
                                   restored.type == TYPE_CONSUMABLE_INDEX and
                                   restored.runtime_definition.data[ITEM_TIER] == 1 and
                                   GetItemName(restored.obj) == case[2] and
-                                  restored.tooltip:find(
+                                  (not case[4] or restored.tooltip:find(
                                       "|cffff0000Faction Rank Requirement: |r" ..
-                                          case[4], 1, true) and
+                                          case[4], 1, true)) and
                                   restored.tooltip:find(
                                       "|cff0080c0" .. case[3] .. ":|r", 1,
                                       true) and
@@ -496,7 +504,7 @@ OnInit.final("ArchitectureTests", function(Require)
             end
             local cave_shop = ShopRegistry.get(FourCC('n004'))
             local ashen_shop = ShopRegistry.get(FourCC('n0P1'))
-            if #cave_shop.offers ~= 3 or #ashen_shop.offers ~= 3 then
+            if #cave_shop.offers ~= 5 or #ashen_shop.offers ~= 5 then
                 return false, "faction consumable shop offers are missing"
             end
             local expected_prices = {
@@ -505,6 +513,12 @@ OnInit.final("ArchitectureTests", function(Require)
                 stormwatch_stormwise_beacon = 100,
                 stormwatch_goblin_space_laser = 50,
                 ashen_vanguard_bounty = 150,
+                faction_1_clearing_charge = 1,
+                faction_2_clearing_charge = 1,
+                faction_3_clearing_charge = 1,
+                faction_1_expedition_waypoint = 10,
+                faction_2_expedition_waypoint = 10,
+                faction_3_expedition_waypoint = 10,
             }
             for _, shop in ipairs({ cave_shop, stormwatch_shop, ashen_shop }) do
                 for index = 1, #shop.offers do

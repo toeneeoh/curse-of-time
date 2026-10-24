@@ -4,6 +4,7 @@ OnInit.final("TownShops", function(Require)
     Require('ShopRegistry')
     Require('Prices')
     Require('ShopServiceDialogs')
+    Require('FactionConsumables')
 
     local general_shop = FourCC('n01A')
     CreateShop(general_shop, 1000.)
@@ -46,6 +47,13 @@ OnInit.final("TownShops", function(Require)
         SetItemPrice(item[1], item[2])
         ShopAddItem(general_shop, item[1] .. ':0', item[3])
     end
+    local clearing = FactionConsumables.CLEARING_CHARGE_KEY
+    local clearing_name, clearing_icon, clearing_tooltip = FactionConsumables.getCatalogPresentation(clearing)
+    ShopAddOffer(general_shop, {
+        key = 'town_clearing_charge', name = clearing_name, icon = clearing_icon,
+        tooltip = clearing_tooltip, categories = common, price = 100,
+        purchase = function(pid) return FactionConsumables.create(clearing, pid) end,
+    })
 
     local magic_shop = FourCC('n01B')
     CreateShop(magic_shop, 1000.)

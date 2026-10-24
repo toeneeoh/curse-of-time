@@ -134,6 +134,10 @@ OnInit.final("FactionShop", function(Require)
         })
 
         local extras = faction_consumables[shop.faction_id]
+        extras[#extras + 1] = {offer_key = 'faction_' .. shop.faction_id .. '_clearing_charge',
+            item_key = FactionConsumables.CLEARING_CHARGE_KEY, price = 1, rank = 1}
+        extras[#extras + 1] = {offer_key = 'faction_' .. shop.faction_id .. '_expedition_waypoint',
+            item_key = FactionConsumables.EXPEDITION_WAYPOINT_KEY, price = 10, rank = 1}
         for offer_index = 1, #extras do
             local offer = extras[offer_index]
             local is_bounty = offer.item_key ==

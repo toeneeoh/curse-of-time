@@ -71,6 +71,7 @@ Verification notes and remaining editorial checks are kept in
 - The target dummy displays physical and magic damage separately.
 - Added a fullscreen option for the Perk Tree.
 - Certain action hotkeys can be changed through the backpack settings menu and save with the profile.
+- Backpack Teleport now targets living allied player heroes and deployed Expedition Waypoints. Ordinary summons, including Jewel of the Horde grunts, cannot serve as teleport anchors.
 - Added a configurable ability-taunt toggle and hotkey.
 - Replaced many typed commands with interface controls.
 
@@ -91,6 +92,8 @@ Verification notes and remaining editorial checks are kept in
 - Added rotating faction events: Cave Voyagers' Hold the Line, Stormwatch's Eye of the Storm, and Ashen Vanguard's Grand Hunt.
 - Added shared faction projects that reward continued quest and event participation.
 - Added faction consumables for sharing blessings, influencing weather and mining, and marking bosses for improved drops.
+- Added Clearing Charges to all faction shops for one Faction Point and to the town General Merchant for 100 gold. Each clears trees within 350 range outside town; empty clears do not consume the item.
+- Added Expedition Waystones to all faction shops at Rank 1 for ten Faction Points. Deploy one destructible waypoint per character for allied backpack Teleport; it lasts until destroyed, replaced, or the character is unloaded.
 
 ## Colosseum
 

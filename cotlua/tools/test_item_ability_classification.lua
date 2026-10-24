@@ -28,6 +28,7 @@ end}
 ItemRuntime = {define = function() end, syncAbilitySlots = function() end}
 ItemUse = {register = function() end, registerRuntime = function() end}
 RuntimeItemDefinitions = {define = function(_, specification) return specification end}
+ExpeditionTools = {clearTrees = function() end, placeWaypoint = function() end}
 BlzSetAbilityExtendedTooltip = function() end
 BOSS_LEGION = 1
 BOSS_DEATH_KNIGHT = 2

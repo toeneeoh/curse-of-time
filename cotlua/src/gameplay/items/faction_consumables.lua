@@ -3,6 +3,7 @@ OnInit.final("FactionConsumables", function(Require)
     Require('ItemUse')
     Require('RuntimeItemDefinitions')
     Require('Spells')
+    Require('ExpeditionTools')
 
     FactionConsumables = {}
     local STORMWISE_BEACON_KEY = "stormwise_beacon"
@@ -12,6 +13,8 @@ OnInit.final("FactionConsumables", function(Require)
     local CAMPAIGN_STANDARD_KEY = "campaign_standard"
     local VANGUARD_BOUNTY_KEY = "vanguard_bounty"
     local VANGUARD_BOUNTY_ABILITY_ID = FourCC('A1VB')
+    FactionConsumables.CLEARING_CHARGE_KEY = 'clearing_charge'
+    FactionConsumables.EXPEDITION_WAYPOINT_KEY = 'expedition_waypoint'
 
     FactionConsumables.STORMWISE_BEACON_KEY = STORMWISE_BEACON_KEY
     FactionConsumables.GOBLIN_SPACE_LASER_KEY = GOBLIN_SPACE_LASER_KEY
@@ -98,6 +101,17 @@ OnInit.final("FactionConsumables", function(Require)
            "The Vanguard's seal promises richer spoils to whoever claims its mark.",
            VANGUARD_BOUNTY_ABILITY_ID)
 
+    define(FactionConsumables.CLEARING_CHARGE_KEY, 106, 'Clearing Charge',
+           'ReplaceableTextures\\CommandButtons\\BTNGoblinSapper.blp', FourCC('gobm'),
+           nil, 'Clear Ground',
+           'Destroys trees within |cffffcc00350 range|r of your hero outside town in the overworld. Does not damage units or other scenery. Not consumed if no trees are cleared.',
+           'A compact answer to an inconvenient forest.')
+    define(FactionConsumables.EXPEDITION_WAYPOINT_KEY, 107, 'Expedition Waystone',
+           'ReplaceableTextures\\CommandButtons\\BTNSentryWard.blp', FourCC('tels'),
+           1, 'Establish Waypoint',
+           'Places a destructible waypoint at your hero outside town in the overworld. Allied backpacks can Teleport to it. Lasts until destroyed, replaced, or you leave the character. One active waypoint per character.',
+           'A familiar light on the long road back.')
+
     local function register(key, action)
         ItemUse.registerRuntime(key, {
             use = function(pid, item)
@@ -126,6 +140,8 @@ OnInit.final("FactionConsumables", function(Require)
         return AshenVanguardServices and
                    AshenVanguardServices.shareBlessing(pid)
     end)
+    register(FactionConsumables.CLEARING_CHARGE_KEY, ExpeditionTools.clearTrees)
+    register(FactionConsumables.EXPEDITION_WAYPOINT_KEY, ExpeditionTools.placeWaypoint)
     local MARK_BOUNTY = Spell.define('A1VB')
     MARK_BOUNTY.ACTIVE = true
     do
