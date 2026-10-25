@@ -75,7 +75,7 @@ function build(directory,measurementFile){
     // In particular, do not convert any visible Xallarath doodad to a destructible.
     for(const id of Object.keys(MODELS))if(!definitions[id])throw Error('Missing authored scenery '+id);
     N.addObject(units,'ncop','nWPT',{
-        unam:[3,'Waypoint'],umdl:[3,'Doodads\\Cinematic\\CircleOfPower\\CircleOfPower.mdl'],
+        unam:[3,'Waypoint'],umdl:[3,'buildings\\other\\CircleOfPower\\CircleOfPower.mdl'],
         usca:[1,.8],ussc:[1,1.2],ubdg:[0,1],utyp:[3,'neutral'],uabi:[3,'Avul'],
         upat:[3,''],ucol:[1,0],umvs:[0,0],umvt:[3,'none'],ufoo:[0,0],ufma:[0,0],
         uaen:[0,0],uubs:[3,''],usei:[0,0],usin:[0,0],ushu:[3,''],uhpm:[0,1],
