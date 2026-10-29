@@ -5,30 +5,29 @@ map. This review identifies remaining work; it does not change gameplay or
 package a map. In-game checks below are outstanding evidence for this review,
 not a claim that testers have never exercised those features.
 
-The main work is stabilization and release configuration. A release candidate
-does not need every proposed expansion, but its public routes must be complete
-and its inventory/progression state must survive real multiplayer and reloads.
+The owner subsequently selected Scarab, a post-Dimensional Chaos tier and
+Impossible boss respawns for release. These routes are now implemented; the
+remaining work is stabilization, native verification and release configuration.
 
 ## Checks performed
 
 | Check | Result | Limit |
 | --- | --- | --- |
-| Standalone Lua regressions | **62 / 63 pass** | Native APIs are mocked. |
-| JavaScript regression/asset suites | **8 / 8 pass** | Includes native-region preservation, waypoint imports and Scarab render chunks; no engine rendering. |
-| LuaLS error diagnostics | **307 modules, no errors** | Static diagnostics do not execute Warcraft. |
-| Static architecture check | **300 manifest entries / 298 named initializers pass** | Separate from the in-game `ArchitectureTests.run()` suite. |
+| Standalone Lua regressions | **67 / 67 pass after fixture updates** | Native APIs are mocked; includes new difficulty, expedition, rewards, controls and spawn cases. |
+| JavaScript regression/asset suites | **9 / 9 pass** | Includes native-region preservation, new release objects, waypoint imports and Scarab render chunks; no engine rendering. |
+| LuaLS error diagnostics | **310 modules, no errors** | Static diagnostics do not execute Warcraft. |
+| Static architecture check | **303 manifest entries / 301 named initializers pass** | Separate from the in-game `ArchitectureTests.run()` suite. |
 | Installed High Priestess assets | Current | Does not verify in-game rendering. |
 | Installed crescent waypoint assets/imports | Current | Does not verify runtime placement/pathing. |
 | Teleport native targeting and resolved tooltip | Current | Ward/hero targeting still requires an engine pass. |
 | Five requested boss icons | Correct in effective skin data | Their absence from gameplay-only records is normal editor field separation. |
 
-The failing suite is `test_shop_catalog.lua`: it loads the current town catalog
-with dependency resolution stubbed out, but does not provide `FactionConsumables`
-for the newly added Clearing Charge offer. The production catalog explicitly
-requires that dependency. Update the test fixture and verify the added offer;
-this failure alone is not evidence of a production shop crash.
+The shop-catalog fixture now supplies `FactionConsumables` and verifies the
+town Clearing Charge offer. Xallarath's isolated spell fixture now loads the
+shared difficulty helper. Both previously incomplete fixtures pass.
 
-Local run details are under `output/release-audit/` (ignored scratch logs).
+Original audit logs are under `output/release-audit/`; new feature checks are
+under `output/release-content-regressions/` (ignored scratch logs).
 
 ## Release gates
 
@@ -56,27 +55,31 @@ attempting developer chat commands and the developer teleport hotkey.
 Sources: `src/bootstrap/root.lua:182`, `src/devtools/dev.lua`,
 `src/config/variables.lua`, builder `tools/package-beta.js`.
 
-### R2 — Decide whether Scarab ships (confirmed incomplete public route)
+### R2 — Validate the selected expansion content (implemented; native pass required)
 
-The level-450 Chaos entrance is public. The crawl explicitly reports that boss
-access is unimplemented; its prototype combat has no rewards. The boss is an
-independent developer encounter, reached through developer commands. The normal
-crawl-to-boss connection and completion/reward loop are absent.
+The level-450 Scarab entrance now connects the seeded crawl, gathered-party nest
+entry, normal lamp/challenge/leave controls, boss reset/completion and rewards.
+Graves remain eligible for resurrection; expired graves, departures, partial
+entries and closing runs release the party and restore room state. Completion
+awards the existing perk milestone, crystals/gold/XP and personal Chaos Flasks;
+unclaimed shared donor drops return to the entrance.
 
-The documented voluntary crawl exit is also `-scarab leave`, currently handled
-by the development command dispatcher. Keeping a public entrance while removing
-that dispatcher needs a normal return/leave action as well.
+Eclipse Reach adds forty level-400 Ravagers, a movable editor region, a repeatable
+Huntsman quest, nine component drops and five level-410 crafted sets. Equipment
+IDs have character/stash round-trip coverage within the existing save format.
+Chaos Abyssals relinquish the western rectangles; prechaos regions are preserved.
 
-Choose one release scope:
+Impossible is the third boss-respawn choice: twice Hard's health/attack scaling,
+guaranteed skill damage/cooldown/duration enhancements and available native
+ability-level upgrades. It uses three equipment rolls and difficulty-3 rewards.
 
-- **Defer Scarab:** keep the unfinished entrance out of the public release and
-  retain its implementation for development.
-- **Ship Scarab:** complete normal entry/exit, crawl-to-boss progression,
-  encounter/completion/reset, rewards and acquisition, death/leave recovery,
-  and party cleanup. Validate it without development commands.
+Validate these without development shortcuts: solo and full-party Scarab entry,
+approach gathering, wipe/resurrection, full inventories, repeated runs and
+disconnects; Eclipse routes, quest/crafting/save/load and farming pace; every
+respawning boss's Impossible skills, native levels, aggro/retarget and rewards.
+Offline checks cannot establish the final visual layout or combat balance.
 
-Deferring it is the shorter route to a release candidate. The new tier above
-Dimensionals is not a substitute for completing this public route.
+References: `SCARAB_EXPEDITION.md`, `ECLIPSE_REACH.md`, `IMPOSSIBLE_BOSSES.md`.
 
 Sources: `src/content/dungeons/scarab.lua`,
 `src/content/shops/scarab_entrance.lua`,
@@ -162,15 +165,15 @@ verify Warcraft's walking-height precedence or the final scenery appearance.
 
 ### R6 — Clean the test baseline and final metadata (confirmed small backlog)
 
-- Update the shop-catalog test fixture, then require a clean full host suite.
+- Keep the now-clean host regression baseline required for the candidate.
 - Run the actual in-game architecture assertions on the chosen candidate and
   investigate every `ARCH TEST FAILED` line; the static architecture check is
   not that runtime suite.
 - Reconcile release notes against implemented/acquirable content. The baseline
   audit still documents Arkaden's proposed unique rewards versus its current
   reused drop pool; the source pool remains `I02O/I02C/I02B/I036`.
-- Refresh stale support text such as the Scarab entry document's old level-500
-  requirement; the current entrance requires 450 in Chaos.
+- Keep current public Scarab instructions linked separately from the historical
+  design/prototype documents; the current entrance requires 450 in Chaos.
 - Record the candidate source revision and editable-map/build fingerprint so
   host/guest feedback refers to the same contents. Make final changes in coherent
   commits, and rerun the affected checks.
@@ -196,17 +199,16 @@ skills, permanent stat loss, progression dead ends and runaway farms are.
 
 ## Work that can be deferred
 
-- The proposed post-Dimensional enemy tier and broad density/territory revision.
-  `CHAOS_DENSITY_REVIEW.md` is a proposal, not implemented content. It needs enemy
-  definitions, rewards/quest progression and playtesting if selected for 1.36.
-- Additional Scarab mechanics, if the unfinished public entrance is deferred.
+- The broader density revision in `CHAOS_DENSITY_REVIEW.md`, beyond the western
+  territory reclaimed for the implemented Eclipse tier.
+- Additional Scarab mechanics beyond the two implemented boss skills.
 - Further faction consumables, cosmetic polish and unrelated hero redesigns.
 - Broad refactors or implementing every historical TODO in vendor/design files.
 
 ## Suggested sequence
 
-1. Freeze scope, especially Scarab and the post-Dimensional tier.
-2. Establish the production configuration and clear the failing test fixture.
+1. Keep the selected Scarab, Eclipse and Impossible scope fixed during testing.
+2. Establish the production configuration and preserve the clean test baseline.
 3. Obtain save/load and multiplayer/in-game architecture evidence on one candidate.
 4. Finish the current-world route pass and targeted progression/economy tuning.
 5. Update the final notes and run the affected checks after the last fixes.

@@ -83,7 +83,8 @@ Verification notes and remaining editorial checks are kept in
 - Added level-400 Eclipse Ravagers in the Eclipse Reach, with a repeatable Huntsman quest, nine equipment drops, and five level-410 crafted Eclipse sets. Chaos Abyssals now occupy the eastern part of their previous territory.
 
 - Added a dungeon ready-check window showing party readiness, with controls to ready up and start the run.
-- Added a level-450 Scarab Tunnels preview with seeded room layouts, branching passages, and doorway traversal. The expedition appears after Chaos begins. Boss access and rewards are still in development.
+- Added the level-450 Scarab Tunnels expedition in Chaos, with seeded rooms, a controllable lamp, party entry into the Scarab King's nest, and normal challenge/leave controls.
+- Scarab completion awards the perk milestone, crystals, gold/XP and a personal Chaos Flask, plus shared affix donors. Full bags preserve the personal flask at the entrance; unclaimed arena drops return there when the expedition closes.
 
 ## Factions
 

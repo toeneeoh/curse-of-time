@@ -1,9 +1,9 @@
 # Scarab dungeon foundation
 
-Status: design direction accepted; a development-only procedural crawl prototype
-is implemented with an initial enemy encounter pass. Production entry, rewards, shared-vision isolation/item lamp rules,
-and the boss are not implemented by this prototype. Numbers below remain test
-targets, not balance promises.
+The public crawl, boss route, exit controls and rewards are now connected;
+see [SCARAB_EXPEDITION.md](SCARAB_EXPEDITION.md) for the implemented release scope.
+The remaining text records the original prototype/design targets. Shared-vision
+rules and additional planned mechanics still need separate native verification.
 
 ## Current prototype and map preparation
 

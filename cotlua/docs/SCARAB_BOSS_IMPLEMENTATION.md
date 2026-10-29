@@ -1,9 +1,9 @@
 # Scarab boss implementation basis
 
-Status: model imported, arena prepared, and a development-only encounter slice
-implemented in `src/gameplay/dungeons/scarab/boss.lua`. Nothing spawns at map startup.
-Normal crawl access, boss multiboard integration, time mechanics, and rewards
-remain unimplemented. No map object definitions were changed for this slice.
+Current public entry, party handoff and rewards are documented in
+[SCARAB_EXPEDITION.md](SCARAB_EXPEDITION.md). The boss retains the first two
+implemented skills. Boss multiboard integration and the additional time
+mechanics below remain proposals; this document records the earlier design basis.
 
 The implemented skills and proposed follow-ups are summarized for testers in
 [SCARAB_BOSS_TESTER_BRIEF.md](SCARAB_BOSS_TESTER_BRIEF.md).

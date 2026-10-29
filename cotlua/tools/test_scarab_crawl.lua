@@ -171,7 +171,7 @@ Unit = setmetatable({}, {__index = function(t, unit)
     rawset(t, unit, data); return data
 end})
 CreateUnit = function(owner, id, x, y, facing)
-    assert(owner == PLAYER_CREEP and (id == 'n0sl' or id == 'n0ss'))
+    assert(owner == PLAYER_CREEP and (id == 'n0SC' or id == 'n0SR'))
     local unit = {x = x, y = y, facing = facing, alive = true, max_hp = 100, life = 100, pathing = true}
     enemy_units[#enemy_units + 1] = unit
     return unit
@@ -343,8 +343,11 @@ for index = before_spawn + 1, #enemy_units do
     assert(Unit[unit].regen_flat == 0)
 end
 local killed, wounded = enemy_units[before_spawn + 1], enemy_units[before_spawn + 2]
+local rewarded = 0
+ScarabCrawl.subscribeKill(function() rewarded = rewarded + 1 end)
 killed.alive, killed.life = false, 0
 death_callbacks[killed](); death_callbacks[killed]() -- Duplicate dispatch is harmless.
+assert(rewarded == 1, 'A persisted enemy kill rewarded more than once')
 assert(killed.pathing == false)
 wounded.life = wounded.max_hp * .25
 local home_x, home_y = wounded.x, wounded.y
@@ -376,7 +379,13 @@ assert(#enemy_units == joined_start, 'Geometry-only mode spawned enemies')
 graph = ScarabLayout.generate(2)
 for _, step in ipairs(route_to(first_room.doors[exit], graph.approach)) do assert(ScarabCrawl.travel(1, step)) end
 assert(ScarabCrawl.status():find('Approach found at 75s', 1, true), 'Approach discovery/timing not recorded')
+assert(ScarabCrawl.atApproach(1), 'Cleared approach does not admit the party')
 ScarabCrawl.stop(); drain()
+assert(ScarabCrawl.enter(1, 2, true)); drain()
+Hero[1].alive = false; periodic()
+assert(ScarabCrawl.participantCount() == 1, 'Public expedition lost a revivable grave')
+assert(not ScarabCrawl.atApproach(1))
+Hero[1].alive = true; ScarabCrawl.stop(); drain()
 for _, clock in ipairs(clocks) do assert(clock.destroyed, 'Stopwatch survived stop') end
 print('PASS: immediate transitions, safe entrance, shared encounters, persistent kills/health, buffer leashing, cleanup, and geometry-only mode.')
 print('PASS (mocked natives): bounded delta pathing, no tile repainting, standard rock palette, silent optional native detection, camera/minimap/lamp cleanup, exact pathing restoration, immediate/fallback removal, and interrupted builds.')

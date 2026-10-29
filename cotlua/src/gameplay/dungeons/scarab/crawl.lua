@@ -1,4 +1,4 @@
--- Development-only exploration slice. Nothing is generated at map startup.
+-- Seeded expedition rooms; logical encounter state survives buffer recycling.
 OnInit.final("ScarabCrawl", function(Require)
     Require('ScarabLayout')
     Require('PlayerLifecycle')
@@ -12,22 +12,22 @@ OnInit.final("ScarabCrawl", function(Require)
     -- Sight must fit the lamp's useful bright core, not its faint outer glow.
     -- Provisional calibration: native fog uses cells, not a pixel-exact circle.
     ScarabCrawl.vision = {dark = 192, lamp = 384}
-    local leave_listeners = {}
+    local leave_listeners, kill_listeners = {}, {}
     function ScarabCrawl.subscribeLeave(callback)
         leave_listeners[#leave_listeners + 1] = callback
     end
+    function ScarabCrawl.subscribeKill(callback) kill_listeners[#kill_listeners + 1] = callback end
     -- Standard Warcraft doodad models, not the tiny imported pebble mesh.
     -- The prepared editor floor is retained; no runtime terrain texture edits.
     ScarabCrawl.art = {wall = "Doodads\\LordaeronSummer\\Rocks\\Lords_Rock\\Lords_Rock0.mdx", scale = 1.49,
         wall_offset = 48, lamp = "LightYellow30.mdx"}
     -- Existing insect units are visual/attack templates, not new editor objects.
-    -- Provisional solo combat values; no XP, loot, respawns, or boss access yet.
     ScarabCrawl.enemies = {
-        swarm = {id = FourCC('n0sl'), skin = FourCC('u002'), name = 'Scarab Broodling', health = 40000000, damage = 300000,
+        swarm = {id = FourCC('n0SC'), skin = FourCC('u002'), name = 'Scarab Broodling', health = 40000000, damage = 300000,
             armor = 550, attack_time = 1., speed = 340, range = 90., scale = .65},
-        guard = {id = FourCC('n0sl'), skin = FourCC('u002'), name = 'Hive Guard', health = 150000000, damage = 850000,
+        guard = {id = FourCC('n0SC'), skin = FourCC('u002'), name = 'Hive Guard', health = 150000000, damage = 850000,
             armor = 650, attack_time = 1.6, speed = 300, range = 128., scale = 1.05},
-        spitter = {id = FourCC('n0ss'), skin = FourCC('u002'), name = 'Tunnel Spitter', health = 60000000, damage = 450000,
+        spitter = {id = FourCC('n0SR'), skin = FourCC('u002'), name = 'Tunnel Spitter', health = 60000000, damage = 450000,
             armor = 550, attack_time = 1.4, speed = 300, range = 550., scale = .85,
             projectile = 'Abilities\\Weapons\\ChimaeraAcidMissile\\ChimaeraAcidMissile.mdl'}
     }
@@ -138,10 +138,11 @@ OnInit.final("ScarabCrawl", function(Require)
                 -- Enemies cannot wander across recycled buffers; polling leashes them.
                 local entry = {unit = unit, state = state, x = x, y = y}
                 scale_enemy(entry)
-                entry.on_death = function()
+                entry.on_death = function(_, killer)
                     if state.dead then return end
                     state.dead, state.health = true, 0
                     SetUnitPathing(unit, false)
+                    for _, callback in ipairs(kill_listeners) do callback(unit, killer) end
                     local remaining = 0
                     for _, enemy in ipairs(room.encounter) do if not enemy.dead then remaining = remaining + 1 end end
                     if remaining == 0 then
@@ -177,8 +178,9 @@ OnInit.final("ScarabCrawl", function(Require)
                 enabled and ScarabCrawl.vision.lamp or ScarabCrawl.vision.dark)
             if enabled then member.lamp = AddSpecialEffectTarget(ScarabCrawl.art.lamp, member.hero, 'origin') end
         end
-        return true, enabled and "Scarab test lamp ON." or "Scarab test lamp OFF."
+        return true, enabled and "Scarab lamp ON." or "Scarab lamp OFF."
     end
+    function ScarabCrawl.lampEnabled(pid) return participants[pid] and participants[pid].lamp_enabled == true or false end
     local function release(slot)
         slot.generation = slot.generation + 1
         clear_enemies(slot)
@@ -215,7 +217,7 @@ OnInit.final("ScarabCrawl", function(Require)
             run.approach_found = true
             run.approach_time = run.stopwatch:getElapsed()
             for id in pairs(participants) do
-                message(id, "The Scarab's approach has been discovered! Boss access is not implemented yet.")
+                message(id, "The Scarab's approach has been discovered! Clear it and gather the party there to enter the nest.")
             end
         end
     end
@@ -300,7 +302,7 @@ OnInit.final("ScarabCrawl", function(Require)
         target.members[pid] = true
         if target.room then move(pid, target, direction) else build(target, run.rooms[room_id]) end
     end
-    function ScarabCrawl.enter(pid, seed)
+    function ScarabCrawl.enter(pid, seed, retain_dead)
         if area_owner then return false, 'Close the cave-kit preview before entering the crawl.' end
         if restoring then return false, "Scarab pathing is still being restored; try again shortly." end
         if not seed then seed = 1 end
@@ -333,11 +335,22 @@ OnInit.final("ScarabCrawl", function(Require)
             TimerQueue:callPeriodically(.2, function() return run ~= active_run end, poll)
         end
         participants[pid] = {x = GetUnitX(Hero[pid]), y = GetUnitY(Hero[pid]), hero = Hero[pid], backpack = Backpack[pid],
+            retain_dead = retain_dead,
             sight = BlzGetUnitRealField(Hero[pid], UNIT_RF_SIGHT_RADIUS),
             backpack_sight = Backpack[pid] and BlzGetUnitRealField(Backpack[pid], UNIT_RF_SIGHT_RADIUS)}
         update_party_size()
         attach(pid, run.start)
-        return true, "Scarab crawl, seed " .. run.seed .. ". Walk into an exit or use -scarab n/e/s/w. Prototype enemies have no rewards."
+        return true, "Explore the tunnels and find the Scarab's approach. Walk into passages to travel between chambers."
+    end
+    function ScarabCrawl.atApproach(pid)
+        local member = participants[pid]
+        if not run or not member or not member.arrived or member.slot.room ~= run.approach then return false end
+        if not UnitAlive(member.hero) then return false end
+        for _, enemy in ipairs(run.rooms[run.approach].encounter or {}) do if not enemy.dead then return false end end
+        return true
+    end
+    function ScarabCrawl.objective()
+        return run and run.approach_found and 'Clear the approach and gather the party there.' or 'Explore the tunnels and find the Scarab\'s approach.'
     end
     function ScarabCrawl.travel(pid, direction)
         local member = participants[pid]
@@ -411,7 +424,7 @@ OnInit.final("ScarabCrawl", function(Require)
         if member.backpack then BlzSetUnitRealField(member.backpack, UNIT_RF_SIGHT_RADIUS, member.backpack_sight) end
         SetPlayerLightingOverride(pid, nil)
         if not next(slot.members) then release(slot) end
-        for _, callback in ipairs(leave_listeners) do callback(pid) end
+        for _, callback in ipairs(leave_listeners) do callback(pid, relocate) end
         return true
     end
     function ScarabCrawl.stop()
@@ -473,7 +486,9 @@ OnInit.final("ScarabCrawl", function(Require)
             local member = participants[pid]
             if member then
                 local hero = Hero[pid]
-                if not hero or not UnitAlive(hero) then ScarabCrawl.leave(pid, false)
+                if not hero or hero ~= member.hero then ScarabCrawl.leave(pid, false)
+                elseif not UnitAlive(hero) then
+                    if not member.retain_dead then ScarabCrawl.leave(pid, false) end
                 elseif member.arrived then
                     local x, y = GetUnitX(hero), GetUnitY(hero)
                     if not RectContainsCoords(member.slot.rect, x, y) then

@@ -39,6 +39,7 @@ end
 CreateUnit = function(owner, id, x, y, facing)
     return BlzCreateUnitWithSkin(owner, id, x, y, facing, id)
 end
+SetHeroLevel = function(u, level) u.level = level end
 SetUnitAnimation = function(u, animation) u.animation = animation; u.anim_calls = (u.anim_calls or 0) + 1 end
 ResetUnitAnimation = function(u) u.animation = 'native' end
 Unit = setmetatable({}, {__index = function(self, u)
@@ -188,4 +189,19 @@ local before = #units; tick(100); assert(#units == before)
 Hero[1].x = -15000; tick(1)
 assert(not views[1], 'Leaving after a defeat must still restore the camera')
 cleanup[1](1); ScarabBoss.stop(); tick(1)
+-- Public expeditions retain graves, allow resurrection/retry after a wipe,
+-- and publish defeat once. Prototype calls still keep their original behavior.
+local defeats, departures = 0, 0
+ScarabBoss.subscribeDefeat(function() defeats = defeats + 1 end)
+ScarabBoss.subscribeLeave(function() departures = departures + 1 end)
+Hero[1].alive, Hero[1].x, Hero[1].y = true, 100, 200
+assert(ScarabBoss.enter(1, true)); boss = units[#units]
+assert(boss.level == 450 and ScarabBoss.fight(1))
+Hero[1].alive = false; tick(60)
+assert(ScarabBoss.state(1) == 'staged' and views[1] and departures == 0)
+Hero[1].alive = true; assert(ScarabBoss.fight(1))
+boss.alive = false; tick(20)
+assert(defeats == 1 and ScarabBoss.state(1) == 'complete')
+ScarabBoss.stop(); tick(1)
+assert(departures == 1 and not views[1] and not ScarabBoss.state(1) and ScarabBoss.canStart())
 print('PASS: Scarab startup guards, staged entry, instant camera, fixed sting cone, dodge/damage, capped brood, high-water scaling, wipe/reset, defeat, and cleanup.')

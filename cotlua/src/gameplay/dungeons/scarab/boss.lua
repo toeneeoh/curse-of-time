@@ -1,4 +1,4 @@
--- Development encounter only: no automatic spawn, access cost, or rewards.
+-- Scarab's nest encounter; the expedition owns access and reward eligibility.
 OnInit.final('ScarabBoss', function(Require)
     Require('ScarabCrawl')
     Require('ScarabCombat')
@@ -14,6 +14,15 @@ OnInit.final('ScarabBoss', function(Require)
     ScarabBoss = {}
     local step = .1
     local encounter
+    local leave_listeners, defeat_listeners = {}, {}
+    function ScarabBoss.subscribeLeave(callback) leave_listeners[#leave_listeners + 1] = callback end
+    function ScarabBoss.subscribeDefeat(callback) defeat_listeners[#defeat_listeners + 1] = callback end
+    function ScarabBoss.canStart() return encounter == nil end
+    function ScarabBoss.state(pid)
+        local e = encounter
+        if not e or not e.members[pid] then return nil end
+        return e.dead and 'complete' or e.active and 'fighting' or 'staged'
+    end
     local SLAM, BROOD = 'scarab.frontal_slam', 'scarab.brood_discharge'
     -- Provisional values for testing with max-upgrade Azazoth equipment.
     ScarabBoss.spec = {health = 1500000000, damage = 1500000, armor = 650,
@@ -187,7 +196,9 @@ OnInit.final('ScarabBoss', function(Require)
         if encounter ~= e then return end
         for pid = 1, PLAYER_CAP do
             local member = e.members[pid]
-            if member and (Hero[pid] ~= member.hero or not UnitAlive(member.hero) or not inside(e, member.hero)) then
+            if member and (Hero[pid] ~= member.hero or
+                (not UnitAlive(member.hero) and not member.retain_dead) or
+                (UnitAlive(member.hero) and not inside(e, member.hero))) then
                 ScarabBoss.leave(pid, false)
             end
         end
@@ -195,7 +206,8 @@ OnInit.final('ScarabBoss', function(Require)
         if not UnitAlive(e.unit) then
             e.dead, e.active = true, false
             clear_cast(e); clear_brood(e)
-            message(e, 'Scarab prototype defeated. Rewards are not enabled.')
+            message(e, 'The Scarab King has been defeated!')
+            for _, callback in ipairs(defeat_listeners) do callback(e.unit) end
             return
         end
         local heroes = targets(e)
@@ -227,7 +239,7 @@ OnInit.final('ScarabBoss', function(Require)
         end
     end
 
-    function ScarabBoss.enter(pid)
+    function ScarabBoss.enter(pid, retain_dead)
         if type(pid) ~= 'number' or pid % 1 ~= 0 or pid < 1 or pid > PLAYER_CAP then
             return false, 'Invalid participant.'
         end
@@ -235,9 +247,9 @@ OnInit.final('ScarabBoss', function(Require)
         local arena = rawget(_G, 'gg_rct_Scarab_Boss_Arena')
         if not arena then return false, 'The saved Scarab boss arena region is missing.' end
         if encounter and encounter.members[pid] then return false, 'Already in the Scarab arena.' end
-        if encounter and encounter.dead then return false, 'Stop the defeated prototype before starting another test.' end
-        -- For now testing is independent of crawl access. Restore its old view
-        -- and location first; never leave a stale crawl member polling this hero.
+        if encounter and encounter.dead then return false, 'The Scarab has already been defeated.' end
+        -- Leaving the crawl restores the original position/view before the nest
+        -- captures them. The expedition suppresses departure during this handoff.
         ScarabCrawl.leave(pid)
         if not encounter then
             local x, y = GetRectCenterX(arena), GetRectCenterY(arena)
@@ -250,11 +262,12 @@ OnInit.final('ScarabBoss', function(Require)
             -- Use the existing boss object directly: its model owns selection,
             -- targeting, movement and attack animations. No attached proxy.
             e.unit = CreateUnit(PLAYER_CREEP, FourCC('U000'), x, y, 270)
+            SetHeroLevel(e.unit, 450, false)
             configure(e.unit, ScarabBoss.spec.health, ScarabBoss.spec.damage, ScarabBoss.spec.armor, 260)
             ScarabCombat.prepare(e.unit, false)
             BlzSetUnitWeaponRealField(e.unit, UNIT_WEAPON_RF_ATTACK_RANGE, 0, 170.)
             BlzSetUnitRealField(e.unit, UNIT_RF_ACQUISITION_RANGE, 1800.)
-            BlzSetUnitName(e.unit, 'Scarab (Encounter Prototype)')
+            BlzSetUnitName(e.unit, 'Scarab King')
             encounter = e
             RuntimeSpells.bind(e.unit, {SLAM, BROOD}, e)
             reset(e)
@@ -263,11 +276,11 @@ OnInit.final('ScarabBoss', function(Require)
             end, poll, e)
         end
         local e, hero = encounter, Hero[pid]
-        e.members[pid] = {hero = hero, x = GetUnitX(hero), y = GetUnitY(hero)}
+        e.members[pid] = {hero = hero, x = GetUnitX(hero), y = GetUnitY(hero), retain_dead = retain_dead}
         MoveHero(pid, e.x, e.min_y + 650)
         if Backpack[pid] then SetUnitXBounded(Backpack[pid], e.x); SetUnitYBounded(Backpack[pid], e.min_y + 650) end
         PreviewPlayerCamera(pid, e.camera, e.x, e.min_y + 650, true)
-        return true, 'Scarab arena ready. Use -scarabboss fight when everyone is ready. No rewards or access cost.'
+        return true, 'The Scarab King awaits. Challenge him when the party is ready.'
     end
     function ScarabBoss.fight(pid)
         local e = encounter
@@ -306,6 +319,7 @@ OnInit.final('ScarabBoss', function(Require)
             MoveHero(pid, member.x, member.y)
             if Backpack[pid] then SetUnitXBounded(Backpack[pid], member.x); SetUnitYBounded(Backpack[pid], member.y) end
         end
+        for _, callback in ipairs(leave_listeners) do callback(pid, relocate) end
         return true
     end
     function ScarabBoss.stop()
