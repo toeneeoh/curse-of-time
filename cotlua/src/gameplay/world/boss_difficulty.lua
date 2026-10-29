@@ -18,10 +18,12 @@ OnInit.global('BossDifficulty', function()
         data.boss_skill_duration = difficulty == 3 and 1.5 or 1.
         data.boss_skill_cooldown = difficulty == 3 and .75 or 1.
         if multiplier > 1 then
+            local base_damage = BlzGetUnitBaseDamage(unit, 0)
             data.str = data.str * multiplier
             -- Strength need not supply all of a boss's health, especially creeps.
             data.bonus_hp = data.bonus_hp + health * multiplier - data.hp
-            BlzSetUnitBaseDamage(unit, BlzGetUnitBaseDamage(unit, 0) * multiplier, 0)
+            BlzSetUnitBaseDamage(unit, base_damage * multiplier, 0)
+            if data.bonus_damage ~= nil then data.bonus_damage = data.bonus_damage end
             data.mm = data.mm * multiplier
             Buff.dispelAll(unit)
         end

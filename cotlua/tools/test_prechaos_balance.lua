@@ -60,7 +60,9 @@ local function check(id, armor, hp_multiplier, expected_armor)
     -- The bonus survives later derived-health recalculations.
     env.Unit[unit].bonus_hp = env.Unit[unit].bonus_hp
     assert(env.Unit[unit].hp == template.hp * hp_multiplier)
+    env.Boss[1].target, env.Boss[1].time, env.Boss[1].threat = {}, 99, 0
     env.Boss[1]:revive()
+    assert(env.Boss[1].target == nil and env.Boss[1].time == 0 and env.Boss[1].threat == 100)
     local respawn = env.Boss[1].unit
     assert(respawn ~= unit and env.Unit[respawn].hp == env.Unit[unit].hp)
     assert(math.abs(respawn.armor - expected_armor) < 1e-8)

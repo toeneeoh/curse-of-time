@@ -111,6 +111,9 @@ boosted:duration(4); near(boosted:remaining(), 6)
 boosted:duration(4); near(boosted:remaining(), 6)
 boosted:duration(4, true); near(boosted:remaining(), 4)
 boosted:remove(); Unit[ally].boss_skill_duration = nil
+local dummy_source = {owner = 0}
+boosted = empowered:add(dummy_source, victim)
+boosted:duration(4); near(boosted:remaining(), 4); boosted:remove()
 -- Reproduce the reported sequence, including expiration after a lethal cost.
 for _ = 1, 5 do
     victim.hp, victim.alive = 100, true

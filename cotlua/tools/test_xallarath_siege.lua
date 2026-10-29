@@ -112,6 +112,8 @@ AddLightning=function() error('Use height-aware lightning') end
 MoveLightningEx=function() end
 BlzSetUnitFacingEx,DamageTarget=function() end,function() end
 ALICE_Create=function(m) missiles[#missiles+1]=m end
+Unit = setmetatable({}, {__index = function() return {} end})
+source('gameplay/world/boss_difficulty.lua')
 source('content/abilities/bosses/xallarath.lua')
 Spells.A02B.onSetup(boss);local ambush=enemy_ai[boss][1]
 boss.hp=85;ambush(boss)

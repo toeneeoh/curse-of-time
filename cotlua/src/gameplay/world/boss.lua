@@ -699,6 +699,7 @@ OnInit.final("Boss", function(Require)
         function thistype:revive()
             self.unit = CreateUnit(PLAYER_BOSS, self.id, self.loc_x, self.loc_y, self.facing)
             self.returning = false
+            self.target, self.time, self.threat = nil, 0., 100
             self.nearby_count = 0
             self.nearby_linger_generation = self.nearby_linger_generation + 1
             self.nearby_linger_target = nil
@@ -706,6 +707,10 @@ OnInit.final("Boss", function(Require)
             self.party_bonus_str = 0
             EVENT_ON_STRUCK_FINAL:register_unit_action(self.unit, BossAI)
             EVENT_ON_UNIT_DEATH:register_unit_action(self.unit, on_boss_death)
+            EVENT_ON_AGGRO:register_unit_action(self.unit, start_boss_threat)
+            EVENT_ON_ENTER_SAFE_AREA:register_unit_action(self.unit, boss_safe_zone)
+            SetUnitCreepGuard(self.unit, true)
+            Unit[self.unit].hit_damage = 2
 
             -- self:setup_range_event()
 

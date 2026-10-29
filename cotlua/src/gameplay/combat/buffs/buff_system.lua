@@ -212,7 +212,8 @@ OnInit.final("BuffSystem", function(Require)
             if dur then
                 self.base_duration = dur
                 if not ignore_status_resistance and self.source then
-                    dur = dur * (Unit[self.source].boss_skill_duration or 1.)
+                    local source_data = Unit[self.source]
+                    if source_data then dur = dur * (source_data.boss_skill_duration or 1.) end
                 end
                 if self.DISPEL_TYPE == BUFF_NEGATIVE and
                     not self.IGNORE_STATUS_RESISTANCE and
