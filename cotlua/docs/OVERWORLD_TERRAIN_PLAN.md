@@ -104,6 +104,10 @@ camps. Town starts discovered; faction pads unlock personally within 450 units.
 Discovery resets on character cleanup/load and does not enter saves. Faction
 membership remains separate from travel access.
 
+All four use the owner's Crescent Moon circle model, with a looping Stand and
+three custom textures installed at their authored paths. Empty sequence bounds
+are repaired from the model extent to prevent culling. See `assets/waypoint/README.md`.
+
 Travel validates hero identity, character generation, request serial, origin
 proximity, discovery, life and control state in synchronized gameplay. Arrival
 checks use the existing pathing probe with courtyard fallbacks. Hero, backpack
