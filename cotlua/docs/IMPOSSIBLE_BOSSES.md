@@ -10,7 +10,8 @@ again. Impossible then empowers skills deterministically:
 
 - Scripted and attributed native spell damage gains another 50%, including
   physical and pure skills. Basic attacks and already-scaled damage are excluded.
-- Scripted cooldowns are 25% shorter, including hardcoded/shared cooldowns.
+- Scripted cooldowns and AI/post-cast spacing are 25% shorter, including
+  hardcoded/shared cooldowns and utility spells without a native cooldown.
 - Native and scripted buff/debuff durations are 50% longer, before target
   Status Resistance. Telegraphed warning times are preserved.
 - Existing native abilities gain one level when another level exists. The

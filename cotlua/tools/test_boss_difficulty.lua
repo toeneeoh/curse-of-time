@@ -97,4 +97,25 @@ Dummy[dummy_unit] = {spell_source = damage_source, spell_tag = 'native spell'}
 assert(damage_prefix() == 150, 'Native dummy spell missed the upgrade')
 DAMAGE_CONTEXT_DEPTH, DAMAGE_CONTEXT = 1, {{options = {pre_scaled_source = true}}}
 assert(damage_prefix() == 100, 'Already scaled damage multiplied twice')
+-- Zero-cooldown utility skills still improve through AI and post-cast spacing;
+-- their visible warning time must remain unchanged.
+local scheduled = {}
+TimerQueue = {callDelayed = function(_, delay, fn, ...) scheduled[#scheduled + 1] = {delay, fn, {...}} end}
+UnitAlive, PauseUnit, DelayAnimation = function() return true end, function() end, function() end
+BlzGetUnitAbilityCooldownRemaining, BlzGetUnitAbilityCooldown = function() return 0 end, function() return 0 end
+assert(loadfile('cotlua/src/gameplay/abilities/casting.lua', 't', env))()
+local utility = boss(); Unit[utility].boss_skill_cooldown = .75
+assert(CastSpell(utility, 'spell', 1.5, -1, 1))
+assert(scheduled[1][1] == 1.5)
+scheduled[1][2](table.unpack(scheduled[1][3]))
+assert(scheduled[2][1] == 2.25 and Unit[utility]._casting)
+scheduled[2][2](table.unpack(scheduled[2][3])); assert(not Unit[utility]._casting)
+OnInit.final = OnInit.global
+local now, decisions = 0, 0
+Stopwatch = {create = function() return {getElapsed = function() return now end} end}
+EVENT_ENEMY_AI = {has_unit_actions = function() return true end, trigger = function() decisions = decisions + 1 end}
+INTERNAL_AI_COOLDOWN, IsUnitVisible = 4, function() return true end
+assert(loadfile('cotlua/src/gameplay/abilities/enemy_ai.lua', 't', env))()
+assert(EnemyAI.evaluate(utility)); now = 2.99; assert(not EnemyAI.evaluate(utility))
+now = 3; assert(EnemyAI.evaluate(utility) and decisions == 2)
 print('PASS: all three difficulties, exact health scaling, guaranteed native/scripted skill tuning, utility isolation and nearby three-way voting.')

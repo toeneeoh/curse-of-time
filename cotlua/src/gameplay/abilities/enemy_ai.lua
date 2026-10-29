@@ -37,7 +37,7 @@ OnInit.final("EnemyAI", function(Require)
 
         -- Advance the timestamp before dispatch so scripted damage inside an AI
         -- action cannot recursively start another decision for the same unit.
-        ready_at[u] = now + INTERNAL_AI_COOLDOWN
+        ready_at[u] = now + INTERNAL_AI_COOLDOWN * (unit_data.boss_skill_cooldown or 1.)
         event:trigger(u, opponent)
 
         if DEV_ENABLED and RuntimeMetrics then

@@ -11,7 +11,7 @@ OnInit.global("AbilityCasting", function(Require)
 
     local function finish_pause(u, pause_override)
         if not pause_override then PauseUnit(u, false) end
-        TimerQueue:callDelayed(3., finish_cast, u)
+        TimerQueue:callDelayed(3. * (Unit[u].boss_skill_cooldown or 1.), finish_cast, u)
     end
 
     function SpellboostVariance()
