@@ -1,4 +1,5 @@
 OnInit.final("GoddessesAbilities", function(Require)
+    Require('BossDifficulty')
     Require('BossSchema')
     Require("Spells")
     Require("SpellTools")
@@ -29,7 +30,7 @@ OnInit.final("GoddessesAbilities", function(Require)
         local function onStruck(target, source)
             if UnitAlive(target) and (GetWidgetLife(target) / BlzGetUnitMaxHP(target)) <= 0.9 and BlzGetUnitAbilityCooldownRemaining(target, thistype.id) <= 0 then
                 local ug = CreateGroup()
-                BlzStartUnitAbilityCooldown(target, thistype.id, 20.)
+                BossDifficulty.startCooldown(target, thistype.id, 20.)
 
                 GroupEnumUnitsInRange(ug, GetUnitX(target), GetUnitY(target), 1250., Condition(isplayerAlly))
 

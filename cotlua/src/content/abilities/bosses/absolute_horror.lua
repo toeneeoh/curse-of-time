@@ -1,4 +1,5 @@
 OnInit.final("AbsoluteHorrorAbilities", function(Require)
+    Require('BossDifficulty')
     Require('BossSchema')
     Require("Spells")
     Require("SpellTools")
@@ -49,7 +50,7 @@ OnInit.final("AbsoluteHorrorAbilities", function(Require)
 
                 local u = FirstOfGroup(ug)
                 if u then
-                    BlzStartUnitAbilityCooldown(target, thistype.id, 10.)
+                    BossDifficulty.startCooldown(target, thistype.id, 10.)
 
                     FloatingTextUnit(thistype.tag, target, 1.75, 100, 0, 12, 90, 30, 150, 0, true)
                     Buff.dispelAll(target)

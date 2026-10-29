@@ -33,8 +33,8 @@ OnInit.final("SlaughterQueenAbilities", function(Require)
 
         function thistype.onSetup(u)
             local boss = IsBoss(u)
-            SetUnitAbilityLevel(u, FourCC('A064'), boss.difficulty)
-            SetUnitAbilityLevel(u, thistype.id, boss.difficulty)
+            SetUnitAbilityLevel(u, FourCC('A064'), math.min(2, boss.difficulty))
+            SetUnitAbilityLevel(u, thistype.id, math.min(2, boss.difficulty))
 
             EVENT_ENEMY_AI:register_unit_action(u, onStruck)
         end

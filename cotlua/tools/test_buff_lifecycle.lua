@@ -102,6 +102,15 @@ local function baseline(u)
     near(u.attack_time, 1.2, 'Native attack cooldown did not return to its original value')
 end
 local victim, ally = hero(0), hero(1)
+-- Impossible empowers positive/negative buff durations, without multiplying a
+-- supplied final duration twice. Existing hero durations remain unchanged.
+Unit[ally].boss_skill_duration = 1.5
+local empowered = Buff.new()
+local boosted = empowered:add(ally, victim)
+boosted:duration(4); near(boosted:remaining(), 6)
+boosted:duration(4); near(boosted:remaining(), 6)
+boosted:duration(4, true); near(boosted:remaining(), 4)
+boosted:remove(); Unit[ally].boss_skill_duration = nil
 -- Reproduce the reported sequence, including expiration after a lethal cost.
 for _ = 1, 5 do
     victim.hp, victim.alive = 100, true

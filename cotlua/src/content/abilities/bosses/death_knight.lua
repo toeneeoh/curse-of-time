@@ -1,4 +1,5 @@
 OnInit.final("DeathKnightAbilities", function(Require)
+    Require('BossDifficulty')
     Require('BossSchema')
     Require("Spells")
     Require("SpellTools")
@@ -30,7 +31,7 @@ OnInit.final("DeathKnightAbilities", function(Require)
 
         local function onStruck(target, source)
             if BlzGetUnitAbilityCooldownRemaining(target, thistype.id) <= 0 and UnitDistance(source, target) > 250. then
-                BlzStartUnitAbilityCooldown(target, thistype.id, 20.)
+                BossDifficulty.startCooldown(target, thistype.id, 20.)
                 BossTeleport(source, 1.5)
             end
         end

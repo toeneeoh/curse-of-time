@@ -201,6 +201,12 @@ OnInit.final("Damage", function(Require)
             end
         end
 
+        -- Covers scripted physical/pure skills and attributed native dummy
+        -- spells as well as magic. Basic attacks already receive stat scaling.
+        if not is_basic_attack and not pre_scaled_source and not pre_scaled_final then
+            amount.value = amount.value * (source_tbl.boss_skill_power or 1.)
+        end
+
         -- source and target must be enemies for onhit and onstruck
         if IsUnitEnemy(target, get_owning_player(source)) then
 

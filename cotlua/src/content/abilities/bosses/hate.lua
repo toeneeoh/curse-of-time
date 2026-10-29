@@ -1,4 +1,5 @@
 OnInit.final("HateAbilities", function(Require)
+    Require('BossDifficulty')
     Require("Spells")
     Require("SpellTools")
     Require("Buffs")
@@ -23,7 +24,7 @@ OnInit.final("HateAbilities", function(Require)
 
                 DestroyEffect(sfx)
 
-                BlzStartUnitAbilityCooldown(target, thistype.id, 5.)
+                BossDifficulty.startCooldown(target, thistype.id, 5.)
                 --call DestroyEffect(AddSpecialEffectTarget("Abilities\\Spells\\Human\\ManaShield\\ManaShieldCaster.mdl", target, "origin"))
                 DamageTarget(target, source, math.min(amount.value, 2500), ATTACK_TYPE_NORMAL, MAGIC, thistype.tag)
 

@@ -3,6 +3,7 @@ OnInit.global("AbilityCasting", function(Require)
     Require('Variables')
     Require('TimerQueue')
     Require('UnitAnimation')
+    Require('BossDifficulty')
 
     local function finish_cast(u)
         Unit[u]._casting = false
@@ -24,7 +25,7 @@ OnInit.global("AbilityCasting", function(Require)
         end
 
         Unit[u]._casting = true
-        BlzStartUnitAbilityCooldown(u, id,
+        BossDifficulty.startCooldown(u, id,
             BlzGetUnitAbilityCooldown(u, id, GetUnitAbilityLevel(u, id) - 1))
         DelayAnimation(BOSS_ID, u, dur, 0, 1., true)
         if anim ~= -1 then

@@ -1,4 +1,5 @@
 OnInit.final("PerfectBeing", function(Require)
+    Require('BossDifficulty')
     Require('BossSchema')
     Require("Spells")
     Require("SpellTools")
@@ -160,7 +161,7 @@ OnInit.final("PerfectBeing", function(Require)
     ---@param boss unit
     local function startSharedCooldown(boss)
         for _, id in ipairs(OFFENSIVE_SPELLS) do
-            BlzStartUnitAbilityCooldown(boss, id, SHARED_COOLDOWN)
+            BossDifficulty.startCooldown(boss, id, SHARED_COOLDOWN)
         end
     end
 

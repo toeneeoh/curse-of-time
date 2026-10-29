@@ -42,6 +42,8 @@ env.SetHeroLevel = function(unit, level)
     data.bonus_hp = data.bonus_hp
 end
 local tuning = section('    local PRECHAOS_HEALTH =', '    ---@class Boss')
+env.OnInit = {global = function(_, callback) callback() end}
+assert(loadfile('cotlua/src/gameplay/world/boss_difficulty.lua', 't', env))()
 local creation = section('        function Boss.create(', '        ---@param hero_level')
 local revive = section('        function thistype:revive()', '\n    end\n\n    ---@type fun(pt: PlayerTimer)')
 local regen = section('                    if CHAOS_MODE then\n                        hp = hp * (0.01', '\n                    if numplayers == 0')

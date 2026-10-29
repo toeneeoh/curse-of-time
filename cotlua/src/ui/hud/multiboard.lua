@@ -672,7 +672,7 @@ OnInit.final("Multiboard", function(Require)
                 local b = boss.viewing[GetPlayerId(GetLocalPlayer()) + 1]
 
                 if b then
-                    local diff = (b.difficulty == 1 and "Normal") or "Hard"
+                    local diff = ({'Normal', 'Hard', 'Impossible'})[b.difficulty] or 'Normal'
                     local diff_color = b.difficulty == 1 and "|cffaaaaaa" or
                                            "|cffff5050"
                     self.title = b.name .. " " .. diff_color .. "[" .. diff ..

@@ -14,6 +14,7 @@ OnInit.final("Boss", function(Require)
     Require('DropTable')
     Require('WorldAreas')
     Require('UnitTable')
+    Require('BossDifficulty')
 
     local TQ = TimerQueue
     local dead_gods = 0
@@ -313,6 +314,9 @@ OnInit.final("Boss", function(Require)
         ON_BUY_LOOKUP[FourCC('I05W')] = function(u, b, pid, itm)
             Unit[u].boss:vote(pid, 2, u)
         end
+        ON_BUY_LOOKUP[FourCC('I1IM')] = function(u, b, pid, itm)
+            Unit[u].boss:vote(pid, 3, u)
+        end
 
         local function boss_safe_zone(u)
             local boss = IsBoss(u)
@@ -455,21 +459,21 @@ OnInit.final("Boss", function(Require)
             local x = selector and GetUnitX(selector) or self.loc_x
             local y = selector and GetUnitY(selector) or self.loc_y
             if not voter or not hero or
-                (difficulty_level ~= 1 and difficulty_level ~= 2) or
+                not BossDifficulty.names[difficulty_level] or
                 not IsUnitInRangeXY(hero, x, y, NEARBY_BOSS_RANGE) then
                 return
             end
             self.difficulty_vote[pid] = difficulty_level
             local U = User.first
 
-            DisplayTextToForce(FORCE_PLAYING, voter.nameColored .. " has selected " .. (difficulty_level == 2 and "Hard" or "Normal") .. " difficulty for |cffffcc00" .. self.name .. "|r")
+            DisplayTextToForce(FORCE_PLAYING, voter.nameColored .. " has selected " .. BossDifficulty.names[difficulty_level] .. " difficulty for |cffffcc00" .. self.name .. "|r")
 
-            local vote_count = { [1] = 0, [2] = 0 }
+            local vote_count = {0, 0, 0}
             while U do
                 local vote = self.difficulty_vote[U.id]
                 local nearby_hero = Hero[U.id]
                 -- Missing votes abstain; players elsewhere cannot block the group.
-                if (vote == 1 or vote == 2) and nearby_hero and
+                if BossDifficulty.names[vote] and nearby_hero and
                     IsUnitInRangeXY(nearby_hero, x, y, NEARBY_BOSS_RANGE) then
                     vote_count[vote] = vote_count[vote] + 1
                 end
@@ -477,14 +481,11 @@ OnInit.final("Boss", function(Require)
                 U = U.next
             end
 
-            if vote_count[2] > vote_count[1] then
-                self.difficulty = 2
-                self.respawn_modifier = 0.75
-                DisplayTextToForce(FORCE_PLAYING, self.name .. " difficulty level has been set to: |cffffcc00Hard|r")
-            elseif vote_count[1] > vote_count[2] then
-                self.difficulty = 1
-                self.respawn_modifier = 1
-                DisplayTextToForce(FORCE_PLAYING, self.name .. " difficulty level has been set to: |cffffcc00Normal|r")
+            local winner = BossDifficulty.majority(vote_count)
+            if winner then
+                self.difficulty = winner
+                self.respawn_modifier = winner == 1 and 1. or .75
+                DisplayTextToForce(FORCE_PLAYING, self.name .. " difficulty level has been set to: |cffffcc00" .. BossDifficulty.names[winner] .. "|r")
             end
         end
 
@@ -709,12 +710,7 @@ OnInit.final("Boss", function(Require)
             -- self:setup_range_event()
 
             SetHeroLevel(self.unit, self.level, false)
-            if self.difficulty == 2 then
-                Unit[self.unit].str = Unit[self.unit].str * 2
-                BlzSetUnitBaseDamage(self.unit, BlzGetUnitBaseDamage(self.unit, 0) * 2 + 1, 0)
-                Buff.dispelAll(self.unit)
-                Unit[self.unit].mm = 2.
-            end
+            BossDifficulty.apply(self.unit, self.difficulty)
             apply_prechaos_balance(self.unit)
             DisplayTimedTextToForce(FORCE_PLAYING, 20, "|cffffcc00" .. self.name .. " has revived.|r")
 

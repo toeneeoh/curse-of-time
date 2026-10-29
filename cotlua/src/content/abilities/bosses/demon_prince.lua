@@ -1,4 +1,5 @@
 OnInit.final("DemonPrinceAbilities", function(Require)
+    Require('BossDifficulty')
     Require("Spells")
     Require("SpellTools")
     Require("Buffs")
@@ -12,7 +13,7 @@ OnInit.final("DemonPrinceAbilities", function(Require)
 
         local function onStruck(target, source)
             if UnitAlive(target) and (GetWidgetLife(target) / BlzGetUnitMaxHP(target)) <= 0.5 and BlzGetUnitAbilityCooldownRemaining(target, thistype.id) <= 0 then
-                BlzStartUnitAbilityCooldown(target, thistype.id, 60.)
+                BossDifficulty.startCooldown(target, thistype.id, 60.)
                 DemonPrinceBloodlust:add(target, target):duration(60.)
                 Dummy.create(GetUnitX(target), GetUnitY(target), FourCC('A041'), 1):cast(PLAYER_BOSS, "bloodlust", target)
             end

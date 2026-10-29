@@ -78,6 +78,8 @@ Verification notes and remaining editorial checks are kept in
 
 ## Dungeons
 
+- Added Impossible boss respawns above Hard: four times Normal health and base attack scaling, guaranteed empowered skills, and three equipment rolls. Existing spells deal more damage, recover faster, and apply longer effects; available native skill upgrades are always applied.
+
 - Added level-400 Eclipse Ravagers in the Eclipse Reach, with a repeatable Huntsman quest, nine equipment drops, and five level-410 crafted Eclipse sets. Chaos Abyssals now occupy the eastern part of their previous territory.
 
 - Added a dungeon ready-check window showing party readiness, with controls to ready up and start the run.

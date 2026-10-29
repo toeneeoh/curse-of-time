@@ -1,4 +1,5 @@
 OnInit.final("Xallarath", function(Require)
+    Require('BossDifficulty')
     Require('BossSchema')
     Require("Spells")
     Require("SpellTools")
@@ -199,7 +200,7 @@ OnInit.final("Xallarath", function(Require)
                         MoveLightningEx(pt.lfx, false, 30000., 30000., 0., 30000., 30000., 0.)
                         IssueImmediateOrderById(pt.source, ORDER_ID_STOP)
                         UnitSetBonus(pt.source, BONUS_ATTACK_SPEED, -8.)
-                        BlzStartUnitAbilityCooldown(pt.source, FOCUS_FIRE_ID, 0.001)
+                        BossDifficulty.startCooldown(pt.source, FOCUS_FIRE_ID, 0.001)
                     else
                         pt.time = pt.time + FPS_32
                         MoveLightningEx(pt.lfx, false, x, y, BlzGetUnitZ(pt.source) + 50., GetUnitX(pt.target), GetUnitY(pt.target), BlzGetUnitZ(pt.target) + 50.)

@@ -1,4 +1,5 @@
 OnInit.final("Azazoth", function(Require)
+    Require('BossDifficulty')
     Require('BossSchema')
     Require("Spells")
 
@@ -303,7 +304,7 @@ OnInit.final("Azazoth", function(Require)
 
         local function periodic(u)
             if UnitAlive(u) then
-                BlzStartUnitAbilityCooldown(u, thistype.id, BlzGetUnitAbilityCooldown(u, thistype.id, GetUnitAbilityLevel(u, thistype.id) - 1))
+                BossDifficulty.startCooldown(u, thistype.id, BlzGetUnitAbilityCooldown(u, thistype.id, GetUnitAbilityLevel(u, thistype.id) - 1))
 
                 local nearby_heroes = ALICE_EnumObjectsInRange(GetUnitX(u), GetUnitY(u), 1500., "hero", valid_chain_target, PLAYER_BOSS)
 
@@ -336,7 +337,7 @@ OnInit.final("Azazoth", function(Require)
 
         local function periodic(u)
             if UnitAlive(u) then
-                BlzStartUnitAbilityCooldown(u, thistype.id, BlzGetUnitAbilityCooldown(u, thistype.id, GetUnitAbilityLevel(u, thistype.id) - 1))
+                BossDifficulty.startCooldown(u, thistype.id, BlzGetUnitAbilityCooldown(u, thistype.id, GetUnitAbilityLevel(u, thistype.id) - 1))
                 SetUnitAnimationByIndex(u, STAND_WORK_ANIM)
                 DelayAnimation(BOSS_ID, u, 1.5, 0, 1., true)
                 SoundHandler("Buildings\\Undead\\SlaughterHouse\\SlaughterHouseWhat1.flac", true, nil, u)

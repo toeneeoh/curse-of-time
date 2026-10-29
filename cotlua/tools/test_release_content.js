@@ -5,13 +5,13 @@ const directory=process.argv[2];assert(directory,'Editable map directory require
 const changes=U.prepare(directory);
 for(const c of changes.filter(c=>/w3[tu]$/.test(c.name))){
     const before=N.objects(c.input).tables.flat(),after=N.objects(c.output).tables.flat();
-    const owned=new Set([U.E.unit,'I1EQ',...U.E.items.map(pair=>pair[1])]);
+    const owned=new Set([U.E.unit,'I1EQ','I1IM',...U.E.items.map(pair=>pair[1])]);
     for(const old of before){
         if(owned.has(old.id))continue;
         const next=after.find(r=>r.id===old.id);assert(next,'Lost '+old.id);
-        if(old.fields.some(f=>f.field==='usei'&&String(f.value).includes('I0Q1'))){
+        if(old.fields.some(f=>f.field==='usei'&&(old.id==='n00B'||String(f.value).includes('I0Q1')))){
             assert.deepEqual(old.fields.filter(f=>f.field!=='usei'),next.fields.filter(f=>f.field!=='usei'));
-            assert(next.fields.find(f=>f.field==='usei').value.endsWith(',I1EQ'));
+            assert(next.fields.find(f=>f.field==='usei').value.endsWith(old.id==='n00B'?',I1IM':',I1EQ'));
         }else assert(old.bytes.equals(next.bytes),'Changed unrelated '+c.name+'/'+old.id);
     }
     for(const id of owned)if((id===U.E.unit)===c.name.endsWith('w3u'))assert(after.some(r=>r.id===id),'Missing '+id);

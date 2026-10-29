@@ -1,4 +1,5 @@
 OnInit.final("EssenceOfDarknessAbilities", function(Require)
+    Require('BossDifficulty')
     Require('BossSchema')
     Require("Spells")
     Require("SpellTools")
@@ -96,7 +97,7 @@ OnInit.final("EssenceOfDarknessAbilities", function(Require)
 
             if CastSpell(target, thistype.id, 2., 0, 1) then
                 freeze_next[target] = true
-                BlzStartUnitAbilityCooldown(target, FourCC('A05U'), 5.)
+                BossDifficulty.startCooldown(target, FourCC('A05U'), 5.)
                 local pt = TimerList[BOSS_ID]:add(target)
                 pt.source = target
                 if random(1, 2) == 1 then
