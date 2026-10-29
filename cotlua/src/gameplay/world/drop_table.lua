@@ -560,8 +560,8 @@
 
         -- Eclipse Reach: the progression step above Dimensionals.
         Rates[FourCC('n0EC')] = 20
-        setup_rates(FourCC('n0EC'), 'I1E0', 'I1E1', 'I1E2', 'I1E3', 'I1E4',
-            'I1E5', 'I1E6', 'I1E7', 'I1E8')
+        setup_rates(FourCC('n0EC'), 'I0OL', 'I0OM', 'I0ON', 'I0OO', 'I0OP',
+            'I0OQ', 'I0OR', 'I0OS', 'I0OT')
 
         id = FourCC('n02U') -- nerubian
         Rates[id] = 100

@@ -176,8 +176,8 @@ OnInit.final("Units", function(Require)
         return nil
     end
 
-    ---@type fun(uid: integer, x: number, y: number, flag: integer, func: function)
-    local function on_respawn(uid, x, y, flag, func)
+    ---@type fun(uid: integer, x: number, y: number, flag: boolean)
+    local function on_respawn(uid, x, y, flag)
         if CHAOS_MODE == flag then
             local ug = CreateGroup()
 
@@ -189,13 +189,11 @@ OnInit.final("Units", function(Require)
             -- respawn request while players are nearby so an invisible creep
             -- cannot block movement or accumulate in a heavily farmed camp.
             if occupied then
-                TimerQueue:callDelayed(1., on_respawn, uid, x, y, flag, func)
+                TimerQueue:callDelayed(1., on_respawn, uid, x, y, flag)
                 return
             end
 
-            local creep = CreateUnit(PLAYER_CREEP, uid, x, y, math.random(0, 359))
-            EVENT_ON_UNIT_DEATH:register_unit_action(creep, func)
-            initialize_overworld_creep(creep)
+            OverworldCreeps.spawn(uid, x, y)
         end
     end
 
@@ -206,13 +204,27 @@ OnInit.final("Units", function(Require)
         SetUnitPathing(killed, false)
         RewardItem(killed, killer)
         RewardXPGold(killed, killer)
-        TimerQueue:callDelayed(20.0, on_respawn, uid, x, y, CHAOS_MODE, on_death)
+        TimerQueue:callDelayed(20.0, on_respawn, uid, x, y, CHAOS_MODE)
     end
 
     local function on_enter_safe_zone(u)
         local uid = GetUnitTypeId(u)
         local x, y = spawn_point(UnitData[uid].spawn)
         if x then SetUnitPosition(u, x, y) end
+    end
+
+    -- Shared by initial populations, respawns and repeatable quest extras.
+    -- Every regular creep retains rewards, party scaling and safe-zone logic.
+    function OverworldCreeps.spawn(id, x, y)
+        local definition = UnitData[id]
+        if not definition then return nil end
+        if not x then x, y = spawn_point(definition.spawn) end
+        if not x then return nil end
+        local creep = CreateUnit(PLAYER_CREEP, id, x, y, GetRandomInt(0, 359))
+        initialize_overworld_creep(creep)
+        EVENT_ON_UNIT_DEATH:register_unit_action(creep, on_death)
+        EVENT_ON_ENTER_SAFE_AREA:register_unit_action(creep, on_enter_safe_zone)
+        return creep
     end
 
     local UNIT_COUNT = 0
@@ -290,19 +302,10 @@ OnInit.final("Units", function(Require)
 
             if index.mode == flag then
                 for _ = 1, index.count do
-                    local x, y = spawn_point(index.spawn)
-                    if not x then
+                    if not OverworldCreeps.spawn(id) then
                         print('No walkable spawn point for ' .. GetObjectName(id))
                         break
                     end
-                    local u = CreateUnit(PLAYER_CREEP, id, x, y, GetRandomInt(0, 359))
-                    initialize_overworld_creep(u)
-
-                    -- on death logic
-                    EVENT_ON_UNIT_DEATH:register_unit_action(u, on_death)
-
-                    -- safe zone logic
-                    EVENT_ON_ENTER_SAFE_AREA:register_unit_action(u, on_enter_safe_zone)
                 end
             end
         end

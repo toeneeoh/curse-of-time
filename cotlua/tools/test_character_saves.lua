@@ -88,6 +88,22 @@ assert(restored:propagate(character:values()))
 assert(not restored.saved_items[9] and not restored.saved_stash[1])
 assert(restored.saved_items[10].id == 100 and restored.saved_stash[2].id == 100)
 print('PASS: Colosseum tickets are omitted from inventory/stash saves and snapshots; adjacent equipment remains intact.')
+-- Eclipse equipment must remain inside the existing 13-bit native-ID layout.
+for _, code in ipairs({'I0OL', 'I0OM', 'I0ON', 'I0OO', 'I0OP', 'I0OQ', 'I0OR',
+    'I0OS', 'I0OT', 'I0OY', 'I0OZ', 'I0NX', 'I0NY', 'I0NZ'}) do
+    local raw = FourCC(code)
+    local index = raw - FourCC('I000')
+    assert(index > 0 and index <= 0x1FFF)
+    SAVE_TABLE.KEY_ITEMS[raw] = index
+    local item = saved_item(code)
+    item.level, item.quality = 5, {6, 7}
+    character.items[1], character.stash[3] = item, item
+    character:update_saved_items()
+    assert(restored:propagate(character:values()))
+    assert((restored.saved_items[1].id & 0x1FFF) + FourCC('I000') == raw)
+    assert(restored.saved_stash[3].id == restored.saved_items[1].id)
+end
+print('PASS: all fourteen Eclipse equipment IDs preserve identity, upgrade level and quality in the existing character/stash codec.')
 
 -- The normal save gate must also omit explicitly excluded items, while still
 -- rejecting unsupported inventory, stash, and socket encodings.

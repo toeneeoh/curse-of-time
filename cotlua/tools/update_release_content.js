@@ -26,6 +26,16 @@ function objectChanges(input,kind,strings){
     const data=N.objects(input),skin=kind.includes('Skin');
     const resolve=text=>{const ref=/^TRIGSTR_(\d+)$/.exec(text);return ref?strings[+ref[1]]:text;};
     if(kind.endsWith('w3t')){
+        // Earlier unshipped additions used IDs outside the save codec's 13-bit
+        // rawcode-offset range. Remove only those exact owned template clones.
+        const old=['I1E0','I1E1','I1E2','I1E3','I1E4','I1E5','I1E6','I1E7','I1E8','I1E9','I1EA','I1EB','I1EC','I1ED'];
+        for(let i=0;i<old.length;i++){
+            const index=data.tables[1].findIndex(r=>r.id===old[i]);if(index<0)continue;
+            const record=data.tables[1][index],template=data.tables.flat().find(r=>r.id===E.items[i][0]);
+            assert.equal(record.base,template.base,'Unrelated rawcode '+old[i]);
+            if(skin)assert(resolve(record.fields.find(f=>f.field==='unam').value).includes('Eclipse'),'Unrelated item '+old[i]);
+            data.tables[1].splice(index,1);
+        }
         clone(data,'I05W','I1IM',skin?{
             unam:[3,'Select Difficulty - [|cffff5050IMPOSSIBLE|r]'],utip:[3,'Select Impossible'],
             iico:[3,'ReplaceableTextures\\CommandButtons\\BTNInfernal.blp'],
@@ -48,6 +58,9 @@ function objectChanges(input,kind,strings){
         clone(data,'I0Q1','I1EQ',skin?{unam:[3,'Killcount Quest - Eclipse Ravagers'],utip:[3,'Hunt Eclipse Ravagers'],
             utub:[3,'Hunt Eclipse Ravagers in the Eclipse Reach and return to the Huntsman.\n|cffff0000Level Requirement:|r 390']}:{ });
     }else{
+        for(const [source,id,name] of [['n0sl','n0SC','Scarab Broodling'],['n0ss','n0SR','Tunnel Spitter']]){
+            clone(data,source,id,skin?{unam:[3,name]}:{ulev:[0,450],ubba:[0,0],ubdi:[0,0],ubsi:[0,0]});
+        }
         clone(data,'n026',E.unit,skin?{
             unam:[3,'Eclipse Ravager'],umdl:[3,'units\\creeps\\ForgottenOne\\ForgottenOne.mdl'],
             uico:[3,'ReplaceableTextures\\CommandButtons\\BTNFacelessOne.blp'],usca:[1,1.15],ussc:[1,1.5],uclr:[0,120],uclg:[0,95],uclb:[0,180]

@@ -493,15 +493,10 @@ OnInit.final("Quests", function(Require)
             -- Increase max spawns based on the last unit killed until the
             -- maximum goal is reached.
             if kq.goal < 100 and ModuloInteger(kq.goal, 2) == 0 then
-                local region = SelectGroupedRegion(UnitData[kq.last].spawn)
-                local x, y
-                repeat
-                    x = GetRandomReal(GetRectMinX(region), GetRectMaxX(region))
-                    y = GetRandomReal(GetRectMinY(region), GetRectMaxY(region))
-                until IsTerrainWalkable(x, y)
-                CreateUnit(PLAYER_CREEP, kq.last, x, y, GetRandomInt(0, 359))
-                DisplayTimedTextToForce(FORCE_PLAYING, 20.,
-                    "An additional " .. GetObjectName(kq.last) .. " has spawned in the area.")
+                if OverworldCreeps.spawn(kq.last) then
+                    DisplayTimedTextToForce(FORCE_PLAYING, 20.,
+                        "An additional " .. GetObjectName(kq.last) .. " has spawned in the area.")
+                end
             end
             return true
         end

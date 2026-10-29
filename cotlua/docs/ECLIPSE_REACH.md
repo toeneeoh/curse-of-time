@@ -16,6 +16,11 @@ Five level-410 set recipes use seven Eclipse components and cost 225 Platinum /
 values. Eclipse sets share their own one-set equipment limit. The Chaos
 Huntsman offers a repeatable quest from level 390.
 
+All fourteen native equipment IDs fit the current 13-bit save offset. Character
+and stash codec regressions cover identity, upgrade level and quality. Initial,
+respawned and quest-added regular creeps share the same reward, party-scaling
+and safe-zone registration. Blocked spawn regions use bounded attempts.
+
 `assets/overworld/eclipse.json` owns the native templates and initial region.
 Install additions into the editable map with:
 
