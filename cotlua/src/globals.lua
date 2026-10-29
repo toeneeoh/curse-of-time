@@ -125,6 +125,7 @@ gg_rct_Tuskar_Horror_1 = nil
 gg_rct_Tuskar_Horror_2 = nil
 gg_rct_Tuskar_Horror_3 = nil
 gg_rct_Unbroken_Dimensional_1 = nil
+gg_rct_Eclipse_Reach = nil
 gg_rct_Unbroken_Dimensional_2 = nil
 gg_rct_Ursa_Abyssal_1 = nil
 gg_rct_Ursa_Abyssal_2 = nil

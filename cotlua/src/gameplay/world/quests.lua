@@ -575,6 +575,7 @@ OnInit.final("Quests", function(Require)
         setup_kill_quest(FourCC('n03J'), FourCC('I02G'), 30, 310, "Existences", gg_rct_Devourer_entry, CHAOS)
         setup_kill_quest(FourCC('n03M'), FourCC('I039'), 20, 330, "Astrals", gg_rct_Dragon_Astral_8, CHAOS)
         setup_kill_quest(FourCC('n026'), FourCC('I0Q1'), 20, 350, "Dimensionals", gg_rct_Unbroken_Dimensional_2, CHAOS)
+        setup_kill_quest(FourCC('n0EC'), FourCC('I1EQ'), 20, 390, "Eclipse Ravagers", gg_rct_Eclipse_Reach, CHAOS)
 
         local function on_death(pid, killed, killer)
             local uid      = GetUnitTypeId(killed)

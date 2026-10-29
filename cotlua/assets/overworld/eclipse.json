@@ -1,0 +1,20 @@
+{
+  "regionName": "Eclipse Reach",
+  "regionGlobal": "gg_rct_Eclipse_Reach",
+  "bounds": [-15872, 3584, -8576, 8576],
+  "unit": "n0EC",
+  "level": 400,
+  "count": 40,
+  "health": 1400000,
+  "damage": 89999,
+  "armor": 420,
+  "attackTime": 0.45,
+  "statMultiplier": 1.35,
+  "items": [
+    ["I0AO", "I1E0"], ["I0AQ", "I1E1"], ["I0AT", "I1E2"],
+    ["I0AR", "I1E3"], ["I0AW", "I1E4"], ["I0AY", "I1E5"],
+    ["I0B0", "I1E6"], ["I0B2", "I1E7"], ["I0B3", "I1E8"],
+    ["I0CG", "I1E9"], ["I0FH", "I1EA"], ["I0CI", "I1EB"],
+    ["I0FI", "I1EC"], ["I0FZ", "I1ED"]
+  ]
+}

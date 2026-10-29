@@ -178,10 +178,7 @@ OnInit.final("Regions", function(Require)
     RegionCount[400] = gg_rct_Ursa_Abyssal_1
     RegionCount[401] = gg_rct_Ursa_Abyssal_2
     RegionCount[402] = gg_rct_Ursa_Abyssal_3
-    RegionCount[403] = gg_rct_Ursa_Abyssal_4
-    RegionCount[404] = gg_rct_Ursa_Abyssal_5
-    RegionCount[405] = gg_rct_Ursa_Abyssal_6
-    RegionCount[406] = gg_rct_Abyssal_Only
+    RegionCount[403] = gg_rct_Abyssal_Only
     RegionCount[425] = gg_rct_OgreTauren_Void_1
     RegionCount[426] = gg_rct_OgreTauren_Void_2
     RegionCount[427] = gg_rct_OgreTauren_Void_3
@@ -192,6 +189,7 @@ OnInit.final("Regions", function(Require)
     RegionCount[432] = gg_rct_Void_Only
     RegionCount[450] = gg_rct_Magnataur_Despair_1
     RegionCount[451] = gg_rct_Magnataur_Despair_2
+    RegionCount[475] = gg_rct_Eclipse_Reach
 
     ---@type fun(x: number, y: number): rect?
     function GetRectFromCoords(x, y)

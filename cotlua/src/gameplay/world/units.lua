@@ -165,6 +165,17 @@ OnInit.final("Units", function(Require)
             GetPlayerId(GetOwningPlayer(u)) <= PLAYER_CAP
     end
 
+    -- Editor-moved spawn regions must never trap map initialization in a loop.
+    local function spawn_point(spawn)
+        for _ = 1, 256 do
+            local region = SelectGroupedRegion(spawn)
+            local x = GetRandomReal(GetRectMinX(region), GetRectMaxX(region))
+            local y = GetRandomReal(GetRectMinY(region), GetRectMaxY(region))
+            if IsTerrainWalkable(x, y) then return x, y end
+        end
+        return nil
+    end
+
     ---@type fun(uid: integer, x: number, y: number, flag: integer, func: function)
     local function on_respawn(uid, x, y, flag, func)
         if CHAOS_MODE == flag then
@@ -200,8 +211,8 @@ OnInit.final("Units", function(Require)
 
     local function on_enter_safe_zone(u)
         local uid = GetUnitTypeId(u)
-        local r = SelectGroupedRegion(UnitData[uid].spawn)
-        SetUnitPosition(u, GetRandomReal(GetRectMinX(r), GetRectMaxX(r)), GetRandomReal(GetRectMinY(r), GetRectMaxY(r)))
+        local x, y = spawn_point(UnitData[uid].spawn)
+        if x then SetUnitPosition(u, x, y) end
     end
 
     local UNIT_COUNT = 0
@@ -269,6 +280,7 @@ OnInit.final("Units", function(Require)
     setup_unit(FourCC('n01V'), 13, 12, 1) -- astral entity
     setup_unit(FourCC('n026'), 22, 7, 1) -- dimensional planewalker
     setup_unit(FourCC('n03T'), 18, 7, 1) -- dimensional planeshifter
+    setup_unit(FourCC('n0EC'), 40, 19, 1) -- eclipse ravager, level 400
 
     ---@param flag integer
     function SpawnCreeps(flag)
@@ -278,12 +290,11 @@ OnInit.final("Units", function(Require)
 
             if index.mode == flag then
                 for _ = 1, index.count do
-                    local myregion = SelectGroupedRegion(index.spawn)
-                    local x, y
-                    repeat
-                        x = GetRandomReal(GetRectMinX(myregion), GetRectMaxX(myregion))
-                        y = GetRandomReal(GetRectMinY(myregion), GetRectMaxY(myregion))
-                    until IsTerrainWalkable(x, y)
+                    local x, y = spawn_point(index.spawn)
+                    if not x then
+                        print('No walkable spawn point for ' .. GetObjectName(id))
+                        break
+                    end
                     local u = CreateUnit(PLAYER_CREEP, id, x, y, GetRandomInt(0, 359))
                     initialize_overworld_creep(u)
 

@@ -1272,7 +1272,7 @@
         ---@return boolean
         local function requires_unique_copy(itm)
             local tier = item_data(itm)[ITEM_TIER] or 0
-            return itm.limit > 0 or tier >= 23 or
+            return itm.limit > 0 or (tier >= 23 and tier ~= 26) or
                        (BossDropItems and BossDropItems[itm.id])
         end
 

@@ -85,7 +85,8 @@ OnInit.global("ItemSchema", function()
         "|cff05aa05Chaotic Set|r",
         "|cff700909Chaotic Boss|r",
         "|cffa0a0a0Forgotten|r",
-        "|cff999999Devourer|r"
+        "|cff999999Devourer|r",
+        "Eclipse"
     }
 
     TYPE_NAME = {
@@ -203,6 +204,7 @@ OnInit.global("ItemSchema", function()
         "You can only wear one Existence Set",
         "You can only wear one Astral Set",
         "You can only wear one Dimensional Set",
-        "You can only wear one Devourer Set"
+        "You can only wear one Devourer Set",
+        "You can only wear one Eclipse Set"
     }
 end, Debug and Debug.getLine())

@@ -558,6 +558,11 @@
         setup_rates(id, 'I0AY', 'I0B0', 'I0B2', 'I0B3', 'I0AQ', 'I0AO', 'I0AT',
                     'I0AR', 'I0AW')
 
+        -- Eclipse Reach: the progression step above Dimensionals.
+        Rates[FourCC('n0EC')] = 20
+        setup_rates(FourCC('n0EC'), 'I1E0', 'I1E1', 'I1E2', 'I1E3', 'I1E4',
+            'I1E5', 'I1E6', 'I1E7', 'I1E8')
+
         id = FourCC('n02U') -- nerubian
         Rates[id] = 100
         setup_boss_rates(id, 'I01E')

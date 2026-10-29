@@ -21,28 +21,28 @@ function regions(input){
     return {version:7,records};
 }
 function encode(data){return Buffer.concat([N.int(data.version),N.int(data.records.length),...data.records.map(r=>r.bytes)]);}
-function ensure(input){
+function ensure(input,sites=SITES){
     const data=regions(input),template=data.records.find(r=>r.weather===0&&r.sound==='');
     assert(template,'Missing neutral region template');
     const ids=new Set(data.records.map(r=>r.id));assert.equal(ids.size,data.records.length,'Duplicate region IDs');
     let nextId=Math.max(...ids)+1;
-    for(const site of SITES){
+    for(const site of sites){
         const found=data.records.filter(r=>r.name===site.regionName);
         assert(found.length<=1,'Duplicate waypoint region '+site.regionName);
         if(found.length)continue;
-        const bounds=[site.x-128,site.y-128,site.x+128,site.y+128],position=Buffer.alloc(16);
+        const bounds=site.bounds||[site.x-128,site.y-128,site.x+128,site.y+128],position=Buffer.alloc(16);
         bounds.forEach((v,i)=>position.writeFloatLE(v,i*4));
         const tail=Buffer.from(template.bytes.subarray(template.idOffset));tail.writeUInt32LE(nextId++,0);
         data.records.push({bytes:Buffer.concat([position,Buffer.from(site.regionName+'\0'),tail])});
     }
     return encode(data);
 }
-function script(input,data){
+function script(input,data,sites=SITES){
     let text=input.toString('utf8');const newline=text.includes('\r\n')?'\r\n':'\n';
     const match=/function CreateRegions\(\)\r?\n([\s\S]*?)\r?\nend/.exec(text);
     assert(match,'Missing generated CreateRegions function');
     let body=match[1],declarations=[];
-    for(const site of SITES){
+    for(const site of sites){
         const region=data.records.find(r=>r.name===site.regionName);assert(region,'Missing editor region');
         const line=site.regionGlobal+' = Rect('+region.bounds.join(', ')+')';
         const assignment=new RegExp('^'+site.regionGlobal+'\\s*=\\s*Rect\\([^\\r\\n]*\\)[ \\t]*$','m');
