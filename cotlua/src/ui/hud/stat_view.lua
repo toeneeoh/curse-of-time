@@ -697,7 +697,7 @@
         local pid = GetPlayerId(GetTriggerPlayer()) + 1
         if GetLocalPlayer() == Player(pid - 1) then
             StatAllocationUI.playClick(pid)
-            StatAllocationUI.open(pid)
+            StatAllocationUI.toggle(pid)
         end
         return false
     end, "Allocate Stats", FRAMEPOINT_BOTTOM, FRAMEPOINT_TOP, 0., .01)

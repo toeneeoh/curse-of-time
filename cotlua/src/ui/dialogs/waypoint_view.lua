@@ -3,6 +3,7 @@ OnInit.final("WaypointView", function(Require)
     Require('OverworldSites')
     Require('Frames')
     Require('Hotkeys')
+    Require('SimpleButton')
 
     local W, UI = Waypoints, {}
     -- These fields are presentation only; shared travel validation never reads them.
@@ -57,6 +58,15 @@ OnInit.final("WaypointView", function(Require)
             BlzSendSyncData("waypoint", generation .. ":" .. serial .. ":" .. origin .. ":" .. destination)
         end)
     end
+    SimpleButton.create(frame, "ReplaceableTextures\\CommandButtons\\BTNCancel.blp", .018, .018,
+        FRAMEPOINT_TOPRIGHT, FRAMEPOINT_TOPRIGHT, -.007, -.007, function()
+            local pid = GetPlayerId(GetTriggerPlayer()) + 1
+            if GetLocalPlayer() == Player(pid - 1) then
+                if not GetSoundIsPlaying(sound) then StartSound(sound) end
+                UI.close(pid)
+            end
+            return false
+        end, "Close", FRAMEPOINT_BOTTOM, FRAMEPOINT_TOP, 0., .01)
     AddToEsc(UI.close)
     W.registerView(UI)
 end, Debug and Debug.getLine())

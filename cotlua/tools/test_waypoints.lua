@@ -73,7 +73,11 @@ local function client(local_player, shift)
     e.FRAMEPOINT_TOPRIGHT, e.FRAMEPOINT_TOPLEFT, e.FRAMEPOINT_BOTTOM, e.FRAMEPOINT_TOP = 1, 2, 3, 4
     e.FRAMEEVENT_CONTROL_CLICK = 1
     e.BlzGetOriginFrame = function() return {} end
-    e.BlzCreateFrame = function(kind) assert(not in_local_event); local f = frame(kind); e.window = f; return f end
+    e.BlzCreateFrame = function(kind)
+        assert(not in_local_event); local f = frame(kind)
+        if kind == 'EscMenuBackdrop' then e.window = f end
+        return f
+    end
     e.BlzCreateFrameByType = function(kind)
         assert(not in_local_event); local f = frame(kind); if kind == 'GLUETEXTBUTTON' then buttons[#buttons + 1] = f end; return f
     end
@@ -81,15 +85,30 @@ local function client(local_player, shift)
     e.BlzFrameSetVisible = function(f, visible) f.visible = visible end
     e.BlzFrameSetText = function(f, text) f.text = text end
     e.BlzFrameSetEnable = function(f, value) f.enabled = value; f.focusToggles = (f.focusToggles or 0) + 1 end
+    e.BlzFrameSetTexture = function(f, texture) f.texture = texture end
+    local context, named = 0, {}
+    e.NextFrameCreateContext = function() assert(not in_local_event); context = context + 1; return context end
+    e.BlzGetFrameByName = function(name, index)
+        assert(not in_local_event); local key = name .. index
+        named[key] = named[key] or {}; return named[key]
+    end
+    e.FrameAddSimpleTooltip = function() assert(not in_local_event); return {} end
+    e.DestroyTrigger = function() end
+    e.Condition = function(f) return f end
     e.CreateTrigger = function() assert(not in_local_event); return {} end
     e.BlzTriggerRegisterFrameEvent = function(t, f) triggers[f] = t end
     e.TriggerAddAction = function(t, f) t.action = f end
+    e.TriggerAddCondition = function(t, f) t.action = f end
     e.BlzGetTriggerFrame = function() return trigger_frame end
-    e.SimpleButton = {create = function() assert(not in_local_event); return {} end}
     e.AddToEsc = function(f) e.escape = f end
     local function module(file) assert(load(read(file), file, 't', e))() end
     module('config/overworld_sites.lua')
     module('gameplay/world/waypoints.lua')
+    module('framework/ui/simple_button.lua')
+    local create_button = e.SimpleButton.create
+    e.SimpleButton.create = function(...)
+        local button = create_button(...); e.closeButton = button; return button
+    end
     module('ui/dialogs/waypoint_view.lua')
     for pid = 1, 2 do loaded(pid, {marker = 'unchanged save object'}) end
     function e.move(pid, site)
@@ -102,6 +121,13 @@ local function client(local_player, shift)
         triggers[trigger_frame].action()
         in_local_event = false
         assert(frame_count == count, 'No local handle creation')
+    end
+    function e.close(pid)
+        local count = frame_count
+        trigger_player, trigger_frame, in_local_event = pid - 1, e.closeButton.frame, true
+        triggers[trigger_frame].action()
+        in_local_event = false
+        assert(frame_count == count, 'Close must not allocate local handles')
     end
     function e.deliver(data, pid) sync_data, trigger_player = data, pid - 1; return sync() end
     function e.reset(pid) cleanup[pid]() end
@@ -126,7 +152,8 @@ each(function(e)
 end)
 assert(a.window.visible and not b.window.visible, 'Only the walking player sees the destination panel')
 assert(a.row(1).enabled and not a.row(2).enabled and not a.row(3).enabled)
-a.escape(1)
+a.close(1)
+assert(a.closeButton.frame.focusToggles == 2, 'Close button must release keyboard focus')
 each(function(e) e.tick() end)
 assert(not a.window.visible, 'Manual close must persist while standing on the pad')
 each(function(e)
@@ -190,4 +217,10 @@ local r = c.OverworldSites[1].rect;r[2] = 500
 c.deliver(message(c,2,1),1);assert(c.moves()==1 and not c.window.visible)
 c.tick();assert(not c.window.visible)
 c.Hero[1].x=5000;c.tick();c.move(1,1);c.tick();assert(c.window.visible)
+local remote = client(1)
+remote.move(2,1);remote.tick();assert(remote.window.visible)
+remote.close(1);assert(remote.window.visible, 'Remote close event hid another player\'s panel')
+remote.close(2);remote.tick();assert(not remote.window.visible, 'Close icon did not stay closed while on the pad')
+remote.Hero[2].x=5000;remote.tick();remote.move(2,1);remote.tick();assert(remote.window.visible)
+remote.escape(2);remote.tick();assert(not remote.window.visible, 'Escape stopped dismissing the waypoint panel')
 print('Waypoints: two-client walk-in/out and discovery isolation, manual close/reentry, editor relocation/resizing, deferred sync, stale visit/character rejection, life/busy gates, safe arrivals and companion cleanup passed.')

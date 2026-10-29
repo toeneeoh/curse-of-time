@@ -85,6 +85,10 @@ OnInit.final("StatAllocationUI", function(Require)
         refresh(pid)
     end
     function UI.isOpen(pid) return state(pid).open end
+    function UI.toggle(pid)
+        if GetLocalPlayer() ~= Player(pid - 1) then return end
+        if state(pid).open then UI.close(pid) else UI.open(pid) end
+    end
     AddToEsc(UI.close)
     SimpleButton.create(frame, "ReplaceableTextures\\CommandButtons\\BTNCancel.blp",
         .018, .018, FRAMEPOINT_TOPRIGHT, FRAMEPOINT_TOPRIGHT, -.04, -.04, function()
@@ -187,7 +191,7 @@ OnInit.final("StatAllocationUI", function(Require)
         FRAMEPOINT_BOTTOM, FRAMEPOINT_TOPLEFT, (.039 + .032) * .5, .03, function()
         local pid = GetPlayerId(GetTriggerPlayer()) + 1
         UI.playClick(pid)
-        UI.open(pid)
+        UI.toggle(pid)
         return false
     end, "Allocate Stats", FRAMEPOINT_BOTTOM, FRAMEPOINT_TOP, 0., .01)
     BlzFrameClearAllPoints(reminder.frame)

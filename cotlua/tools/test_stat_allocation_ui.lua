@@ -183,6 +183,13 @@ assert(shortcut.texture:find('BTNStatUp.blp', 1, true))
 clicked = shortcut.frame; enable_calls = {}; clicked.click()
 assert(enable_calls[1][1] == clicked and enable_calls[1][2] == false
     and enable_calls[2][1] == clicked and enable_calls[2][2] == true)
+assert(not panel.visible and not UI.isOpen(1), 'Stats shortcut did not close an open allocation window')
+clicked.click()
+assert(panel.visible and UI.isOpen(1), 'Stats shortcut did not reopen the allocation window')
+clicked = reminder; clicked.click()
+assert(not panel.visible and not UI.isOpen(1), 'HUD reminder did not toggle the allocation window closed')
+clicked.click()
+assert(panel.visible and UI.isOpen(1), 'HUD reminder did not toggle the allocation window open')
 perk = false; listeners[1](1)
 assert(panel.height == .27 and not find('Save Ratio').visible and not find('Enable Plan').visible,
     'Removing the perk left automation controls visible')
