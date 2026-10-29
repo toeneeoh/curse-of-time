@@ -40,8 +40,8 @@ function vertices(t,bounds,callback){
 }
 function writeSites(){
     let lua='-- Generated metadata; waypoint positions and activation bounds come from editor regions.\nOnInit.global("OverworldSites", function()\n    OverworldSites = {\n';
-    for(const s of SITES)lua+='        {name = '+JSON.stringify(s.name)+', regionName = '+JSON.stringify(s.regionGlobal)+', arrivalOffsetX = '+(s.arrivalX-s.x)+', arrivalOffsetY = '+(s.arrivalY-s.y)+(s.faction?', faction = '+s.faction+', leaderX = '+s.leaderX+', leaderY = '+s.leaderY:'')+'},\n';
-    lua+='    }\n    for _, site in ipairs(OverworldSites) do\n        site.rect = assert(_G[site.regionName], "Missing waypoint editor region: " .. site.regionName)\n        site.x, site.y = GetRectCenterX(site.rect), GetRectCenterY(site.rect)\n        site.arrivalX, site.arrivalY = site.x + site.arrivalOffsetX, site.y + site.arrivalOffsetY\n    end\nend, Debug and Debug.getLine())\n';
+    for(const s of SITES)lua+='        {name = '+JSON.stringify(s.name)+', regionName = '+JSON.stringify(s.regionGlobal)+(s.faction?', faction = '+s.faction+', leaderX = '+s.leaderX+', leaderY = '+s.leaderY:'')+'},\n';
+    lua+='    }\n    for _, site in ipairs(OverworldSites) do\n        site.rect = assert(_G[site.regionName], "Missing waypoint editor region: " .. site.regionName)\n        site.x, site.y = GetRectCenterX(site.rect), GetRectCenterY(site.rect)\n        site.arrivalX, site.arrivalY = site.x, site.y\n    end\nend, Debug and Debug.getLine())\n';
     fs.writeFileSync(path.resolve(__dirname,'../src/config/overworld_sites.lua'),lua);
 }
 function build(directory,measurementFile){

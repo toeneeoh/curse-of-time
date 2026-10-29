@@ -15,6 +15,7 @@ Verification notes and remaining editorial checks are kept in
 - Removed homes and bases. Factions replace their progression role, and gaining experience no longer requires a home.
 - Added enclosed overworld camps for the three factions, with dedicated courtyards, entrances, quartermasters, and waypoints.
 - Added travel between town and discovered faction waypoints, marked by crescent moon circles. Walking onto a waypoint opens travel; leaving closes it. Town starts unlocked; other waypoints must be visited by each character during the current game.
+- Waypoint travel lands at the circle's center with classic Teleport effects. The travel window stays closed on arrival until you walk out and back in.
 - Reworked Xallarath's approach and side-platform pathing, with invisible walking-height supports fitted to the existing scenery.
 - Replaced the remote Forgotten Barracks with two War Gates on Xallarath's northern and western platforms. Destroy both to break his barrier; each gate sends capped waves while heroes are nearby.
 - Moved Xallarath's ambush and heavy reinforcements onto those platforms. Ambushers now use the walking surfaces, with beams aligned to their actual height.

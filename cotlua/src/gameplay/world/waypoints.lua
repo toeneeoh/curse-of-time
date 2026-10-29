@@ -35,6 +35,7 @@ OnInit.final("Waypoints", function(Require)
     function W.isNear(pid, index) return near(pid, index) end
     function W.canTravel(pid, origin, destination)
         return origin ~= destination and OverworldSites[destination] ~= nil and near(pid, origin)
+            and not states[pid].arrivalPad
             and W.isUnlocked(pid, origin) and W.isUnlocked(pid, destination)
     end
     function W.registerView(adapter) view = adapter end
@@ -61,15 +62,13 @@ OnInit.final("Waypoints", function(Require)
     -- Called only from synchronized gameplay. The item-based pathing probe
     -- temporarily moves handles, so it must never run from local frame callbacks.
     local function arrival(site)
-        for _, offset in ipairs({{0, 0}, {96, 0}, {-96, 0}, {0, 96}, {0, -96}}) do
-            local x, y = site.arrivalX + offset[1], site.arrivalY + offset[2]
-            if IsTerrainWalkable(x, y)
-                and not IsTerrainPathable(x + 32, y, PATHING_TYPE_WALKABILITY)
-                and not IsTerrainPathable(x - 32, y, PATHING_TYPE_WALKABILITY)
-                and not IsTerrainPathable(x, y + 32, PATHING_TYPE_WALKABILITY)
-                and not IsTerrainPathable(x, y - 32, PATHING_TYPE_WALKABILITY) then
-                return x, y
-            end
+        local x, y = site.x, site.y
+        if IsTerrainWalkable(x, y)
+            and not IsTerrainPathable(x + 32, y, PATHING_TYPE_WALKABILITY)
+            and not IsTerrainPathable(x - 32, y, PATHING_TYPE_WALKABILITY)
+            and not IsTerrainPathable(x, y + 32, PATHING_TYPE_WALKABILITY)
+            and not IsTerrainPathable(x, y - 32, PATHING_TYPE_WALKABILITY) then
+            return x, y
         end
     end
     function W.travel(pid, generation, serial, origin, destination)
@@ -77,21 +76,21 @@ OnInit.final("Waypoints", function(Require)
             or not W.canTravel(pid, origin, destination) then return false end
         local x, y = arrival(OverworldSites[destination])
         if not x then
-            DisplayTimedTextToPlayer(Player(pid - 1), 0., 0., 4., "That waypoint's arrival area is blocked.")
+            DisplayTimedTextToPlayer(Player(pid - 1), 0., 0., 4., "That waypoint's center is blocked.")
             return false
         end
         states[pid].serial = states[pid].serial + 1
         local hero = Hero[pid]
-        DestroyEffect(AddSpecialEffect("Abilities\\Spells\\NightElf\\Blink\\BlinkCaster.mdl", GetUnitX(hero), GetUnitY(hero)))
+        DestroyEffect(AddSpecialEffect("Abilities\\Spells\\Human\\MassTeleport\\MassTeleportCaster.mdl", GetUnitX(hero), GetUnitY(hero)))
         MoveHero(pid, x, y)
         if Backpack[pid] then SetUnitPosition(Backpack[pid], x, y) end
         RecallSummons(pid)
-        DestroyEffect(AddSpecialEffect("Abilities\\Spells\\NightElf\\Blink\\BlinkTarget.mdl", x, y))
+        DestroyEffect(AddSpecialEffect("Abilities\\Spells\\Human\\MassTeleport\\MassTeleportTarget.mdl", x, y))
         PanCameraToTimedForPlayer(Player(pid - 1), x, y, .25)
         if GetLocalPlayer() == Player(pid - 1) then SelectUnitSingle(hero) end
-        -- Arrival inside an enlarged editor region must not reopen the menu.
-        -- Leave that pad before triggering another walk-in opening.
-        states[pid].inside = RectContainsUnit(OverworldSites[destination].rect, hero) and destination or nil
+        -- Only physically leaving the arrival pad releases this suppression.
+        -- Temporary busy/hidden/paused states cannot count as walking out.
+        states[pid].inside, states[pid].arrivalPad = destination, destination
         if view then view.close(pid) end
         return true
     end
@@ -115,6 +114,9 @@ OnInit.final("Waypoints", function(Require)
         while current do
             local pid = current.id
             local s, inside = states[pid], nil
+            if s and s.arrivalPad and not RectContainsUnit(OverworldSites[s.arrivalPad].rect, s.hero) then
+                s.arrivalPad = nil
+            end
             if ready(pid) then
                 for index = 1, #OverworldSites do
                     if near(pid, index) then inside = index; break end
@@ -126,7 +128,7 @@ OnInit.final("Waypoints", function(Require)
                 if view then view.close(pid) end
                 if inside then
                     discover(pid, inside)
-                    if view then view.open(pid, inside) end
+                    if view and not s.arrivalPad then view.open(pid, inside) end
                 end
             end
             notify(pid)

@@ -64,7 +64,10 @@ local function client(local_player, shift)
     end
     e.SetUnitPosition = function(u, x, y) assert(not in_local_event); u.x, u.y = x, y end
     e.RecallSummons = function(pid) assert(not in_local_event); e.recalled = pid end
-    e.AddSpecialEffect, e.DestroyEffect = function() assert(not in_local_event); return {} end, function() end
+    e.effects = {}
+    e.AddSpecialEffect, e.DestroyEffect = function(model, x, y)
+        assert(not in_local_event); e.effects[#e.effects + 1] = {model = model, x = x, y = y}; return {}
+    end, function() end
     e.PanCameraToTimedForPlayer = function() end
     e.SelectUnitSingle = function(u) assert(u.owner == local_player); e.selected = u end
     e.CreateSound = function() assert(not in_local_event); return {} end
@@ -169,17 +172,23 @@ assert(a.moves() == 0 and a.probes() == probes, 'UI sends intent without changin
 local request = a.sent()[1][2]
 each(function(e)
     e.deliver(request, 1)
-    assert(e.moves() == 1 and e.Hero[1].x == 1152 and e.Hero[1].y == 608)
+    assert(e.moves() == 1 and e.Hero[1].x == 1152 and e.Hero[1].y == 800)
     assert(e.Backpack[1].x == e.Hero[1].x and e.Backpack[1].y == e.Hero[1].y and e.recalled == 1)
+    assert(e.effects[1].model == 'Abilities\\Spells\\Human\\MassTeleport\\MassTeleportCaster.mdl'
+        and e.effects[1].x == e.OverworldSites[2].x and e.effects[1].y == e.OverworldSites[2].y)
+    assert(e.effects[2].model == 'Abilities\\Spells\\Human\\MassTeleport\\MassTeleportTarget.mdl'
+        and e.effects[2].x == 1152 and e.effects[2].y == 800)
     e.deliver(request, 1); assert(e.moves() == 1, 'Duplicate travel intent rejected')
     e.tick()
+    assert(not e.window.visible and not e.Waypoints.canTravel(1, 1, 2), 'Centered arrival must stay dismissed until physical exit')
 end)
 assert(not a.window.visible and a.selected == a.Hero[1] and b.selected == nil)
 -- A queued click must fail after leaving the origin, even with a valid generation.
 each(function(e)
     local payload = message(e, 1, 2)
     e.Hero[1].x = 5000; e.deliver(payload, 1); assert(e.moves() == 1)
-    e.move(1, 1)
+    e.tick(); e.move(1, 1); e.tick()
+    payload = message(e, 1, 2)
     for _, flag in ipairs({'paused', 'hidden'}) do
         e.Hero[1][flag] = true; e.deliver(payload, 1); assert(e.moves() == 1); e.Hero[1][flag] = nil
     end
@@ -188,8 +197,9 @@ each(function(e)
     e.blockAll = true; e.deliver(payload, 1); assert(e.moves() == 1); e.blockAll = nil
     for _, bad in ipairs({'1:0:1:99', '1:0:-1:2', 'a:b:c:d', string.rep('1', 100), '1:0:1:1'}) do e.deliver(bad, 1); assert(e.moves() == 1) end
     e.move(1, 2); e.blockPrimary = true
-    e.deliver(message(e, 2, 1), 1); assert(e.moves() == 2 and e.Hero[1].x == 1248, 'Blocked primary uses clear courtyard fallback')
+    e.deliver(message(e, 2, 1), 1); assert(e.moves() == 1, 'Blocked center must reject travel rather than landing off-center')
     e.blockPrimary = nil
+    e.deliver(message(e, 2, 1), 1); assert(e.moves() == 2 and e.Hero[1].x == 1152 and e.Hero[1].y == 800)
     local stale = message(e, 1, 2)
     e.reset(1); assert(not e.Waypoints.isUnlocked(1, 1)); e.deliver(stale, 1); assert(e.moves() == 2)
     e.reload(1); assert(e.Waypoints.isUnlocked(1, 1) and not e.Waypoints.isUnlocked(1, 2))
@@ -201,7 +211,7 @@ assert(a.Waypoints.getSerial(1) == b.Waypoints.getSerial(1) and a.moves() == b.m
 -- together; faction NPC locations remain separate.
 local moved = client(0, true)
 assert(moved.nodes[1].x == 1952 and moved.nodes[1].y == 1056)
-assert(moved.OverworldSites[1].arrivalX == 1952 and moved.OverworldSites[1].arrivalY == 864)
+assert(moved.OverworldSites[1].arrivalX == 1952 and moved.OverworldSites[1].arrivalY == 1056)
 assert(moved.OverworldSites[2].leaderX == 14248)
 moved.move(1, 1); moved.tick(); assert(moved.window.visible)
 moved.Hero[1].x = moved.OverworldSites[1].x + 97; moved.tick(); assert(not moved.window.visible)
@@ -209,13 +219,19 @@ moved.move(1, 2); moved.tick(); assert(moved.window.visible)
 local staleVisit = moved.Waypoints.getGeneration(1) .. ':' .. moved.Waypoints.getSerial(1) .. ':2:1'
 moved.Hero[1].x = 5000; moved.tick(); moved.move(1, 2); moved.tick()
 moved.deliver(staleVisit, 1); assert(moved.moves() == 0, 'An old visit cannot act on a later visit')
--- Oversized pads may contain the arrival point: close after travel and wait
--- for a real exit/reentry rather than immediately reopening or bouncing back.
+-- Arrival always lands on the pad. Control/visibility changes cannot count as
+-- walking out; a physical exit/reentry is required to open travel again.
 local c = client(0)
 c.move(1,2);c.tick()
 local r = c.OverworldSites[1].rect;r[2] = 500
 c.deliver(message(c,2,1),1);assert(c.moves()==1 and not c.window.visible)
 c.tick();assert(not c.window.visible)
+for _, flag in ipairs({'paused','hidden'}) do
+    c.Hero[1][flag] = true;c.tick();c.Hero[1][flag] = nil;c.tick()
+    assert(not c.window.visible and not c.Waypoints.canTravel(1,1,2), 'Temporary hero state released the arrival lock')
+end
+c.Unit[c.Hero[1]].busy=true;c.tick();c.Unit[c.Hero[1]].busy=false;c.tick()
+assert(not c.window.visible and not c.Waypoints.canTravel(1,1,2))
 c.Hero[1].x=5000;c.tick();c.move(1,1);c.tick();assert(c.window.visible)
 local remote = client(1)
 remote.move(2,1);remote.tick();assert(remote.window.visible)
@@ -223,4 +239,14 @@ remote.close(1);assert(remote.window.visible, 'Remote close event hid another pl
 remote.close(2);remote.tick();assert(not remote.window.visible, 'Close icon did not stay closed while on the pad')
 remote.Hero[2].x=5000;remote.tick();remote.move(2,1);remote.tick();assert(remote.window.visible)
 remote.escape(2);remote.tick();assert(not remote.window.visible, 'Escape stopped dismissing the waypoint panel')
+for destination = 1, 4 do
+    local relocated = client(0, true)
+    for site = 1, 4 do relocated.move(1,site);relocated.tick() end
+    local origin = destination == 1 and 2 or 1
+    relocated.move(1,origin);relocated.tick()
+    relocated.deliver(message(relocated,origin,destination),1)
+    local node, hero = relocated.nodes[destination], relocated.Hero[1]
+    assert(relocated.moves()==1 and hero.x==node.x and hero.y==node.y, 'Travel did not land at the relocated waypoint center')
+    relocated.tick();relocated.tick();assert(not relocated.window.visible)
+end
 print('Waypoints: two-client walk-in/out and discovery isolation, manual close/reentry, editor relocation/resizing, deferred sync, stale visit/character rejection, life/busy gates, safe arrivals and companion cleanup passed.')

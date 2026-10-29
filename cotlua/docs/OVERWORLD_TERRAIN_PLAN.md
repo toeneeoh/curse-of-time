@@ -117,10 +117,12 @@ resize them to adjust the walk-in/out area. Retain the names so the generated
 not move with these rectangles.
 
 `config/overworld_sites.lua` reads each rectangle's center after native
-`CreateRegions` has run. Arrival offsets remain relative to that center (town:
-0, −192; faction pads: +176, +120), with the existing blocked-arrival fallbacks.
-An arrival inside an enlarged region does not immediately reopen travel; leave
-and reenter to open it again. Closing manually also lasts until reentry.
+`CreateRegions` has run. Travel lands exactly at that center; a blocked center
+cancels travel instead of using an off-center fallback. The arrival menu stays
+closed until the hero physically leaves that region and reenters. Temporary
+busy, paused or hidden states do not release this suppression. Closing manually
+also lasts until reentry. Departure and arrival use the backpack Teleport's
+classic Mass Teleport caster/target effects.
 
 `tools/update_waypoint_regions.js <map-directory> [--check]` adds missing native
 version-7 regions and updates their rect declarations in editable `war3map.lua`.
@@ -133,7 +135,7 @@ with `node -e "require('./cotlua/tools/build_overworld_layout').writeSites()"`.
 
 Travel validates hero identity, character generation, request serial, origin
 proximity, discovery, life and control state in synchronized gameplay. Arrival
-checks use the existing pathing probe with courtyard fallbacks. Hero, backpack
+checks use the existing pathing probe at the exact waypoint center. Hero, backpack
 and permanent summons travel together; presentation and camera are local.
 
 ## Sources and checks
