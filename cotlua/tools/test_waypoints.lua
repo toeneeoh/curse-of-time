@@ -4,9 +4,10 @@ local function read(file)
     local f = assert(io.open('cotlua/src/' .. file, 'rb'))
     local s = f:read('*a'); f:close(); return s
 end
-local function client(local_player)
+local function client(local_player, shift)
     local e = setmetatable({}, {__index = _G})
-    local frame_count, triggers, buttons, selections, cleanup, loaded = 0, {}, {}, {}, {}, nil
+    e._G = e
+    local frame_count, triggers, buttons, cleanup, loaded = 0, {}, {}, {}, nil
     local sync, poll, trigger_player, trigger_frame, sync_data
     local sent, moves, probe_count = {}, 0, 0
     local in_local_event = false
@@ -15,6 +16,13 @@ local function client(local_player)
         return {kind = kind, visible = false}
     end
     e.OnInit = {global = function(_, f) f(function() end) end, final = function(_, f) f(function() end) end}
+    e.GetRectCenterX = function(r) return (r[1] + r[3]) * .5 end
+    e.GetRectCenterY = function(r) return (r[2] + r[4]) * .5 end
+    e.RectContainsUnit = function(r, u) return u.x >= r[1] and u.y >= r[2] and u.x <= r[3] and u.y <= r[4] end
+    for _, s in ipairs({{'Town',1152,800},{'Cave_Voyagers',14272,10216},{'Stormwatch',0,14312},{'Ashen_Vanguard',-9216,-13464}}) do
+        local x, y, half = s[2] + (shift and 800 or 0), s[3] + (shift and 256 or 0), shift and 96 or 128
+        e['gg_rct_Waypoint_' .. s[1]] = {x-half,y-half,x+half,y+half}
+    end
     e.Hero, e.Backpack, e.Unit = {}, {}, setmetatable({}, {__index = function(tbl, key)
         assert(not in_local_event); local data = {}; rawset(tbl, key, data); return data
     end})
@@ -22,10 +30,11 @@ local function client(local_player)
         e.Hero[pid] = {x = 1152, y = 800, alive = true, owner = pid - 1}
         e.Backpack[pid] = {x = 1152, y = 800}
     end
+    e.Hero[2].x, e.Hero[2].y = 5000, 5000
     e.User = {first = {id = 1, next = {id = 2}}}
     e.Profile = {registerHeroLoadedAction = function(f) loaded = f end}
     e.EVENT_ON_CLEANUP = {register_action = function(_, pid, f) cleanup[pid] = f end}
-    e.EVENT_ON_UNIT_SELECT = {register_unit_action = function(_, unit, f) selections[unit] = f end}
+    e.EVENT_ON_UNIT_SELECT = {register_unit_action = function() error('Waypoints must not open through selection') end}
     e.PLAYER_NEUTRAL_PASSIVE, e.PATHING_TYPE_WALKABILITY = 15, 2
     e.Player, e.GetPlayerId = function(p) return p end, function(p) return p end
     e.GetLocalPlayer, e.GetTriggerPlayer = function() return local_player end, function() return trigger_player end
@@ -87,7 +96,6 @@ local function client(local_player)
         local s = e.OverworldSites[site]; e.Hero[pid].x, e.Hero[pid].y = s.x, s.y
     end
     function e.tick() poll() end
-    function e.select(pid, index) selections[e.nodes[index]](e.nodes[index], pid) end
     function e.click(pid, index)
         local count = frame_count
         trigger_player, trigger_frame, in_local_event = pid - 1, buttons[index], true
@@ -115,10 +123,19 @@ each(function(e)
     assert(not e.Waypoints.canTravel(1, 1, 2))
     e.move(1, 2); e.tick()
     assert(e.Waypoints.isUnlocked(1, 2)); assert(not e.Waypoints.isUnlocked(2, 2))
-    e.select(1, 2)
 end)
-assert(a.window.visible and not b.window.visible, 'Only the clicking player sees the destination panel')
+assert(a.window.visible and not b.window.visible, 'Only the walking player sees the destination panel')
 assert(a.row(1).enabled and not a.row(2).enabled and not a.row(3).enabled)
+a.escape(1)
+each(function(e) e.tick() end)
+assert(not a.window.visible, 'Manual close must persist while standing on the pad')
+each(function(e)
+    e.Hero[1].x = e.OverworldSites[2].x + 129; e.tick()
+    assert(not e.Waypoints.canTravel(1, 2, 1), 'The editor rectangle replaces the old 450-range circle')
+    assert(not e.window.visible)
+    e.move(1, 2); e.tick()
+end)
+assert(a.window.visible and not b.window.visible, 'Reentry opens the menu again')
 local probes = a.probes()
 a.click(1, 1)
 assert(a.moves() == 0 and a.probes() == probes, 'UI sends intent without changing gameplay or querying item pathing')
@@ -128,6 +145,7 @@ each(function(e)
     assert(e.moves() == 1 and e.Hero[1].x == 1152 and e.Hero[1].y == 608)
     assert(e.Backpack[1].x == e.Hero[1].x and e.Backpack[1].y == e.Hero[1].y and e.recalled == 1)
     e.deliver(request, 1); assert(e.moves() == 1, 'Duplicate travel intent rejected')
+    e.tick()
 end)
 assert(not a.window.visible and a.selected == a.Hero[1] and b.selected == nil)
 -- A queued click must fail after leaving the origin, even with a valid generation.
@@ -152,4 +170,24 @@ each(function(e)
 end)
 assert(a.Waypoints.getGeneration(1) == b.Waypoints.getGeneration(1))
 assert(a.Waypoints.getSerial(1) == b.Waypoints.getSerial(1) and a.moves() == b.moves())
-print('Waypoints: two-client discovery isolation, local UI, deferred sync, stale/duplicate rejection, life/busy/range checks, blocked arrivals, companions and character cleanup passed.')
+-- Moving/resizing an editor region moves its unit, trigger bounds and arrival
+-- together; faction NPC locations remain separate.
+local moved = client(0, true)
+assert(moved.nodes[1].x == 1952 and moved.nodes[1].y == 1056)
+assert(moved.OverworldSites[1].arrivalX == 1952 and moved.OverworldSites[1].arrivalY == 864)
+assert(moved.OverworldSites[2].leaderX == 14248)
+moved.move(1, 1); moved.tick(); assert(moved.window.visible)
+moved.Hero[1].x = moved.OverworldSites[1].x + 97; moved.tick(); assert(not moved.window.visible)
+moved.move(1, 2); moved.tick(); assert(moved.window.visible)
+local staleVisit = moved.Waypoints.getGeneration(1) .. ':' .. moved.Waypoints.getSerial(1) .. ':2:1'
+moved.Hero[1].x = 5000; moved.tick(); moved.move(1, 2); moved.tick()
+moved.deliver(staleVisit, 1); assert(moved.moves() == 0, 'An old visit cannot act on a later visit')
+-- Oversized pads may contain the arrival point: close after travel and wait
+-- for a real exit/reentry rather than immediately reopening or bouncing back.
+local c = client(0)
+c.move(1,2);c.tick()
+local r = c.OverworldSites[1].rect;r[2] = 500
+c.deliver(message(c,2,1),1);assert(c.moves()==1 and not c.window.visible)
+c.tick();assert(not c.window.visible)
+c.Hero[1].x=5000;c.tick();c.move(1,1);c.tick();assert(c.window.visible)
+print('Waypoints: two-client walk-in/out and discovery isolation, manual close/reentry, editor relocation/resizing, deferred sync, stale visit/character rejection, life/busy gates, safe arrivals and companion cleanup passed.')

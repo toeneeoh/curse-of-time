@@ -15,9 +15,10 @@ Both Stand and Death animation bounds were empty. The derived model fills only
 those empty bounds from the authored model extent. Geometry, materials,
 animation timing, looping, particles and texture paths remain unchanged.
 
-The `nWPT` unit uses this model at its existing 0.8 scale. The shared unit is used
-by town and all three faction waypoints. Waypoint movement and interaction
-settings are unchanged.
+The `nWPT` unit uses this model at 0.8 scale. The shared unit is used by town and
+all three faction waypoints. Models spawn at the centers of the four
+`Waypoint ...` editor regions. Walking into/out of those rectangles opens/closes
+travel. Move or resize them using the Region Palette, retaining their names.
 
 Install assets before applying the regenerated native layout patch:
 

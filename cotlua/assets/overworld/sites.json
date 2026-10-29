@@ -1,0 +1,6 @@
+[
+  {"id":1,"name":"Town","regionName":"Waypoint Town","regionGlobal":"gg_rct_Waypoint_Town","x":1152,"y":800,"arrivalX":1152,"arrivalY":608},
+  {"id":2,"name":"Cave Voyagers","regionName":"Waypoint Cave Voyagers","regionGlobal":"gg_rct_Waypoint_Cave_Voyagers","faction":1,"x":14272,"y":10216,"arrivalX":14448,"arrivalY":10336,"cx":14528,"cy":10496,"leaderX":14248,"leaderY":10696,"theme":"quarry"},
+  {"id":3,"name":"Stormwatch","regionName":"Waypoint Stormwatch","regionGlobal":"gg_rct_Waypoint_Stormwatch","faction":2,"x":0,"y":14312,"arrivalX":176,"arrivalY":14432,"cx":256,"cy":14592,"leaderX":-24,"leaderY":14792,"theme":"observatory"},
+  {"id":4,"name":"Ashen Vanguard","regionName":"Waypoint Ashen Vanguard","regionGlobal":"gg_rct_Waypoint_Ashen_Vanguard","faction":3,"x":-9216,"y":-13464,"arrivalX":-9040,"arrivalY":-13344,"cx":-8960,"cy":-13184,"leaderX":-9240,"leaderY":-12984,"theme":"lodge"}
+]

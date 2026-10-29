@@ -99,14 +99,37 @@ with mocked Warcraft APIs, including death/respawn and stale timer cleanup.
 
 ## Waypoints
 
-Four selectable Neutral Passive building waypoints connect town and the three
-camps. Town starts discovered; faction pads unlock personally within 450 units.
+Four Neutral Passive building waypoints connect town and the three
+camps. Walking into a waypoint's editor rectangle opens travel and discovers
+that waypoint for the character. Walking out closes travel. Town starts discovered.
 Discovery resets on character cleanup/load and does not enter saves. Faction
 membership remains separate from travel access.
 
 All four use the owner's Crescent Moon circle model, with a looping Stand and
 three custom textures installed at their authored paths. Empty sequence bounds
 are repaired from the model extent to prevent culling. See `assets/waypoint/README.md`.
+
+The Region Palette contains **Waypoint Town**, **Waypoint Cave Voyagers**,
+**Waypoint Stormwatch**, and **Waypoint Ashen Vanguard**. Their initial bounds
+are 256 by 256. Move them in the editor to move the model and its arrival point;
+resize them to adjust the walk-in/out area. Retain the names so the generated
+`gg_rct_Waypoint_*` globals remain stable. Faction leaders and other scenery do
+not move with these rectangles.
+
+`config/overworld_sites.lua` reads each rectangle's center after native
+`CreateRegions` has run. Arrival offsets remain relative to that center (town:
+0, −192; faction pads: +176, +120), with the existing blocked-arrival fallbacks.
+An arrival inside an enlarged region does not immediately reopen travel; leave
+and reenter to open it again. Closing manually also lasts until reentry.
+
+`tools/update_waypoint_regions.js <map-directory> [--check]` adds missing native
+version-7 regions and updates their rect declarations in editable `war3map.lua`.
+Existing positions and sizes are retained on repeat runs, and unrelated region
+records/script remain byte-exact. Saving the map in the editor regenerates these
+declarations normally. The utility is separate from terrain patch application.
+`assets/overworld/sites.json` seeds missing regions only; it does not override
+the editor's runtime placement. Source metadata can be regenerated independently
+with `node -e "require('./cotlua/tools/build_overworld_layout').writeSites()"`.
 
 Travel validates hero identity, character generation, request serial, origin
 proximity, discovery, life and control state in synchronized gameplay. Arrival
@@ -135,9 +158,13 @@ and permanent summons travel together; presentation and camera are local.
   authored default scales, original bridge identity, invisible-only height
   helpers, fence/earth heights, unit-clearance connectivity and guarded writes.
 - `tools/test_waypoints.lua`: actual service/UI modules in two isolated client
-  environments, covering discovery isolation, local presentation, deferred
-  sync, duplicate/stale requests, death/control/range gates, blocked arrivals,
+  environments, covering walk-in/out, manual close/reentry, editor relocation
+  and resizing, discovery isolation, local presentation, deferred sync,
+  duplicate/stale visits, death/control/area gates, blocked arrivals,
   companions and character cleanup. Warcraft APIs are mocked.
+- `tools/test_waypoint_regions.js <map-directory>`: native region round trip,
+  stable IDs, preserved unrelated records, owner-edited positions/sizes,
+  generated-script isolation, and idempotent installation.
 - `tools/preview_overworld_layout.js`: **height/pathing diagrams only** under
   `output/overworld/`. These deliberately do not imitate the custom ground
   textures. They cannot validate appearance in Warcraft.

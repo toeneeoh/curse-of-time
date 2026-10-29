@@ -14,9 +14,8 @@ OnInit.final("Waypoints", function(Require)
 
     Waypoints = {}
     local W = Waypoints
-    local states, generations, nodes = {}, {}, {}
+    local states, generations = {}, {}
     local view
-    local RANGE = 450.
     local function notify(pid)
         if view then view.refresh(pid) end
     end
@@ -28,8 +27,7 @@ OnInit.final("Waypoints", function(Require)
     local function near(pid, index)
         local site = OverworldSites[index]
         if not site or not ready(pid) then return false end
-        local hero = Hero[pid]
-        return (GetUnitX(hero) - site.x)^2 + (GetUnitY(hero) - site.y)^2 <= RANGE^2
+        return RectContainsUnit(site.rect, Hero[pid])
     end
     function W.getGeneration(pid) return generations[pid] or 0 end
     function W.getSerial(pid) return states[pid] and states[pid].serial or 0 end
@@ -56,17 +54,9 @@ OnInit.final("Waypoints", function(Require)
             "|cff80d0ffWaypoint discovered: " .. OverworldSites[index].name .. ".|r")
         notify(pid)
     end
-    local function selected(unit, pid)
-        local index = nodes[unit]
-        if not index or not near(pid, index) then return end
-        discover(pid, index)
-        if view then view.open(pid, index) end
-    end
-    for index, site in ipairs(OverworldSites) do
+    for _, site in ipairs(OverworldSites) do
         local node = CreateUnit(Player(PLAYER_NEUTRAL_PASSIVE), FourCC('nWPT'), site.x, site.y, 270.)
         BlzSetUnitName(node, site.name .. " Waypoint")
-        nodes[node] = index
-        EVENT_ON_UNIT_SELECT:register_unit_action(node, selected)
     end
     -- Called only from synchronized gameplay. The item-based pathing probe
     -- temporarily moves handles, so it must never run from local frame callbacks.
@@ -99,6 +89,9 @@ OnInit.final("Waypoints", function(Require)
         DestroyEffect(AddSpecialEffect("Abilities\\Spells\\NightElf\\Blink\\BlinkTarget.mdl", x, y))
         PanCameraToTimedForPlayer(Player(pid - 1), x, y, .25)
         if GetLocalPlayer() == Player(pid - 1) then SelectUnitSingle(hero) end
+        -- Arrival inside an enlarged editor region must not reopen the menu.
+        -- Leave that pad before triggering another walk-in opening.
+        states[pid].inside = RectContainsUnit(OverworldSites[destination].rect, hero) and destination or nil
         if view then view.close(pid) end
         return true
     end
@@ -121,15 +114,25 @@ OnInit.final("Waypoints", function(Require)
         local current = User.first
         while current do
             local pid = current.id
+            local s, inside = states[pid], nil
             if ready(pid) then
-                for index = 2, #OverworldSites do
-                    if not W.isUnlocked(pid, index) and near(pid, index) then discover(pid, index) end
+                for index = 1, #OverworldSites do
+                    if near(pid, index) then inside = index; break end
+                end
+            end
+            if s and inside ~= s.inside then
+                s.inside = inside
+                s.serial = s.serial + 1
+                if view then view.close(pid) end
+                if inside then
+                    discover(pid, inside)
+                    if view then view.open(pid, inside) end
                 end
             end
             notify(pid)
             current = current.next
         end
-        TimerQueue:callDelayed(.25, poll)
+        TimerQueue:callDelayed(.125, poll)
     end
-    TimerQueue:callDelayed(.25, poll)
+    TimerQueue:callDelayed(.125, poll)
 end, Debug and Debug.getLine())

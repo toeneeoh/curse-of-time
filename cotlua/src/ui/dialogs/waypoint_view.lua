@@ -24,7 +24,7 @@ OnInit.final("WaypointView", function(Require)
         return f
     end
     label("|cffffcc00WAYPOINTS|r", .025, -.025, .2, .02)
-    label("Visit a waypoint to unlock it for this game.", .025, -.051, .225, .03)
+    label("Walk onto a waypoint to unlock it and travel.", .025, -.051, .225, .03)
     local rows = {}
     function UI.close(pid)
         if GetLocalPlayer() ~= Player(pid - 1) then return end
