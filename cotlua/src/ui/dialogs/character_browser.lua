@@ -9,11 +9,13 @@ OnInit.final("CharacterBrowser", function(Require)
     Require('FrameHelpers')
     Require('Frames')
     Require('SimpleButton')
+    Require('PlayerSync')
 
     local CARDS_PER_PAGE = 15
     local COLUMN_COUNT = 5
     local sessions = {}
     local cards = {}
+    local generations = {}
 
     CharacterBrowser = {}
 
@@ -77,7 +79,9 @@ OnInit.final("CharacterBrowser", function(Require)
                 card.button:setTooltipName(data.name)
                 card.button:setTooltipText(data.tooltip)
                 BlzFrameSetText(card.name, (deleting and "|cffff5555" or "|cffffcc00") .. data.name .. "|r")
-                BlzFrameSetText(card.summary, "Level " .. data.level .. " " .. data.mode .. "\n|cffaaaaaaSlot " .. slot .. "|r")
+                BlzFrameSetText(card.summary, (data.level > 0 and ('Level ' .. data.level .. ' ' .. data.mode .. '\n') or '')
+                    .. (data.status == 'Current' and '|cff88dd88' or '|cffffbb55') .. (data.status or 'Current') .. '|r'
+                    .. (data.version and (' ' .. data.version) or '') .. '\n|cffaaaaaaSlot ' .. slot .. '|r')
                 BlzFrameSetText(card.preview_title,
                     "|cffffcc00Saved Inventory (" .. (data.item_count or 0) .. " / "
                     .. #card.preview_icons .. ")|r")
@@ -99,12 +103,28 @@ OnInit.final("CharacterBrowser", function(Require)
             if session then
                 local slot = session.page * CARDS_PER_PAGE + index
                 if session.slots[slot] and session.on_select then
-                    session.on_select(pid, slot, session.deleting == true)
+                    if GetLocalPlayer() == player then
+                        BlzSendSyncData('character_choice', session.generation .. ':' .. slot .. ':' .. (session.deleting and 'D' or 'L'))
+                    end
                 end
             end
             return false
         end
     end
+
+    SyncCallback('character_choice', function()
+        local pid = GetPlayerId(GetTriggerPlayer()) + 1
+        local generation, slot, action = BlzGetTriggerSyncData():match('^(%d+):(%d+):([DLN])$')
+        local session = sessions[pid]
+        slot = tonumber(slot)
+        if session and tonumber(generation) == session.generation and action == 'N' and slot == 0 then
+            session.on_new(pid)
+        elseif session and tonumber(generation) == session.generation and slot and slot >= 1
+            and slot <= session.max_slots and session.slots[slot] then
+            session.on_select(pid, slot, action == 'D')
+        end
+        return false
+    end)
 
     for index = 1, CARDS_PER_PAGE do
         local column = (index - 1) % COLUMN_COUNT
@@ -216,7 +236,9 @@ OnInit.final("CharacterBrowser", function(Require)
         local session = sessions[pid]
         reset_clicked_frame()
         if session and session.on_new then
-            session.on_new(pid)
+            if GetLocalPlayer() == Player(pid - 1) then
+                BlzSendSyncData('character_choice', session.generation .. ':0:N')
+            end
         end
         return false
     end
@@ -244,6 +266,8 @@ OnInit.final("CharacterBrowser", function(Require)
     ---@param pid integer
     ---@param config table
     function CharacterBrowser.show(pid, config)
+        generations[pid] = (generations[pid] or 0) + 1
+        config.generation = generations[pid]
         config.page = config.page or 0
         config.deleting = false
         config.delete_button = delete_button

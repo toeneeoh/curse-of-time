@@ -10,10 +10,9 @@ OnInit.global("SaveSchema", function(Require)
     Require('Variables')
 
     MAX_SLOTS = 40
-    PROFILE_PERK_SLOTS = 8
     -- Thirty allocation bits per word keeps profile values within a safe
-    -- positive integer range. Extra words are appended to the profile tail;
-    -- earlier profiles load absent words as zero without shifting old fields.
+    -- positive integer range. The profile progression section stores its own
+    -- word count; change it through a registered schema migration after release.
     PROFILE_PERK_NODE_WORDS = 9
     -- Keep native sync messages comfortably below the engine's small payload
     -- ceiling. FileIO itself may contain much larger character codes.
@@ -24,6 +23,7 @@ OnInit.global("SaveSchema", function(Require)
 
     local function split_payload(payload)
         payload = payload or ""
+        if type(payload) ~= 'string' then return nil end
         local total = math.max(1,
             math.ceil(payload:len() / SYNC_CHUNK_DATA_SIZE))
         if total > MAX_SYNC_CHUNKS then return nil end
@@ -53,6 +53,7 @@ OnInit.global("SaveSchema", function(Require)
     ---@param message string
     ---@return integer?, integer?, string?
     function SaveWire.decodeProfile(message)
+        if type(message) ~= 'string' or #message > 230 then return nil, nil, nil end
         local index, total, payload =
             message:match("^(%d+):(%d+):(.*)$")
         index, total = tonumber(index), tonumber(total)
@@ -68,7 +69,7 @@ OnInit.global("SaveSchema", function(Require)
     ---@param payload string
     ---@return string[]?
     function SaveWire.encodeCharacter(slot, payload)
-        if slot < 1 or slot > MAX_SLOTS then return nil end
+        if type(slot) ~= 'number' or slot % 1 ~= 0 or slot < 1 or slot > MAX_SLOTS then return nil end
         local parts = split_payload(payload)
         if not parts then return nil end
         local messages = {}
@@ -82,6 +83,7 @@ OnInit.global("SaveSchema", function(Require)
     ---@param payload string
     ---@return integer?, integer?, integer?, string?
     function SaveWire.decodeCharacter(payload)
+        if type(payload) ~= 'string' or #payload > 230 then return nil, nil, nil, nil end
         local slot, index, total, character =
             payload:match("^(%d+):(%d+):(%d+):(.*)$")
         slot, index, total = tonumber(slot), tonumber(index), tonumber(total)
@@ -104,6 +106,9 @@ OnInit.global("SaveSchema", function(Require)
     ---@param payload string
     ---@return string?, boolean
     function SaveWire.accept(assemblies, key, index, total, payload)
+        if type(index) ~= 'number' or type(total) ~= 'number' or index % 1 ~= 0 or total % 1 ~= 0
+            or index < 1 or index > total or total > MAX_SYNC_CHUNKS
+            or type(payload) ~= 'string' or #payload > SYNC_CHUNK_DATA_SIZE then return nil, false end
         local assembly = assemblies[key]
         if not assembly then
             assembly = {total = total, count = 0, parts = {}}

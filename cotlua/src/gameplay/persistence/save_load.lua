@@ -1,12 +1,4 @@
---[[
-    save_load.lua
-
-    This module handles -save/load commands and determines how they behave
-    depending on game status (singleplayer/multiplayer)
-
-    Automatically loads players' profiles and characters at map start.
-]]
-
+-- Startup transfer is bounded and fail-closed. Only synchronized records alter game state.
 OnInit.final("SaveLoad", function(Require)
     Require('Variables')
     Require('GameStatus')
@@ -14,187 +6,165 @@ OnInit.final("SaveLoad", function(Require)
     Require('Profile')
     Require('Items')
     Require('SaveSchema')
+    Require('SaveFormat')
     Require('PersistencePaths')
     Require('Perks')
+    -- Restore against a complete catalog, regardless of source-file init order.
+    Require('RuntimeItemDefinitions')
+    Require('PotionService')
+    Require('FactionConsumables')
+    Require('BossEquipment')
+    Require('MiningMaterials')
+    Require('Cosmetics')
+    Require('TimerQueue')
 
-    --[[ profile load order
-            slot code hash checksums
-            total time played
-    ]]
-
-    SYNC_PROFILE = "P"
-    SYNC_CHARACTER = "C"
-
-    local list = {
-        [-894554765] = 1,
-        [-1291321931] = 1,
-    }
-
-    ---@return boolean
+    SYNC_PROFILE, SYNC_CHARACTER = 'P', 'C'
+    local states = {}
+    local list = {[-894554765] = true, [-1291321931] = true}
+    local function say(pid, text) DisplayTimedTextToPlayer(Player(pid - 1), 0, 0, 60., text) end
     local function on_load()
-        local p = GetTriggerPlayer()
-        local pid = GetPlayerId(p) + 1 ---@type integer 
+        local pid = GetPlayerId(GetTriggerPlayer()) + 1
         local profile = Profile[pid]
-
-        if not profile or profile:getSlotsUsed() == 0 then
-            DisplayTimedTextToPlayer(p, 0, 0, 20, "You do not have any character data!")
-            return false
-        end
-
-        if profile.cannot_load and not DEV_ENABLED then
-            DisplayTimedTextToPlayer(p, 0, 0, 20, "You cannot -load anymore!")
-            return false
-        end
-
-        if profile.playing then
-            DisplayTimedTextToPlayer(p, 0, 0, 20, "You need to repick before using -load again!")
-            return false
-        end
-
-        profile:open_dialog()
-
-        return false
-    end
-
-    ---@return boolean
-    local function on_save()
-        local p = GetTriggerPlayer()
-        local pid = GetPlayerId(p) + 1
-        local profile = Profile[pid]
-
-        if profile.autosave then
-            DisplayTimedTextToPlayer(p, 0, 0, 60., "You cannot save manually with autosave enabled!")
+        if not profile then
+            say(pid, PersistenceLoadErrors[pid] or 'No profile file was found. Start a new profile to create your first character.')
+        elseif profile.loading then
+            say(pid, 'Your save files are still being verified. Please wait.')
+        elseif profile:getSlotsUsed() == 0 then
+            say(pid, 'Your profile has no saved characters yet.')
+        elseif profile.cannot_load and not DEV_ENABLED then
+            say(pid, 'You can only load before leaving the church. Repick in town first.')
+        elseif profile.playing then
+            say(pid, 'Repick before loading another character.')
         else
-            Profile[pid]:save()
+            profile:open_dialog()
         end
-
         return false
     end
-
-    local threads = {} -- use coroutines to "concurrently" load player profile and character codes
-    local received_slots = {}
-    local profile_chunks = {}
-    local character_chunks = {}
-    local received_profiles = {}
-
-    ---@return boolean
-    local function sync_profile()
+    local function on_save()
         local pid = GetPlayerId(GetTriggerPlayer()) + 1
-        if received_profiles[pid] then return false end
-        local index, total, chunk =
-            SaveWire.decodeProfile(BlzGetTriggerSyncData())
-        if not index then return false end
-        profile_chunks[pid] = profile_chunks[pid] or {}
-        local code, valid_stream = SaveWire.accept(profile_chunks[pid], 1,
-                                                    index, total, chunk)
-        if not valid_stream or not code then return false end
-        local valid = code:len() > 1
-
-        if valid then
-            valid = Profile.load(code, pid)
+        local profile = Profile[pid]
+        if not profile then
+            say(pid, PersistenceLoadErrors[pid] or 'Start a profile and choose a character before saving.')
+        elseif profile.autosave then
+            say(pid, 'Disable autosave before saving manually.')
+        else
+            profile:save()
         end
-
-        received_profiles[pid] = true
-        coroutine.resume(threads[pid], valid)
-
         return false
     end
-
-    ---@return boolean
-    local function sync_character()
-        local pid = GetPlayerId(GetTriggerPlayer()) + 1
-        local payload = BlzGetTriggerSyncData()
-        local slot, index, total, chunk = SaveWire.decodeCharacter(payload)
-
-        if not slot then
-            return false
+    local function read_code(path)
+        local ok, contents = pcall(FileIO.Load, path)
+        return ok and SaveFormat.code(contents) or '!read'
+    end
+    local function send_profile(pid)
+        local messages = SaveWire.encodeProfile(read_code(GetProfilePath(pid))) or SaveWire.encodeProfile('!oversized')
+        for _, message in ipairs(messages) do BlzSendSyncData(SYNC_PROFILE, message) end
+    end
+    local function send_characters(profile)
+        for slot = 1, MAX_SLOTS do
+            if profile.checksums[slot] > 0 then
+                local messages = SaveWire.encodeCharacter(slot, read_code(GetCharacterPath(profile.pid, slot)))
+                    or SaveWire.encodeCharacter(slot, '!oversized')
+                for _, message in ipairs(messages) do BlzSendSyncData(SYNC_CHARACTER, message) end
+            end
         end
-
-        character_chunks[pid] = character_chunks[pid] or {}
-        local code, valid_stream = SaveWire.accept(character_chunks[pid], slot,
-                                                    index, total, chunk)
-        if not valid_stream or not code then return false end
-
-        received_slots[pid] = received_slots[pid] or {}
-        if received_slots[pid][slot] then
-            return false
-        end
-        received_slots[pid][slot] = true
-        received_slots[pid].count = (received_slots[pid].count or 0) + 1
-
-        if code:len() > 1 then
-            Profile[pid]:preload_character(code, slot)
-        end
-
-        if received_slots[pid].count == MAX_SLOTS then
+    end
+    local function finish(pid)
+        local state = states[pid]
+        if state.timer then TimerQueue:disableCallback(state.timer) end
+        state.done = true
+        PersistenceLoading[pid] = nil
+        state.profiles, state.characters = {}, {}
+        if Profile[pid] then
+            Profile[pid].loading = false
             Profile.notifyStorageChanged(pid)
         end
-
+    end
+    local function profile_failure(pid, reason)
+        PersistenceLoadErrors[pid] = 'Profile was not loaded: ' .. reason
+            .. ' No characters were loaded. Restore a complete matching backup folder.'
+        say(pid, PersistenceLoadErrors[pid])
+        finish(pid)
+    end
+    local function sync_profile()
+        local pid = GetPlayerId(GetTriggerPlayer()) + 1
+        local state = states[pid]
+        if not state or state.done or state.received_profile then return false end
+        local index, total, chunk = SaveWire.decodeProfile(BlzGetTriggerSyncData())
+        if not index then profile_failure(pid, 'Invalid profile transfer.'); return false end
+        local code, valid = SaveWire.accept(state.profiles, 1, index, total, chunk)
+        if not valid then profile_failure(pid, 'Conflicting profile transfer.'); return false end
+        if not code then return false end
+        state.received_profile = true
+        if code == '!missing' then
+            PersistenceLoadErrors[pid] = 'No profile file was found. Start a new profile to create your first character.'
+            finish(pid)
+            return false
+        end
+        local reason = SaveFormat.fileError(code)
+        if reason then profile_failure(pid, reason); return false end
+        if not Profile.load(code, pid) then finish(pid); return false end
+        local profile = Profile[pid]
+        profile.loading = true
+        state.remaining = profile:getSlotsUsed()
+        if state.remaining == 0 then finish(pid)
+        elseif GetLocalPlayer() == Player(pid - 1) then send_characters(profile) end
         return false
     end
-
-    local loadHeroTrigger = CreateTrigger()
-    local saveHeroTrigger = CreateTrigger()
-    local syncProfile = CreateTrigger()
-    local syncCharacter = CreateTrigger()
-
-    TriggerAddCondition(syncProfile, Filter(sync_profile))
-    TriggerAddCondition(syncCharacter, Filter(sync_character))
-    TriggerAddCondition(loadHeroTrigger, Filter(on_load))
-    TriggerAddCondition(saveHeroTrigger, Filter(on_save))
-
-    -- singleplayer
+    local function sync_character()
+        local pid = GetPlayerId(GetTriggerPlayer()) + 1
+        local state, profile = states[pid], Profile[pid]
+        if not state or state.done or not state.received_profile or not profile then return false end
+        local slot, index, total, chunk = SaveWire.decodeCharacter(BlzGetTriggerSyncData())
+        if not slot or profile.checksums[slot] == 0 or state.received[slot] then return false end
+        local code, valid = SaveWire.accept(state.characters, slot, index, total, chunk)
+        if not valid then code = '!format' end
+        if not code then return false end
+        state.received[slot] = true
+        state.remaining = state.remaining - 1
+        profile:preload_character(code, slot)
+        if state.remaining == 0 then finish(pid) end
+        return false
+    end
+    local load_trigger, save_trigger, profile_trigger, character_trigger = CreateTrigger(), CreateTrigger(), CreateTrigger(), CreateTrigger()
+    TriggerAddCondition(load_trigger, Filter(on_load))
+    TriggerAddCondition(save_trigger, Filter(on_save))
+    TriggerAddCondition(profile_trigger, Filter(sync_profile))
+    TriggerAddCondition(character_trigger, Filter(sync_character))
     if GAME_STATE == 0 then
-        DisplayTimedTextToForce(FORCE_PLAYING, 600., "|cffff0000Save / Load is disabled in single player.|r")
-    else
-        local u = User.first
-
-        -- load all players
-        while u do
-            if list[StringHash(u.name)] then
-                DisplayTimedTextToForce(FORCE_PLAYING, 120., BlzGetItemDescription(PATH_ITEM) .. u.nameColored .. BlzGetItemExtendedTooltip(PATH_ITEM))
-            else
-                BlzTriggerRegisterPlayerSyncEvent(syncProfile, u.player, SYNC_PROFILE, false)
-                BlzTriggerRegisterPlayerSyncEvent(syncCharacter, u.player, SYNC_CHARACTER, false)
-
-                threads[u.id] = coroutine.create(function(user) ---@param user User
-                    local path = GetProfilePath(user.id)
-
-                    if GetLocalPlayer() == user.player then
-                        local messages = SaveWire.encodeProfile(
-                                             GetLine(0, FileIO.Load(path)))
-                        for index = 1, #(messages or {}) do
-                            BlzSendSyncData(SYNC_PROFILE, messages[index])
+        DisplayTimedTextToForce(FORCE_PLAYING, 600., '|cffff0000Save / Load is disabled in single player.|r')
+        return
+    end
+    local user = User.first
+    while user do
+        local pid, player = user.id, user.player
+        if list[StringHash(user.name)] then
+            DisplayTimedTextToForce(FORCE_PLAYING, 120., BlzGetItemDescription(PATH_ITEM) .. user.nameColored .. BlzGetItemExtendedTooltip(PATH_ITEM))
+        else
+            local state = {profiles = {}, characters = {}, received = {}}
+            states[pid] = state
+            PersistenceLoading[pid] = true
+            TriggerRegisterPlayerChatEvent(load_trigger, player, '-load', true)
+            TriggerRegisterPlayerChatEvent(save_trigger, player, '-save', true)
+            BlzTriggerRegisterPlayerSyncEvent(profile_trigger, player, SYNC_PROFILE, false)
+            BlzTriggerRegisterPlayerSyncEvent(character_trigger, player, SYNC_CHARACTER, false)
+            state.timer = TimerQueue:callDelayed(120., function()
+                if state.done then return end
+                local profile = Profile[pid]
+                if not state.received_profile or not profile then
+                    profile_failure(pid, 'Save transfer timed out.')
+                else
+                    for slot = 1, MAX_SLOTS do
+                        if profile.checksums[slot] > 0 and not state.received[slot] then
+                            profile.slot_status[slot] = {state = 'Unavailable', reason = 'Character transfer timed out. Rejoin to retry.'}
                         end
                     end
-
-                    -- wait for profile to create
-                    local success = coroutine.yield()
-
-                    if success then
-                        -- load all characters
-                        for i = 1, MAX_SLOTS do
-                            path = GetCharacterPath(user.id, i)
-                            if GetLocalPlayer() == user.player then
-                                local messages = SaveWire.encodeCharacter(i,
-                                    GetLine(1, FileIO.Load(path)))
-                                for index = 1, #(messages or {}) do
-                                    BlzSendSyncData(SYNC_CHARACTER,
-                                                    messages[index])
-                                end
-                            end
-                        end
-                    end
-
-                    TriggerRegisterPlayerChatEvent(loadHeroTrigger, user.player, "-load", true)
-                    TriggerRegisterPlayerChatEvent(saveHeroTrigger, user.player, "-save", true)
-                    threads[user.id] = nil
-                end)
-
-                coroutine.resume(threads[u.id], u)
-            end
-
-            u = u.next
+                    say(pid, 'Some character files could not be verified. Those slots cannot be loaded or overwritten.')
+                    finish(pid)
+                end
+            end)
+            if GetLocalPlayer() == player then send_profile(pid) end
         end
+        user = user.next
     end
 end, Debug and Debug.getLine())

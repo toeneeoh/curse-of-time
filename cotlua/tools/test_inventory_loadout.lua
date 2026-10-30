@@ -20,6 +20,8 @@ BACKPACK_INDEX, POTION_INDEX, MAX_SOCKETS, QUALITY_SAVED = 9, 7, 3, 7
 MAX_ITEM_STATE_VALUES, MAX_ITEM_STATE_VALUE = 16, 0x7FFFFFFF
 CHARACTER_SAVE_MAGIC, CHARACTER_SAVE_VERSION, SAVE_UNIT_TYPE = 271828, 0x40000004, {[1] = 123}
 SAVE_TABLE = {KEY_ITEMS = setmetatable({}, {__index = function(_, id) return id & 0x1FFF end})}
+PROFILE_SAVE_VERSION, CHARACTER_SAVE_VERSION, SAVE_RELEASE, SAVE_RELEASE_NAME, SAVE_CHANNEL = 1, 1, 1, '1.36', 1
+assert(load(read('gameplay/persistence/format.lua'), 'save format', 't', env))()
 assert(load(read('gameplay/players/stat_allocation_model.lua'), 'allocation model', 't', env))()
 extract('gameplay/persistence/profile.lua', '    HeroData = {}', '    ---@type fun(level: integer):integer')
 extract('gameplay/items/helpers.lua', '    function ItemIsSaveExcluded', '    ---@type fun(u: unit')

@@ -4,21 +4,10 @@
     A module that defines the Profile interface which provides
     functions to handle player specific data.
 
-    profile breakdown:
-        save version
-        slot checksums
-        hotkeys
-        total time
-        perk allocations
-
-    character breakdown:
-        character format magic/version
-        scalar hero data
-        inventory slots
-            item id/stats/extra
-            extensible item-state count and values
-            socket count
-            socket id/stats/extra/state
+    First public-release records have versioned feature sections, SHA-256 slot
+    fingerprints and an owner-bound integrity envelope. Decode into validated
+    DTOs before gameplay construction. Commit character/profile files only after
+    verified backups, write/readback and a synchronized disk-result ACK.
 
 ]]
 
@@ -35,6 +24,9 @@ OnInit.final("Profile", function(Require)
     MAX_STASH_SLOTS     = STASH_COLUMNS * STASH_MAX_ROWS
 
     Require('CodeGen')
+    Require('SaveFormat')
+    Require('ProfileRecord')
+    Require('SaveStorage')
     Require('TimerQueue')
     Require('Hotkeys')
     Require('SaveSchema')
@@ -57,7 +49,6 @@ OnInit.final("Profile", function(Require)
     local MAX_STATS           = 255000
     local MAX_ITEM_STATE_VALUES = 16
     local MAX_ITEM_STATE_VALUE = 0x7FFFFFFF
-    local CHARACTER_SAVE_MAGIC = 271828
 
     ---A newly created hero should never remain paused after character setup.
     ---Delay this check until setup subscribers have finished so a leaked pause
@@ -121,7 +112,6 @@ OnInit.final("Profile", function(Require)
     ---@field profile_code string
     ---@field character_code string[]
     ---@field storage HeroData[]
-    ---@field generate_backup function
     ---@field new_character function
     ---@field delete_character function
     ---@field playing boolean
@@ -130,6 +120,8 @@ OnInit.final("Profile", function(Require)
     ---@field registerNewCharacterAction function
     ---@field registerHeroLoadedAction function
     local hero_loaded_actions = {}
+    PersistenceLoading = {}
+    PersistenceLoadErrors = {}
     Profile = {} ---@type Profile | Profile[]
     do
         local thistype = Profile
@@ -169,6 +161,8 @@ OnInit.final("Profile", function(Require)
             local self = setmetatable({
                 pid = pid,
                 checksums = __jarray(0),
+                slot_hashes = {}, slot_status = {}, slot_summaries = {}, saved_hotkeys = {},
+                created_release = SAVE_RELEASE, saved_release = SAVE_RELEASE,
                 timers = {},
                 total_time = 0,
                 perk_ranks = __jarray(0),
@@ -208,32 +202,37 @@ OnInit.final("Profile", function(Require)
         end
 
         function thistype:preload_character(code, slot)
-            local p = Player(self.pid - 1)
-
-            -- compare profile slot checksum with actual code
-            if StringChecksum(tostring(StringHash(code))) ~= self.checksums[slot] then
-                DisplayTimedTextToPlayer(p, 0, 0, 300., "|cffff0000Hero data in slot " .. slot .. " is corrupt and will not be loaded!|r")
+            if not self.slot_hashes[slot] then return nil end
+            self.slot_status[slot] = {state = 'Corrupted'}
+            local function fail(reason)
+                self.slot_status[slot].reason = reason
+                DisplayTimedTextToPlayer(Player(self.pid - 1), 0, 0, 30.,
+                    'Slot ' .. slot .. ': ' .. reason .. ' Character was not loaded. Restore its matching backup.')
                 return nil
             end
-
-            local data, err = Decompile(code, p)
-
-            -- fail to load
-            if err then
-                DisplayTimedTextToPlayer(p, 0, 0, 30., err)
-                return nil
+            local file_error = SaveFormat.fileError(code)
+            if file_error then return fail(file_error) end
+            if SaveIntegrity.sha256(code) ~= self.slot_hashes[slot] then
+                return fail('Character does not match its profile fingerprint; it is damaged or from a different backup.')
             end
-
+            local data, reason = Decompile(code, Player(self.pid - 1))
+            if not data then return fail(reason) end
             local hero = HeroData.create()
-            local success, propagate_err = hero:propagate(data)
-
+            local success, err = hero:propagate(data)
             if not success then
-                DisplayTimedTextToPlayer(p, 0, 0, 30., propagate_err or "Unsupported character save data.")
-                return nil
+                if err:find('newer map release', 1, true) then self.slot_status[slot].state = 'Newer version'
+                elseif err:find('migration', 1, true) then self.slot_status[slot].state = 'Outdated' end
+                return fail(err)
             end
-
-            self.character_code[slot] = code
-            self.storage[slot] = hero
+            local valid, item_error = hero:validate_catalog()
+            if not valid then return fail(item_error) end
+            local summary = self.slot_summaries[slot]
+            if summary and not hero.outdated and (hero.hardcore ~= summary.hardcore
+                or hero.perk_milestones ~= summary.perk_milestones) then
+                return fail('Character milestones do not match the profile manifest.')
+            end
+            self.character_code[slot], self.storage[slot] = code, hero
+            self.slot_status[slot] = {state = (hero.outdated or self.outdated) and 'Outdated' or 'Current'}
             return hero
         end
 
@@ -242,6 +241,7 @@ OnInit.final("Profile", function(Require)
             local pid = dw.pid
 
             if index ~= -1 then
+                if PersistenceLoading[pid] or (Profile[pid] and (Profile[pid].save_pending or Profile[pid].loading)) then return false end
                 thistype[pid] = thistype.create(pid)
                 thistype[pid].brand_new = true
                 thistype[pid].new_char = true
@@ -257,6 +257,10 @@ OnInit.final("Profile", function(Require)
 
         ---@param pid integer
         function thistype.new(pid)
+            if PersistenceLoading[pid] or (thistype[pid] and (thistype[pid].save_pending or thistype[pid].loading)) then
+                DisplayTextToPlayer(Player(pid - 1), 0, 0, 'Wait until save verification has finished.')
+                return
+            end
             if thistype[pid] and thistype[pid].brand_new then
                 DisplayTimedTextToPlayer(Player(pid - 1), 0, 0, 30, "You already started a new profile!")
             else
@@ -280,6 +284,7 @@ OnInit.final("Profile", function(Require)
 
         ---@type fun(pid: integer)
         function thistype:repick()
+            if self.save_pending then return end
             -- return if in hero selection
             if SELECTING_HERO[self.pid] then
                 return
@@ -338,7 +343,7 @@ OnInit.final("Profile", function(Require)
                 self.save_timer = TimerQueue:callDelayed(time, DoNothing)
                 DisplayTextToPlayer(Player(self.pid - 1), 0, 0, "|cffffcc00Autosave disabled.|r")
             else
-                self.save_timer = TimerQueue:callDelayed(time, on_save_expire, self.pid)
+                self.save_timer = TimerQueue:callDelayed(time, on_save_expire, self)
                 DisplayTextToPlayer(Player(self.pid - 1), 0, 0, "|cffffcc00Autosave is now enabled -- you will save every 30 minutes or when your next save is available as Hardcore.|r")
             end
 
@@ -363,13 +368,14 @@ OnInit.final("Profile", function(Require)
         function thistype:save()
             local p = Player(self.pid - 1)
 
+            if self.save_pending then return false end
             if not self.cannot_load then
                 DisplayTextToPlayer(p, 0, 0, "You must leave the church to save.")
                 return false
             end
 
             if not self.playing or GetUnitTypeId(Hero[self.pid]) == 0 or UnitAlive(Hero[self.pid]) == false then
-                DisplayTextToPlayer(p, 0, 0, "An error occured while attempting to save.")
+                DisplayTextToPlayer(p, 0, 0, "You need a living, active character to save.")
                 return false
             end
 
@@ -390,7 +396,6 @@ OnInit.final("Profile", function(Require)
                     end
                 end
 
-                self.save_timer = TimerQueue:callDelayed(1800., DoNothing)
             end
 
             if GetLocalPlayer() == p then
@@ -406,7 +411,6 @@ OnInit.final("Profile", function(Require)
             hero.id = SAVE_TABLE.KEY_UNITS[id]
             hero.unit_id = id
             hero.hardcore = 0
-            hero.deprecated_progression = 0
             hero.level = 1
             hero.experience = 0
             hero.str = HERO_STATS[id].str
@@ -429,15 +433,15 @@ OnInit.final("Profile", function(Require)
             end
         end
 
-        function thistype:delete_character()
-            local path = GetCharacterPath(self.pid, self.current_slot)
-            if GetLocalPlayer() == GetTriggerPlayer() then
-                FileIO.Save(path, "")
-            end
-            self.storage[self.current_slot] = nil
-            self.character_code[self.current_slot] = nil
-            thistype.notifyStorageChanged(self.pid)
-            self:save_profile()
+        function thistype:delete_character(slot)
+            slot = slot or self.current_slot
+            if self.playing or self.loading or not SaveFormat.integer(slot, 1, MAX_SLOTS)
+                or self.checksums[slot] == 0 then return false end
+            return self:commit_codes(slot, false, function()
+                self.storage[slot], self.slot_status[slot] = nil, nil
+                thistype.notifyStorageChanged(self.pid)
+                self:open_dialog()
+            end)
         end
 
         ---@return boolean
@@ -445,10 +449,10 @@ OnInit.final("Profile", function(Require)
             local pid = dw.pid
 
             if index ~= -1 then
-                Profile[pid]:delete_character()
+                if Profile[pid] ~= dw.save_profile then return false end
+                Profile[pid]:delete_character(dw.save_slot)
 
                 dw:destroy()
-                Profile[pid]:open_dialog()
             end
 
             return false
@@ -475,6 +479,8 @@ OnInit.final("Profile", function(Require)
 
         local function browser_new(pid)
             local profile = thistype[pid]
+            if profile.save_pending or profile.loading or profile.playing
+                or (profile.cannot_load and not DEV_ENABLED) then return end
             profile:get_empty_slot()
 
             if profile:getSlotsUsed() >= MAX_SLOTS then
@@ -490,22 +496,68 @@ OnInit.final("Profile", function(Require)
 
         local function browser_select(pid, slot, deleting)
             local profile = thistype[pid]
+            if not profile or profile.save_pending or profile.loading or not SaveFormat.integer(slot, 1, MAX_SLOTS)
+                or profile.playing or (profile.cannot_load and not DEV_ENABLED) or profile.checksums[slot] == 0 then return end
             profile.current_slot = slot
-
             if deleting then
                 local dialog = DialogWindow.create(pid,
-                    "Any perk bonuses from this character will be lost!",
+                    'Delete slot ' .. slot .. '? Its character and perk bonuses will be removed. A verified backup will be kept.',
                     confirm_delete_character)
-                dialog:addButton("|cffff0000DELETE")
+                dialog.save_profile, dialog.save_slot = profile, slot
+                dialog:addButton('|cffff0000DELETE')
                 dialog:display()
                 return
             end
-
-            CharacterBrowser.hide(pid)
-            profile.new_char = false
-            DisplayTextToPlayer(Player(pid - 1), 0, 0,
-                "Loading |c006969ffhero|r from selected slot...")
-            CharacterSetup(pid, true)
+            local hero = profile.storage[slot]
+            if not hero then
+                DisplayTimedTextToPlayer(Player(pid - 1), 0, 0, 30.,
+                    (profile.slot_status[slot] or {}).reason or 'This character cannot be loaded.')
+                return
+            end
+            local function load_character()
+                if Profile[pid] ~= profile or profile.playing or profile.save_pending then return end
+                profile.current_slot, profile.new_char = slot, false
+                CharacterBrowser.hide(pid)
+                CharacterSetup(pid, true)
+            end
+            if hero.outdated or profile.outdated then
+                local source = SaveFormat.releaseName(hero.saved_release)
+                local dialog = DialogWindow.create(pid, 'Slot ' .. slot .. ' is outdated (' .. source
+                    .. '). Migrate to ' .. SAVE_RELEASE_NAME .. '? A verified backup is required before replacing your files.',
+                    function(dw, index)
+                        if index == -1 then return false end
+                        dw:destroy()
+                        if Profile[pid] ~= profile or profile.save_pending or profile.playing then return false end
+                        local ok, migrated = pcall(function()
+                            local data, reason = Decompile(profile.character_code[slot], Player(pid - 1))
+                            assert(data, reason)
+                            local record, read_error = SaveFormat.read(data, SaveFormat.CHARACTER)
+                            assert(record, read_error)
+                            local sections = {}
+                            for _, section in pairs(record.sections) do sections[#sections + 1] = section end
+                            table.sort(sections, function(a, b) return a.id < b.id end)
+                            local values = SaveFormat.write(SaveFormat.CHARACTER, sections, record)
+                            local valid, validation_error = HeroData.create():propagate(values)
+                            assert(valid, validation_error)
+                            return Compile(pid, values)
+                        end)
+                        if not ok then
+                            DisplayTimedTextToPlayer(Player(pid - 1), 0, 0, 60.,
+                                'Migration could not be verified. Your files were not changed: ' .. tostring(migrated))
+                            return false
+                        end
+                        profile:commit_codes(slot, migrated, function()
+                            hero.outdated, hero.saved_release = false, SAVE_RELEASE
+                            profile.slot_status[slot] = {state = 'Current'}
+                            load_character()
+                        end)
+                        return false
+                    end)
+                dialog:addButton('Back up and migrate')
+                dialog:display()
+                return
+            end
+            load_character()
         end
 
         local function inventory_summary(hero)
@@ -552,6 +604,8 @@ OnInit.final("Profile", function(Require)
                 .. "\nStruggle Best: Wave " .. (hero.struggle_best_wave or 0)
                 .. "\nInventory: " .. item_count .. " / " .. MAX_INVENTORY_SLOTS
                 .. " items, " .. socket_count .. " sockets"
+                .. "\nSaved version: " .. SaveFormat.releaseName(hero.saved_release)
+                .. "\nCreated in: " .. SaveFormat.releaseName(hero.created_release)
                 .. "\n|cff888888Saved in slot " .. slot .. "|r"
 
             return {
@@ -562,16 +616,29 @@ OnInit.final("Profile", function(Require)
                 tooltip = tooltip,
                 item_icons = item_icons,
                 item_count = item_count,
+                status = hero.outdated and 'Outdated' or 'Current',
+                version = SaveFormat.releaseName(hero.saved_release),
             }
         end
 
         function thistype:open_dialog()
+            if self.save_pending or self.loading then
+                DisplayTextToPlayer(Player(self.pid - 1), 0, 0, 'Save data is still being verified. Please wait.')
+                return
+            end
             HideHeroSelect(self.pid)
             local slots = {}
             for slot = 1, MAX_SLOTS do
                 local hero = self.storage[slot]
                 if self.checksums[slot] > 0 and self.character_code[slot] and hero then
                     slots[slot] = browser_slot(hero, slot)
+                    if self.outdated then slots[slot].status = 'Outdated' end
+                elseif self.checksums[slot] > 0 then
+                    local status = self.slot_status[slot] or {state = 'Corrupted', reason = 'Character file is unavailable.'}
+                    slots[slot] = {icon = 'ReplaceableTextures\\CommandButtons\\BTNCancel.blp',
+                        name = 'Slot ' .. slot, level = 0, mode = '', status = status.state,
+                        tooltip = status.reason .. '\nRestore a matching backup. This slot remains reserved.',
+                        item_icons = {}, item_count = 0}
                 end
             end
 
@@ -585,59 +652,28 @@ OnInit.final("Profile", function(Require)
 
         ---@type fun(code: string, pid: integer): boolean
         function thistype.load(code, pid)
-            local p = Player(pid - 1)
-            local data, err = Decompile(code, p)
-
-            -- safety
-            if err then
-                DisplayTimedTextToPlayer(p, 0, 0, 30., err)
+            local data, reason = Decompile(code, Player(pid - 1))
+            local record
+            if data then record, reason = ProfileRecord.decode(data, ValidSavedHotkey) end
+            if not record then
+                PersistenceLoadErrors[pid] = 'Profile was not loaded: ' .. (reason or 'Invalid profile.')
+                    .. ' Restore a complete matching backup folder.'
+                DisplayTimedTextToPlayer(Player(pid - 1), 0, 0, 120., PersistenceLoadErrors[pid])
                 return false
             end
-
-            local index = 1
-            -- load version
-            local version = data[index] or 0
-
-            if version ~= PROFILE_SAVE_VERSION then
-                DisplayTimedTextToPlayer(p, 0, 0, 30., "Profile data corrupt or version mismatch!")
-                return false
-            end
-
-            print("Profile Save Version: " .. (version))
-
             local self = Profile.create(pid)
-
-            -- load slot checksums
-            for i = 1, MAX_SLOTS do
-                index = index + 1
-                self.checksums[i] = data[index]
-            end
-
-            -- load hotkeys
-            local hotkeys = GetHotkeyTable()
-            for i = 1, #hotkeys do
-                index = index + 1
-                LoadHotkey(pid, data[index], i)
-            end
-
-            -- load total time
-            index = index + 1
-            self.total_time = data[index]
-            for perk_index = 1, PROFILE_PERK_SLOTS do
-                index = index + 1
-                self.perk_ranks[perk_index] = data[index] or 0
-            end
-            index = index + 1
-            self.perk_budget_seen = data[index] or 0
-            index = index + 1
-            self.perk_reset_available = data[index] or 0
-            for word = 1, PROFILE_PERK_NODE_WORDS do
-                index = index + 1
-                self.perk_node_words[word] = data[index] or 0
+            for key, value in pairs(record) do self[key] = value end
+            self.saved_hotkeys, self.hotkeys = record.hotkeys, nil
+            for slot = 1, MAX_SLOTS do self.checksums[slot] = self.slot_hashes[slot] and 1 or 0 end
+            -- No input registrations are changed until the whole profile passes validation.
+            SetupDefaultHotkeys(pid)
+            for index, hotkey in ipairs(GetHotkeyTable()) do
+                local value = self.saved_hotkeys[ProfileRecord.hotkeyID(hotkey.name)]
+                if value ~= nil then LoadHotkey(pid, value, index) end
             end
             self.profile_code = code
             thistype[pid] = self
-
+            PersistenceLoadErrors[pid] = nil
             return true
         end
 
@@ -654,71 +690,68 @@ OnInit.final("Profile", function(Require)
             return count
         end
 
-        -- save all codes in backup folder with time stamp
-        function thistype:generate_backup()
-            local backup_folder = MAP_NAME .. "\\BACKUP\\" .. User[self.pid - 1].name .. "\\" .. os.date("%B_%d_%Y_%H_%M")
-
-            if GetLocalPlayer() == Player(self.pid - 1) then
-                FileIO.Save(backup_folder .. "\\profile.pld", "\n" .. self.profile_code)
-
-                for i = 1, MAX_SLOTS do
-                    if self.character_code[i] then
-                        local hero_name = GetObjectName(SAVE_UNIT_TYPE[self.storage[i].id])
-                        FileIO.Save(backup_folder .. "\\slot" .. i .. ".pld", hero_name .. " " .. self.storage[i].level .. "\n" .. self.character_code[i])
-                    end
-                end
+        -- Prepare both records without changing the committed manifest. The profile is written last.
+        function thistype:commit_codes(slot, code, after, on_failure)
+            local p = Player(self.pid - 1)
+            if slot and not SaveFormat.integer(slot, 1, MAX_SLOTS) then return false end
+            if self.save_pending or SaveStorage.busy(self.pid) then
+                DisplayTextToPlayer(p, 0, 0, 'A save is pending or disk recovery is required. Please wait or restart.')
+                return false
             end
+            local hashes, hotkeys, summaries = {}, {}, {}
+            for i, hash in pairs(self.slot_hashes) do hashes[i] = hash end
+            for i, summary in pairs(self.slot_summaries) do summaries[i] = summary end
+            for id, value in pairs(self.saved_hotkeys) do hotkeys[id] = value end
+            if slot then
+                hashes[slot] = code and SaveIntegrity.sha256(code) or nil
+                local hero = self.storage[slot]
+                summaries[slot] = code and {hardcore = hero.hardcore, perk_milestones = hero.perk_milestones} or nil
+            end
+            for index, hotkey in ipairs(GetHotkeyTable()) do
+                hotkeys[ProfileRecord.hotkeyID(hotkey.name)] = SaveHotkey(self.pid, index)
+            end
+            local ok, profile_code = pcall(function()
+                local values = ProfileRecord.encode(self, hashes, hotkeys, summaries)
+                local valid, reason = ProfileRecord.decode(values, ValidSavedHotkey)
+                assert(valid, reason)
+                return Compile(self.pid, values)
+            end)
+            if not ok then
+                DisplayTimedTextToPlayer(p, 0, 0, 60., 'Save validation failed. Files were not changed: ' .. tostring(profile_code))
+                return false
+            end
+            local writes = {}
+            if slot then writes[#writes + 1] = {path = GetCharacterPath(self.pid, slot),
+                contents = code and SaveFormat.file(code) or SaveFormat.EMPTY_FILE} end
+            writes[#writes + 1] = {path = GetProfilePath(self.pid), contents = SaveFormat.file(profile_code)}
+            self.save_pending = true
+            local accepted = SaveStorage.write(self.pid, writes, function(success, reason)
+                self.save_pending = false
+                if not success then
+                    DisplayTimedTextToPlayer(p, 0, 0, 120., reason)
+                    if on_failure then on_failure() end
+                    return
+                end
+                self.slot_hashes, self.saved_hotkeys, self.profile_code = hashes, hotkeys, profile_code
+                self.slot_summaries = summaries
+                self.saved_release, self.outdated = SAVE_RELEASE, false
+                if slot then
+                    self.character_code[slot] = code or nil
+                    self.checksums[slot] = code and 1 or 0
+                end
+                DisplayTimedTextToPlayer(p, 0, 0, 60., 'Save verified. Files: CustomMapData\\' .. MAP_NAME
+                    .. '\\' .. GetPlayerName(p) .. '. A matching backup is in ' .. MAP_NAME .. '\\BACKUP.')
+                if after then after() end
+            end)
+            if not accepted then
+                self.save_pending = false
+                DisplayTextToPlayer(p, 0, 0, 'Saving is unavailable in this game or a previous save needs recovery.')
+            end
+            return accepted
         end
 
-        -- this should be called after saving the character
         function thistype:save_profile()
-            local p = Player(self.pid - 1)
-            local data = {}
-
-            data[#data + 1] = PROFILE_SAVE_VERSION
-
-            for i = 1, MAX_SLOTS do
-                if i == self.current_slot then
-                    self.checksums[i] = (self.character_code[i] and StringChecksum(tostring(StringHash(self.character_code[i])))) or 0
-                end
-
-                data[#data + 1] = self.checksums[i]
-            end
-
-            -- save hotkeys to profile
-            local hotkeys = GetHotkeyTable()
-            for i = 1, #hotkeys do
-                data[#data + 1] = SaveHotkey(self.pid, i)
-            end
-
-            data[#data + 1] = self.total_time
-            for perk_index = 1, PROFILE_PERK_SLOTS do
-                data[#data + 1] = self.perk_ranks[perk_index] or 0
-            end
-            data[#data + 1] = self.perk_budget_seen or 0
-            data[#data + 1] = self.perk_reset_available or 0
-            for word = 1, PROFILE_PERK_NODE_WORDS do
-                data[#data + 1] = self.perk_node_words[word] or 0
-            end
-            self.profile_code = Compile(self.pid, data)
-
-            if GAME_STATE == 2 then
-                local path = GetProfilePath(self.pid)
-
-                if GetLocalPlayer() == p then
-                    FileIO.Save(path, "\n" .. self.profile_code)
-                end
-
-                self:generate_backup()
-
-                DisplayTimedTextToPlayer(p, 0, 0, 120, "-------------------------------------------------------------------")
-                DisplayTimedTextToPlayer(p, 0, 0, 120, "|cffffcc00Your data has been saved successfully at:|r")
-                DisplayTimedTextToPlayer(p, 0, 0, 120, "(Warcraft III\\CustomMapData\\" .. MAP_NAME .. "\\" .. GetPlayerName(p) .. ")")
-                DisplayTimedTextToPlayer(p, 0, 0, 120, "|cffffcc00Make sure to type|r -load |cffffcc00the next time you play.|r")
-                DisplayTimedTextToPlayer(p, 0, 0, 120, "|cffffcc00A backup of your data has also been created at:|r")
-                DisplayTimedTextToPlayer(p, 0, 0, 120, "(" .. MAP_NAME .. "\\BACKUP\\" .. GetPlayerName(p) .. "\\" .. os.date("%B_%d_%Y_%H_%M") .. ")")
-                DisplayTimedTextToPlayer(p, 0, 0, 120, "-------------------------------------------------------------------")
-            end
+            return self:commit_codes(nil, nil)
         end
 
         function thistype:save_character()
@@ -759,7 +792,6 @@ OnInit.final("Profile", function(Require)
             for i = 1, MAX_INVENTORY_SLOTS do
                 local itm = hero.items[i]
                 if itm and not ItemIsSaveExcluded(itm.id) then
-                    itm.owner = p
                     if (itm:encode_id() or 0) == 0 then
                         DisplayTimedTextToPlayer(p, 0, 0, 30.,
                             "Item in slot " .. i .. " (" .. GetObjectName(itm.id)
@@ -767,7 +799,8 @@ OnInit.final("Profile", function(Require)
                         return false
                     end
 
-                    for socket_index = 1, math.min(#(itm.sockets or {}), MAX_SOCKETS) do
+                    if #(itm.sockets or {}) > MAX_SOCKETS then return false end
+                    for socket_index = 1, #(itm.sockets or {}) do
                         local socket = itm.sockets[socket_index]
                         if not socket or (socket:encode_id() or 0) == 0 then
                             DisplayTimedTextToPlayer(p, 0, 0, 30.,
@@ -782,7 +815,6 @@ OnInit.final("Profile", function(Require)
             for i = 1, MAX_STASH_SLOTS do
                 local itm = hero.stash[i]
                 if itm and not ItemIsSaveExcluded(itm.id) then
-                    itm.owner = p
                     if (itm:encode_id() or 0) == 0 then
                         DisplayTimedTextToPlayer(p, 0, 0, 30.,
                             "Stash item in slot " .. i .. " (" ..
@@ -790,8 +822,8 @@ OnInit.final("Profile", function(Require)
                                 ") cannot be represented by the current save format. Character was not saved.")
                         return false
                     end
-                    for socket_index = 1,
-                        math.min(#(itm.sockets or {}), MAX_SOCKETS) do
+                    if #(itm.sockets or {}) > MAX_SOCKETS then return false end
+                    for socket_index = 1, #(itm.sockets or {}) do
                         local socket = itm.sockets[socket_index]
                         if not socket or (socket:encode_id() or 0) == 0 then
                             DisplayTimedTextToPlayer(p, 0, 0, 30.,
@@ -804,29 +836,39 @@ OnInit.final("Profile", function(Require)
                 end
             end
 
-            hero:update_saved_items()
-
-            local s = Compile(self.pid, hero:values())
-
-            if GAME_STATE == 2 then
-                local hero_name = GetObjectName(hero.unit_id)
-                local path = GetCharacterPath(self.pid, self.current_slot)
-
-                if GetLocalPlayer() == p then
-                    FileIO.Save(path, hero_name .. " " .. self.hero.level .. "\n" .. s)
+            local ok, code = pcall(function()
+                local values = hero:values()
+                local valid, reason = HeroData.create():propagate(values)
+                assert(valid, reason)
+                hero:update_saved_items()
+                return Compile(self.pid, values)
+            end)
+            if not ok then
+                DisplayTimedTextToPlayer(p, 0, 0, 60., 'Character could not be saved. Files were not changed: ' .. tostring(code))
+                return false
+            end
+            local accepted = self:commit_codes(self.current_slot, code, function()
+                hero.saved_release, hero.outdated = SAVE_RELEASE, false
+                self.slot_status[self.current_slot] = {state = 'Current'}
+                if not self.autosave then
+                    if self.save_timer then TimerQueue:disableCallback(self.save_timer) end
+                    self.save_timer = TimerQueue:callDelayed(1800., DoNothing)
+                end
+            end, function()
+                if self.autosave then
+                    if self.save_timer then TimerQueue:disableCallback(self.save_timer) end
+                    self.save_timer = TimerQueue:callDelayed(30., on_save_expire, self)
+                end
+            end)
+            if accepted then
+                -- Bind the captured loadout as soon as its write is queued, before it can be traded.
+                for _, items in ipairs({hero.items, hero.stash}) do
+                    for _, itm in pairs(items) do
+                        if not ItemIsSaveExcluded(itm.id) then itm.owner = p end
+                    end
                 end
             end
-
-            self.character_code[self.current_slot] = s
-            if GetLocalPlayer() == p then
-                local item_count, socket_count = hero:get_saved_item_counts()
-                DevLog.write("PERSISTENCE", string.format(
-                    "saved slot=%d hero=%s level=%d xp=%d items=%d sockets=%d",
-                    self.current_slot, GetObjectName(hero.unit_id), hero.level,
-                    hero.experience or 0, item_count, socket_count))
-            end
-            self:save_profile()
-            return true
+            return accepted
         end
 
         function thistype:skin(index)
@@ -878,7 +920,6 @@ OnInit.final("Profile", function(Require)
     ---@class HeroData
     ---@field id integer
     ---@field hardcore integer
-    ---@field deprecated_progression integer Reserved character-save compatibility field.
     ---@field level integer
     ---@field experience integer XP earned within the current 10,000-point level band.
     ---@field str integer
@@ -920,7 +961,6 @@ OnInit.final("Profile", function(Require)
         local scalar_keys = {
             "id",
             "hardcore",
-            "deprecated_progression",
             "level",
             "str",
             "agi",
@@ -1056,16 +1096,19 @@ OnInit.final("Profile", function(Require)
         }
 
         local function read_value(data, index)
-            return data[index] or 0
+            local value = data[index]
+            assert(SaveFormat.integer(value, 0, 0xFFFFFFFF), 'Truncated or invalid character data.')
+            return value
         end
 
         local function normalized_item_state(itm)
             local state = itm and itm.encode_state and itm:encode_state() or
                               (itm and itm.persistent_state) or {}
             local result = {}
-            for index = 1, math.min(#state, MAX_ITEM_STATE_VALUES) do
-                result[index] = math.max(0, math.min(MAX_ITEM_STATE_VALUE,
-                    math.floor(tonumber(state[index]) or 0)))
+            assert(#state <= MAX_ITEM_STATE_VALUES, 'Too much item state to save.')
+            for index = 1, #state do
+                assert(SaveFormat.integer(state[index], 0, MAX_ITEM_STATE_VALUE), 'Invalid item state.')
+                result[index] = state[index]
             end
             return result
         end
@@ -1096,7 +1139,8 @@ OnInit.final("Profile", function(Require)
             serialize_item_state(result, itm)
 
             local sockets = itm.sockets or {}
-            local count = math.min(#sockets, MAX_SOCKETS)
+            assert(#sockets <= MAX_SOCKETS, 'Too many sockets to save.')
+            local count = #sockets
             result[#result + 1] = count
 
             for i = 1, count do
@@ -1208,9 +1252,8 @@ OnInit.final("Profile", function(Require)
             end
             index = index + 3
             for state_index = 1, state_count do
-                saved.state[state_index] = math.max(0,
-                    math.min(MAX_ITEM_STATE_VALUE,
-                             read_value(data, index)))
+                saved.state[state_index] = read_value(data, index)
+                assert(saved.state[state_index] <= MAX_ITEM_STATE_VALUE, 'Invalid item state value.')
                 index = index + 1
             end
 
@@ -1237,9 +1280,8 @@ OnInit.final("Profile", function(Require)
                 end
                 index = index + 1
                 for state_index = 1, socket_state_count do
-                    socket_state[state_index] = math.max(0,
-                        math.min(MAX_ITEM_STATE_VALUE,
-                                 read_value(data, index)))
+                    socket_state[state_index] = read_value(data, index)
+                    assert(socket_state[state_index] <= MAX_ITEM_STATE_VALUE, 'Invalid socket state value.')
                     index = index + 1
                 end
 
@@ -1254,51 +1296,65 @@ OnInit.final("Profile", function(Require)
             return saved, index
         end
 
-        local function instantiate_item(saved)
-            if not saved or saved.id == 0 then
-                return nil
+        function thistype:validate_catalog()
+            local function check(saved)
+                if not saved then return true end
+                local raw = CUSTOM_ITEM_OFFSET + (saved.id & 0x1FFF)
+                local name = GetObjectName(raw)
+                if not name or name == '' or name == string.pack('>I4', raw) or ItemIsSaveExcluded(raw) then
+                    return false, 'Unknown or unsaveable item in character data.'
+                end
+                if (saved.extra & 0xFFFF) ~= 0 and (not RuntimeItemDefinitions
+                    or not RuntimeItemDefinitions.fromSaved(raw, saved.extra)) then
+                    return false, 'Unknown logical item identity in character data.'
+                end
+                for _, socket in ipairs(saved.sockets or {}) do
+                    local ok, reason = check(socket)
+                    if not ok then return false, reason end
+                end
+                return true
             end
-
-            local itm = Item.decode(saved.id or 0, saved.stats or 0,
-                                    saved.extra or 0, saved.state)
-            if not itm then
-                return nil
+            for _, items in ipairs({self.saved_items, self.saved_stash}) do
+                for _, saved in pairs(items) do
+                    local ok, reason = check(saved)
+                    if not ok then return false, reason end
+                end
             end
+            return true
+        end
 
+        local function instantiate_item(saved, staged)
+            if not saved then return nil end
+            local itm = assert(Item.decode(saved.id, saved.stats, saved.extra, saved.state),
+                'Saved item could not be reconstructed.')
+            staged[#staged + 1] = itm
             itm.sockets = {}
-
-            for i = 1, math.min(#saved.sockets, MAX_SOCKETS) do
-                local saved_socket = saved.sockets[i]
-                local socket = nil
-
-                if saved_socket and saved_socket.id ~= 0 then
-                    socket = Item.decode(saved_socket.id or 0,
-                                         saved_socket.stats or 0,
-                                         saved_socket.extra or 0,
-                                         saved_socket.state)
-                end
-
-                if socket then
-                    socket.parent = itm
-                    socket.socketed = true
-                    itm.sockets[#itm.sockets + 1] = socket
-                end
+            for _, saved_socket in ipairs(saved.sockets) do
+                local socket = assert(Item.decode(saved_socket.id, saved_socket.stats,
+                    saved_socket.extra, saved_socket.state), 'Saved socket could not be reconstructed.')
+                staged[#staged + 1] = socket
+                socket.parent, socket.socketed = itm, true
+                itm.sockets[#itm.sockets + 1] = socket
             end
-
-            -- Item.decode builds the parent's cache before its saved sockets
-            -- have been reconstructed. Refresh the completed item once so
-            -- equip applies the socket-inclusive values and its tooltip lists
-            -- the restored sockets immediately.
-            if #itm.sockets > 0 then
-                itm:update()
-            end
-
+            if #itm.sockets > 0 then itm:update() end
             return itm
         end
 
         function thistype:load_data(pid)
+            local valid, reason = self:validate_catalog()
+            if not valid then return false, reason end
+            local staged, inventory, stash = {}, {}, {}
+            local ok, failure = pcall(function()
+                for slot = 1, MAX_INVENTORY_SLOTS do inventory[slot] = instantiate_item(self.saved_items[slot], staged) end
+                for slot = 1, MAX_STASH_SLOTS do stash[slot] = instantiate_item(self.saved_stash[slot], staged) end
+            end)
+            if not ok or not SAVE_UNIT_TYPE[self.id] then
+                for i = #staged, 1, -1 do staged[i]:destroy() end
+                return false, ok and 'Unknown hero identity.' or tostring(failure)
+            end
             if setter.id(pid, self.id) == false then
-                return false
+                for i = #staged, 1, -1 do staged[i]:destroy() end
+                return false, 'Hero could not be created.'
             end
 
             for i = 2, #scalar_keys do
@@ -1310,7 +1366,7 @@ OnInit.final("Profile", function(Require)
 
             local owner = Player(pid - 1)
             for slot = 1, MAX_INVENTORY_SLOTS do
-                local itm = instantiate_item(self.saved_items[slot])
+                local itm = inventory[slot]
                 self.items[slot] = itm
 
                 if itm then
@@ -1329,7 +1385,7 @@ OnInit.final("Profile", function(Require)
 
             self.stash = {}
             for slot = 1, MAX_STASH_SLOTS do
-                local itm = instantiate_item(self.saved_stash[slot])
+                local itm = stash[slot]
                 self.stash[slot] = itm
 
                 if itm then
@@ -1369,105 +1425,104 @@ OnInit.final("Profile", function(Require)
 
         ---@return integer[]
         function HeroData:values()
-            local result = { CHARACTER_SAVE_MAGIC, CHARACTER_SAVE_VERSION }
-
-            for i = 1, #scalar_keys do
-                result[#result + 1] = self[scalar_keys[i]] or 0
+            local core, inventory, progression, factions, stash, allocation = {}, {}, {}, {}, {}, {}
+            for i, key in ipairs(scalar_keys) do core[i] = self[key] or 0 end
+            for slot = 1, MAX_INVENTORY_SLOTS do serialize_item(inventory, self.items[slot]) end
+            for _, key in ipairs({'summon_essence', 'struggle_best_wave', 'struggle_claim_wave',
+                'perk_milestones', 'experience'}) do progression[#progression + 1] = self[key] or 0 end
+            factions[1] = self.faction_id or 0
+            for i = 1, 6 do factions[#factions + 1] = self.faction_reputation[i] end
+            for i = 1, 6 do factions[#factions + 1] = self.faction_point_balances[i] end
+            stash[1] = self.stash_rows
+            for slot = 1, MAX_STASH_SLOTS do serialize_item(stash, self.stash[slot]) end
+            StatAllocationModel.append(allocation, self.stat_allocation)
+            local sections = {}
+            for id, values in ipairs({core, inventory, progression, factions, stash, allocation}) do
+                sections[id] = SaveFormat.section(id, values)
             end
-
-            for slot = 1, MAX_INVENTORY_SLOTS do
-                serialize_item(result, self.items[slot])
-            end
-
-            -- Character metadata follows the fixed inventory records.
-            result[#result + 1] = self.summon_essence or 0
-            result[#result + 1] = self.struggle_best_wave or 0
-            result[#result + 1] = self.struggle_claim_wave or 0
-            result[#result + 1] = self.perk_milestones or 0
-            result[#result + 1] = self.experience or 0
-            result[#result + 1] = self.faction_id or 0
-            for faction_id = 1, 6 do
-                result[#result + 1] = (self.faction_reputation and self.faction_reputation[faction_id]) or 0
-            end
-            for faction_id = 1, 6 do
-                result[#result + 1] = (self.faction_point_balances and self.faction_point_balances[faction_id]) or 0
-            end
-            result[#result + 1] = math.max(1,
-                math.min(STASH_MAX_ROWS, self.stash_rows or 1))
-            for slot = 1, MAX_STASH_SLOTS do
-                serialize_item(result, self.stash[slot])
-            end
-
-            StatAllocationModel.append(result, self.stat_allocation)
-
-            return result
+            for _, extra in ipairs(self.save_extras or {}) do sections[#sections + 1] = extra end
+            return SaveFormat.write(SaveFormat.CHARACTER, sections, self)
         end
 
         ---@param data integer[]
         function HeroData:propagate(data)
-            local magic = read_value(data, 1)
-
-            if magic ~= CHARACTER_SAVE_MAGIC then
-                return false, "Unsupported character save format. Create a new character."
-            end
-
-            local version = read_value(data, 2)
-            local index = 3
-
-            if version ~= CHARACTER_SAVE_VERSION then
-                return false, "Unsupported character save version: " .. tostring(version)
-            end
-
-            for i = 1, #scalar_keys do
-                self[scalar_keys[i]] = read_value(data, index)
-                index = index + 1
-            end
-
-            self.unit_id = SAVE_UNIT_TYPE[self.id]
-
-            for slot = 1, MAX_INVENTORY_SLOTS do
-                local err
-                self.saved_items[slot], index, err =
-                    deserialize_item(data, index)
-                if err then return false, err end
-            end
-
-            self.summon_essence = read_value(data, index)
-            self.struggle_best_wave = read_value(data, index + 1)
-            self.struggle_claim_wave = read_value(data, index + 2)
-            self.perk_milestones = read_value(data, index + 3)
-            self.experience = read_value(data, index + 4)
-            self.faction_id = read_value(data, index + 5)
-            self.faction_reputation = __jarray(0)
-            for faction_id = 1, 6 do
-                self.faction_reputation[faction_id] = read_value(data, index + 5 + faction_id)
-            end
-            self.faction_point_balances = __jarray(0)
-            for faction_id = 1, 6 do
-                self.faction_point_balances[faction_id] = read_value(data, index + 11 + faction_id)
-            end
-
-            self.stash_rows = math.max(1,
-                math.min(STASH_MAX_ROWS, read_value(data, index + 18)))
-            self.saved_stash = {}
-            local stash_index = index + 19
-            for slot = 1, MAX_STASH_SLOTS do
-                local err
-                self.saved_stash[slot], stash_index, err =
-                    deserialize_item(data, stash_index)
-                if err then return false, err end
-            end
-            local allocation_error
-            self.stat_allocation, allocation_error =
-                StatAllocationModel.decode(data, stash_index, self.level)
-            if allocation_error then return false, allocation_error end
-
+            local record, reason = SaveFormat.read(data, SaveFormat.CHARACTER)
+            if not record then return false, reason end
+            -- Decode into a temporary DTO. Failed validation cannot partly alter this character.
+            local result = HeroData.create()
+            local ok, failure = pcall(function()
+                local function section(id, count)
+                    local values = record.sections[id].values
+                    assert(not count or #values == count, 'Invalid character section length: ' .. id)
+                    return values
+                end
+                local core = section(1, #scalar_keys)
+                local limits = {#SAVE_UNIT_TYPE, 1, 500, 255000, 255000, 255000,
+                    10000000, 100000, 100000, 100000, 100000, 10000000, 10, 10, 255}
+                for i, key in ipairs(scalar_keys) do
+                    assert(SaveFormat.integer(core[i], 0, limits[i]), 'Invalid character field: ' .. key)
+                    result[key] = core[i]
+                end
+                assert(result.id > 0 and SAVE_UNIT_TYPE[result.id] and result.level >= 1,
+                    'Invalid hero identity or level.')
+                assert(result.skin >= 1 and (not TOTAL_SKINS or result.skin <= TOTAL_SKINS), 'Unknown backpack appearance.')
+                result.unit_id = SAVE_UNIT_TYPE[result.id]
+                local function items(values, start, count)
+                    local decoded, index = {}, start
+                    local function check(item)
+                        if not item then return end
+                        assert(item.id & 0x1FFF > 0 and item.stats <= 0x3FFFFFFF, 'Invalid saved item encoding.')
+                        for _, socket in ipairs(item.sockets or {}) do check(socket) end
+                    end
+                    for slot = 1, count do
+                        local err
+                        decoded[slot], index, err = deserialize_item(values, index)
+                        assert(not err, err)
+                        check(decoded[slot])
+                    end
+                    assert(index == #values + 1, 'Unexpected data after item records.')
+                    return decoded
+                end
+                result.saved_items = items(section(2), 1, MAX_INVENTORY_SLOTS)
+                local progress = section(3, 5)
+                result.summon_essence, result.struggle_best_wave, result.struggle_claim_wave,
+                    result.perk_milestones, result.experience = table.unpack(progress)
+                assert(progress[2] <= 10000 and progress[3] <= progress[2] and progress[4] <= 3
+                    and progress[5] <= 10000, 'Invalid character progression.')
+                local factions = section(4, 13)
+                assert(factions[1] <= 6, 'Unknown faction.')
+                result.faction_id = factions[1]
+                for i = 1, 6 do
+                    assert(factions[i + 1] <= 0x7FFFFFFF and factions[i + 7] <= 0x7FFFFFFF,
+                        'Invalid faction progress.')
+                    result.faction_reputation[i], result.faction_point_balances[i] = factions[i + 1], factions[i + 7]
+                end
+                local stash = section(5)
+                assert(SaveFormat.integer(stash[1], 1, STASH_MAX_ROWS), 'Invalid stash capacity.')
+                result.stash_rows = stash[1]
+                result.saved_stash = items(stash, 2, MAX_STASH_SLOTS)
+                for slot in pairs(result.saved_stash) do
+                    assert(slot <= result.stash_rows * 6, 'Item stored in a locked stash row.')
+                end
+                local allocation_error
+                result.stat_allocation, allocation_error = StatAllocationModel.decode(
+                    section(6, StatAllocationModel.SAVE_FIELDS), 1, result.level)
+                assert(not allocation_error, allocation_error)
+            end)
+            if not ok then return false, tostring(failure):gsub('^.-:%d+: ', '') end
+            result.saved_release, result.created_release = record.saved_release, record.created_release
+            result.outdated, result.save_extras = record.outdated, record.extras
+            for key, value in pairs(result) do self[key] = value end
             return true
         end
 
         ---@return HeroData
         function HeroData.create()
             return setmetatable({
+                id = 1, level = 1, hardcore = 0,
+                str = 0, agi = 0, int = 0, gold = 0, platinum = 0, crystal = 0,
+                honor = 0, faction_points = 0, time = 0, teleport = 1, reveal = 1, skin = 25,
+                created_release = SAVE_RELEASE, saved_release = SAVE_RELEASE,
                 items = {},
                 saved_items = {},
                 stash = {},
@@ -1517,8 +1572,10 @@ OnInit.final("Profile", function(Require)
         local hero_data = profile.hero
         local x, y, angle, camera = SETUP_X, SETUP_Y, 0, MAIN_MAP.rect -- outside tavern
 
-        if not hero_data:load_data(pid) then
-            DisplayTimedTextToPlayer(Player(pid - 1), 0, 0, 30., "Character data could not be recovered.")
+        local recovered, recovery_error = hero_data:load_data(pid)
+        if not recovered then
+            DisplayTimedTextToPlayer(Player(pid - 1), 0, 0, 60., 'Character was not loaded: '
+                .. (recovery_error or 'Reconstruction failed.') .. ' Your save files were not changed.')
             return
         end
         CloseHeroSelect(pid)

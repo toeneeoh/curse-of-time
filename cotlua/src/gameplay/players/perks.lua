@@ -557,7 +557,9 @@ OnInit.final("Perks", function(Require)
         if not profile then return 0 end
         local total = 0
         for slot = 1, MAX_SLOTS do
-            local hero_data = profile.storage[slot]
+            -- A damaged character cannot be played, but its authenticated
+            -- profile summary must not silently erase already-earned perks.
+            local hero_data = profile.storage[slot] or (profile.slot_summaries and profile.slot_summaries[slot])
             if hero_data then
                 local points = (hero_data.hardcore or 0) > 0
                     and HARDCORE_POINTS or SOFTCORE_POINTS
@@ -804,35 +806,9 @@ OnInit.final("Perks", function(Require)
         return true
     end
 
-    local function migrate_legacy_ranks(profile)
-        local has_graph = false
-        for word = 1, PROFILE_PERK_NODE_WORDS do
-            if (words(profile)[word] or 0) ~= 0 then has_graph = true break end
-        end
-        if has_graph then return end
-
-        -- Carry experimental row allocations into complete connected paths so
-        -- an older profile never opens with floating, unreachable nodes.
-        local migration = {
-            [1] = { 2, 3, 4, 5, 6 },
-            [2] = { 24, 25, 26, 27, 28 },
-            [3] = { 33, 34, 35, 36, 37 },
-            [4] = { 33, 34, 38, 39, 40 },
-        }
-        for slot, ids in pairs(migration) do
-            local rank = profile.perk_ranks[slot] or 0
-            if rank > 0 then
-                local path_length = slot == 4 and #ids or math.min(#ids, rank + 2)
-                for index = 1, path_length do set_allocated(profile, ids[index], true) end
-            end
-        end
-        profile.perk_ranks = __jarray(0)
-    end
-
     function Perks.reconcile(pid)
         local profile = Profile[pid]
         if not profile then return false end
-        migrate_legacy_ranks(profile)
         invalidate(pid)
         -- Development point overrides are presentation/testing state and must
         -- never advance the persisted earned-budget/reset bookkeeping.

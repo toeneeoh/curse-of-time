@@ -46,6 +46,11 @@ BlzGetUnitAbilityCooldownRemaining = function() return cooldown_remaining end
 BlzAdjustUnitAbilityCooldownRemaining = function(_, _, delta) cooldown_remaining = cooldown_remaining + delta end
 run('cotlua/src/gameplay/abilities/cooldown_acceleration.lua')
 run('cotlua/src/gameplay/players/perks.lua')
+Profile[40] = {storage = {}, slot_summaries = {[1] = {hardcore = 1, perk_milestones = 3}}}
+assert(Perks.getTotal(40) == 12, 'Damaged character erased authenticated profile milestone credit')
+Profile[40].slot_summaries[1] = nil
+assert(Perks.getTotal(40) == 0, 'Deleted character retained milestone credit')
+Profile[40] = nil
 local nodes, names, positions = Perks.getNodes(), {}, {}
 assert(#nodes == 242 and #Perks.getBranches() == 4)
 assert(nodes[242].effect == 'auto_allocation' and nodes[242].parent == 1 and nodes[242].branch == 'legacy')

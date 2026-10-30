@@ -472,13 +472,29 @@ OnInit.final("Hotkeys", function(Require)
 
     function SaveHotkey(pid, index)
         if hotkey_functions[index] then
-            return key_string_to_int(get_key_for_function(pid, hotkey_functions[index].func))
+            local key = get_key_for_function(pid, hotkey_functions[index].func)
+            return key and key_string_to_int(key) or 0
         end
     end
 
     function LoadHotkey(pid, hotkey, index)
+        if not ValidSavedHotkey(hotkey) or not hotkey_functions[index] then return false end
+        if hotkey == 0 then
+            local key = get_key_for_function(pid, hotkey_functions[index].func)
+            if key then unregister_key_binding(pid, key, hotkey_functions[index].func) end
+            return true
+        end
         local key_string = key_int_to_string(hotkey)
         register_key_binding(pid, key_string, hotkey_functions[index].func)
+        return true
+    end
+
+    function ValidSavedHotkey(value)
+        if value == 0 then return true end
+        if type(value) ~= 'number' or value % 1 ~= 0 or value < 0 then return false end
+        local meta, code = value // 256, value % 256
+        return (meta == 0 or meta == meta_shift or meta == meta_ctrl or meta == meta_alt)
+            and (key_mapper[code] ~= nil or (code >= 32 and code <= 126))
     end
 
     function SetupDefaultHotkeys(pid)

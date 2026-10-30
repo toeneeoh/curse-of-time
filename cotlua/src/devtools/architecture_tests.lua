@@ -17,6 +17,7 @@ OnInit.final("ArchitectureTests", function(Require)
     Require('Progression')
     Require('RewardNotifications')
     Require('SaveSchema')
+    Require('SaveFormat')
     Require('StatAllocationModel')
     Require('DevRuntimeLog')
     Require('ShopServiceDialogs')
@@ -1596,12 +1597,11 @@ OnInit.final("ArchitectureTests", function(Require)
         local source = HeroData.create()
         source.id = 1
         local values = source:values()
-        -- Header and the sixteen scalar fields precede inventory slot one.
-        local first_item = 19
-        values[first_item] = 1
-        values[first_item + 1] = 0
-        values[first_item + 2] = 0
-        values[first_item + 3] = 17
+        local record = assert(SaveFormat.read(values, SaveFormat.CHARACTER))
+        record.sections[2].values = {1, 0, 0, 17}
+        local sections = {}
+        for id = 1, 6 do sections[id] = record.sections[id] end
+        values = SaveFormat.write(SaveFormat.CHARACTER, sections)
         local decoded = HeroData.create()
         local ok = decoded:propagate(values)
         if ok then return false, "oversized item state was accepted" end

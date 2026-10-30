@@ -84,53 +84,5 @@ cast:onCast(); assert(channel == 9)
 cast.ablev = 2; cast:onCast(); assert(channel == 6.75)
 cast.ablev = 10; cast:onCast(); assert(channel == 1)
 
--- Run actual profile loaders against old and expanded allocation tails.
-PROFILE_SAVE_VERSION, PROFILE_PERK_NODE_WORDS, PROFILE_PERK_SLOTS, MAX_SLOTS = 123, 9, 8, 40
-__jarray = function(v) return setmetatable({}, {__index = function() return v end}) end
-Profile.create = function(pid)
-    return setmetatable({pid = pid, checksums = {}, perk_ranks = __jarray(0), perk_node_words = __jarray(0)}, {__index = Profile})
-end
-GetHotkeyTable, LoadHotkey = function() return {1, 2} end, function() end
-DisplayTimedTextToPlayer = function() end
-local data = {123}
-for slot = 1, 40 do data[#data + 1] = slot end
-for _, value in ipairs({11, 12, 999, 0, 0, 0, 0, 0, 0, 0, 0, 72, 1, 123, 456, 789}) do data[#data + 1] = value end
-Decompile = function() return data end
-extract('cotlua/src/gameplay/persistence/profile.lua', '        function thistype.load', '        ---@return integer', 'local thistype = Profile\n')
-assert(Profile.load('old', 1))
-assert(Profile[1].total_time == 999 and Profile[1].perk_budget_seen == 72)
-assert(Profile[1].perk_node_words[3] == 789 and Profile[1].perk_node_words[8] == 0)
-for word = 4, 8 do data[#data + 1] = word * 100 end
-assert(Profile.load('expanded', 1))
-assert(Profile[1].checksums[40] == 40 and Profile[1].perk_node_words[8] == 800)
-assert(Profile[1].perk_node_words[9] == 0, 'Older profile did not default the new word')
-Profile[1].perk_node_words[9] = 1
-SaveHotkey = function(_, index) return index + 10 end
-Compile = function(_, generated) data = generated; return 'roundtrip' end
-extract('cotlua/src/gameplay/persistence/profile.lua', '        function thistype:save_profile()',
-    '            if GAME_STATE == 2 then', 'local thistype = Profile\n', '\nend\n')
-Profile[1]:save_profile()
-assert(Profile.load('roundtrip', 1))
-assert(Profile[1].perk_node_words[3] == 789 and Profile[1].perk_node_words[8] == 800)
-assert(Profile[1].perk_node_words[9] == 1, 'New Auto Allocation word was not persisted')
-
--- Exercise the actual wire codec too, with only native name/hash calls mocked.
-OnInit.global = OnInit.final
-SAVE_SCRAMBLE_VERSION = 12345
-GetPlayerName = function() return 'PerkTester' end
-StringChecksum = function(value)
-    local hash = 5381
-    for index = 1, #value do hash = (hash * 33 + value:byte(index)) % 2147483647 end
-    return hash
-end
-assert(load(read('cotlua/src/gameplay/persistence/code_gen.lua'), 'code_gen', 't', env))()
-for word = 1, 8 do Profile[1].perk_node_words[word] = 0x3fffffff end
-Profile[1]:save_profile()
-local wire = Profile[1].profile_code
-assert(Profile.load(wire, 1))
-for word = 1, 8 do assert(Profile[1].perk_node_words[word] == 0x3fffffff) end
-local old_data = {}
-for index = 1, #data - 5 do old_data[index] = data[index] end
-assert(Profile.load(Compile(1, old_data), 1))
-assert(Profile[1].perk_node_words[3] == 789 and Profile[1].perk_node_words[8] == 0)
-print('PASS: potion restoration/duration/refill hooks, reincarnation capacity/price/cooldown, Return Home channel, and old/expanded profile tails.')
+-- First-release profile validation/extension coverage lives in test_profile_record.lua.
+print('PASS: potion restoration/duration/refill hooks, reincarnation capacity/price/cooldown, and Return Home channel.')

@@ -13,8 +13,10 @@ OnInit.global("Variables", function(Require)
     DEV_LOG_ENABLED = true -- Disable after the current in-engine verification pass.
     MAP_NAME = "CoT Nevermore"
     PROFILE_SAVE_VERSION = 1
-    CHARACTER_SAVE_VERSION = 4
-    SAVE_SCRAMBLE_VERSION = 1
+    CHARACTER_SAVE_VERSION = 1
+    SAVE_RELEASE = 1 -- Monotonic public-release ID; never reuse after publication.
+    SAVE_RELEASE_NAME = "1.36"
+    SAVE_CHANNEL = 1 -- Public = 1; development saves use a separate channel.
 
     DUMMY_UNIT = gg_unit_h05E_0717
     PLAYER_CAP = 6

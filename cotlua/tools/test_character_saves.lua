@@ -1,23 +1,10 @@
 -- Execute the current character DTO and its real architecture assertions.
 -- Host Lua only: no Warcraft item creation, file saves or multiplayer claim.
-local env = setmetatable({}, {__index = _G})
+local env = dofile('cotlua/tools/persistence_test_env.lua')
 local _ENV = env
-local function read(path)
-    local file = assert(io.open(path, 'rb'))
-    local source = file:read('*a'):gsub('\r\n', '\n'); file:close(); return source
-end
-OnInit = {global = function(_, callback) callback(function() end) end}
-assert(load(read('cotlua/src/gameplay/players/stat_allocation_model.lua'), 'model', 't', env))()
-__jarray = function(value) return setmetatable({}, {__index = function() return value end}) end
-MAX_INVENTORY_SLOTS, MAX_STASH_SLOTS, STASH_MAX_ROWS = 26, 36, 6
-MAX_SOCKETS, MAX_ITEM_STATE_VALUES, MAX_ITEM_STATE_VALUE = 3, 16, 0x7FFFFFFF
-local beta_version = assert(read('cotlua/src/devtools/dev.lua'):match('CHARACTER_SAVE_VERSION%s*=%s*(0x%x+)'))
-CHARACTER_SAVE_MAGIC, CHARACTER_SAVE_VERSION = 271828, assert(tonumber(beta_version))
-SAVE_UNIT_TYPE = {[1] = 1}
+local read = env.read
 local profile = read('cotlua/src/gameplay/persistence/profile.lua')
-local first = assert(profile:find('    HeroData = {}', 1, true))
-local last = assert(profile:find('    ---@type fun(level: integer):integer', first, true))
-assert(load(profile:sub(first, last - 1), 'real HeroData DTO', 't', env))()
+local first, last
 local architecture = read('cotlua/src/devtools/architecture_tests.lua')
 local passed = 0
 ArchitectureTests = {register = function(name, test)
@@ -42,19 +29,16 @@ run('oversized item state is rejected')
 run('character saves round-trip and reject incompatible formats')
 run('character inventory DTO preserves sparse slots and sockets')
 assert(passed == 4)
--- A previous beta version must fail at the header before its item layout is read.
+-- First release rejects beta and truncated/current-invalid records before applying any fields.
 local old = HeroData.create(); old.id, old.level = 1, 1
-local values = old:values()
-values[2] = 0x40000002
-values[19], values[20], values[21], values[22], values[23] = 1, 0, 0, 0, 999
-local ok, reason = HeroData.create():propagate(values)
-assert(not ok and reason:find('Unsupported character save version', 1, true),
-    'Old beta data reached item parsing before version rejection')
-values[2] = CHARACTER_SAVE_VERSION
-ok, reason = HeroData.create():propagate(values)
-assert(not ok and reason:find('Invalid item socket count: 999', 1, true),
-    'Current-format invalid socket data was not rejected')
-print('PASS (real DTO/architecture callbacks): current saves, sparse inventory/stash sockets, reset ratios, and early rejection of incompatible beta versions.')
+local values = old:values(); values[2] = 0x40000002
+assert(not HeroData.create():propagate(values))
+local record = assert(SaveFormat.read(old:values(), SaveFormat.CHARACTER))
+record.sections[2].values = {1, 0, 0, 0, 999}
+local sections = {}; for id = 1, 6 do sections[id] = record.sections[id] end
+local ok, reason = HeroData.create():propagate(SaveFormat.write(SaveFormat.CHARACTER, sections))
+assert(not ok and reason:find('Invalid item socket count: 999', 1, true))
+print('PASS: real DTO architecture callbacks and incompatible/invalid save rejection.')
 
 -- Tickets must encode as empty slots in both inventory and stash, even though
 -- their custom rawcode was registered normally. Exercise the real encoder and
@@ -119,6 +103,8 @@ Player, GetLocalPlayer = function(id) return id end, function() return -1 end
 DisplayTimedTextToPlayer = function() end
 GetObjectName = tostring
 GAME_STATE = 0
+TimerQueue = {callDelayed = function() return 1 end, disableCallback = function() end}
+DoNothing = function() end
 local compiled
 Compile = function(_, values) compiled = values; return 'test-code' end
 thistype = {}
@@ -127,7 +113,9 @@ last = assert(profile:find('        function thistype:skin(', first, true))
 assert(load(profile:sub(first, last - 1), 'real normal character save', 't', env))()
 character.time = 10
 local owner_profile = {pid = 1, hero = character, current_slot = 1, character_code = {},
-    save_profile = function(self) self.profile_saved = true end}
+    slot_status = {}, commit_codes = function(self, slot, code, after)
+        self.profile_saved = true; self.character_code[slot] = code; after(); return true
+    end}
 assert(thistype.save_character(owner_profile), 'Explicit unsaveables blocked normal saving')
 assert(compiled and owner_profile.profile_saved and owner_profile.character_code[1] == 'test-code')
 restored = HeroData.create(); assert(restored:propagate(compiled))

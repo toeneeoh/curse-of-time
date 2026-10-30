@@ -30,36 +30,17 @@ assert(select(2, M.decode(bad, 1, 500)))
 assert(select(2, M.decode({2}, 1, 500)))
 assert(select(2, M.decode({1}, 1, 500)), 'Old allocation format was silently converted')
 assert(select(2, M.decode({}, 1, 500)), 'Missing allocation data was silently converted')
--- Execute the actual character values/propagate methods: current data round
--- trips, while older/missing allocation formats are rejected without migration.
-local file = assert(io.open('cotlua/src/gameplay/persistence/profile.lua', 'rb'))
-local profile_source = file:read('*a'):gsub('\r\n', '\n'); file:close()
-local scalar_first = assert(profile_source:find('        local scalar_keys = {', 1, true))
-local scalar_last = assert(profile_source:find('        local setter = {', scalar_first, true))
-assert(load(profile_source:sub(scalar_first, scalar_last - 1):gsub('local scalar_keys', 'scalar_keys'), 'scalar keys', 't', env))()
-HeroData = {}
-CHARACTER_SAVE_MAGIC, CHARACTER_SAVE_VERSION = 89123, 4
-MAX_INVENTORY_SLOTS, MAX_STASH_SLOTS, STASH_MAX_ROWS = 0, 0, 6
-SAVE_UNIT_TYPE = {[1] = 1}
-__jarray = function(v) return setmetatable({}, {__index = function() return v end}) end
-read_value = function(values, index) return values[index] or 0 end
-local function method(first, last)
-    local a = assert(profile_source:find(first, 1, true))
-    local b = assert(profile_source:find(last, a, true))
-    assert(load(profile_source:sub(a, b - 1), first, 't', env))()
-end
-method('        function HeroData:values()', '        ---@param data integer[]')
-method('        function HeroData:propagate(data)', '        ---@return HeroData')
-local character = setmetatable({id = 1, level = 500, str = 10, agi = 10, int = 5,
-    stat_allocation = data, stash = {}, items = {}}, {__index = HeroData})
+-- The real first-release character DTO preserves allocation data in its own section.
+local persistence = dofile('cotlua/tools/persistence_test_env.lua')
+local character = persistence.HeroData.create()
+character.id, character.level, character.str, character.stat_allocation = 1, 500, 10, data
 local serialized = character:values()
-local reconstructed = setmetatable({saved_items = {}}, {__index = HeroData})
+local reconstructed = persistence.HeroData.create()
 assert(reconstructed:propagate(serialized))
 assert(reconstructed.stat_allocation.flat[3] == 64 and reconstructed.str == 10)
-for _ = 1, M.SAVE_FIELDS do table.remove(serialized) end
-local older = setmetatable({saved_items = {}}, {__index = HeroData})
-assert(not older:propagate(serialized), 'Missing allocation tail was migrated')
-assert(not older:propagate({1, 50, 99999}), 'Legacy character scalars were migrated')
+serialized[#serialized] = nil
+assert(not persistence.HeroData.create():propagate(serialized), 'Truncated allocation section was accepted')
+__jarray = persistence.__jarray
 local hero, definition = {level = 1, owner = 0}, {str = 10, agi = 10, int = 5, str_gain = 2, agi_gain = 2, int_gain = 1}
 Hero, HERO_STATS, HERO_OBLIVION_GUARD = {[1] = hero}, {[1] = definition}, 999
 Unit = {[hero] = {str = 10, agi = 10, int = 5, bonus_str = 1000, bonus_agi = 500, bonus_int = 2000}}
