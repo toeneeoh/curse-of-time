@@ -300,6 +300,7 @@ Verification notes and remaining editorial checks are kept in
 - Fixed high platinum balances incorrectly failing gold-priced purchases, stash upgrades, flask services, and stat resets. Backpack upgrades now accept either denomination and return the correct change.
 - The goddess portal now counts three distinct keys; collecting the same key repeatedly cannot complete it.
 - Struggle reward conversions preserve the higher existing rank, protect socketed rings, and retain the old reward and claim if a replacement cannot be granted.
+- Fixed PvP arena selection and duel participant tracking. Both duelists are protected during countdown and have teleport disabled; EXIT can forfeit a duel. Leaving, repicking, or finishing a match restores control, alliances, teleport access, and arena availability.
 - The Evil Shopkeeper's Brother gives hints about the Evil Shopkeeper's location.
 - Improved town protection against roaming overworld/event enemies.
 - Fixed repeated boss-party scaling accumulating across encounters.
