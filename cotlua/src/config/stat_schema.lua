@@ -185,6 +185,10 @@ OnInit.global("StatSchema", function(Require)
             tag = "|cff80ffffSpell Duration|r",
             priority = 2, suffix = "%", syntax = "spellduration"
         },
+        [ITEM_DROP_CHANCE] = {
+            tag = "|cffffcc00Drop Chance|r",
+            priority = 3, suffix = "%", syntax = "dropchance"
+        },
         [COOLDOWN_ACCELERATION] = {
             tag = "|cffcc99ffCooldown Acceleration|r",
             priority = 2,

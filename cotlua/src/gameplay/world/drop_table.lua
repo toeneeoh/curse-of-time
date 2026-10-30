@@ -7,6 +7,7 @@
     Require('BossEquipment')
     Require('UnitTable')
     Require('LootService')
+    Require('Socketables')
 
     ItemDrops = array2d(0)
     Rates = __jarray(0)
@@ -346,6 +347,22 @@
         })
 
         thistype:registerBossDropSource({
+            key = 'socket_gem',
+            available = function(boss) return CHAOS_MODE and boss.level >= Socketables.LEVEL end,
+            describe = function(boss, multiplier)
+                return {{key = 'socket_gem', name = 'Wild-cut Socket Gem',
+                    icon = 'ReplaceableTextures\\CommandButtons\\BTNShardOfPower.blp',
+                    tooltip = 'One or two independently rolled properties. Refine at the Anvil.',
+                    chance = math.min(1., .25 * math.max(1, boss.difficulty or 1) * multiplier)}}
+            end,
+            roll = function(boss, x, y, multiplier)
+                if GetRandomReal(0., 1.) < .25 * math.max(1, boss.difficulty or 1) * multiplier then
+                    LootService.from(Socketables.createDrop, x, y, 600.)
+                end
+            end,
+        })
+
+        thistype:registerBossDropSource({
             key = "legendary_chaos_flask",
             available = function() return CHAOS_MODE end,
             describe = function(boss, multiplier)
@@ -432,6 +449,12 @@
             thistype:rollColosseumTicket(x, y, ticket_chance * drop_rate)
             roll_prechaos_flask(lvl, x, y,
                                 IsUnitType(killed, UNIT_TYPE_HERO), drop_rate)
+            if CHAOS_MODE and lvl >= Socketables.LEVEL then
+                local chance = IsUnitType(killed, UNIT_TYPE_HERO) and .05 or .01
+                if GetRandomReal(0., 1.) < chance * drop_rate then
+                    LootService.from(Socketables.createDrop, x, y, 600.)
+                end
+            end
         end
 
         local id = 69 -- destructables

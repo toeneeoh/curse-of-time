@@ -37,6 +37,7 @@
     DISPLAY_STATS[#DISPLAY_STATS + 1] = STATUS_RESISTANCE
     DISPLAY_STATS[#DISPLAY_STATS + 1] = ITEM_SPELL_AREA
     DISPLAY_STATS[#DISPLAY_STATS + 1] = ITEM_SPELL_DURATION
+    DISPLAY_STATS[#DISPLAY_STATS + 1] = ITEM_DROP_CHANCE
 
     local function item_data(item) return item.data or ItemData[item.id] end
 
@@ -74,6 +75,12 @@
 
     STAT_APPLIERS[ITEM_GOLD_GAIN] = function(unit, mult, value)
         unit.gold_rate = unit.gold_rate + mult * value
+    end
+    STAT_APPLIERS[ITEM_DROP_CHANCE] = function(unit, mult, value)
+        unit.drop_rate = unit.drop_rate + mult * value * 0.01
+    end
+    STAT_APPLIERS[ITEM_MANA_REGENERATION] = function(unit, mult, value)
+        unit.mana_regen_flat = unit.mana_regen_flat + mult * value
     end
 
     STAT_APPLIERS[ITEM_SPELLBOOST] = function(unit, mult, value)

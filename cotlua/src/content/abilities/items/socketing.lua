@@ -24,20 +24,26 @@ OnInit.final("ItemSocketingAbilities", function(Require)
 
         ---@param itm Item?
         ---@return boolean
-        local function is_socketable(itm)
-            return itm ~= nil and itm.type == TYPE_SOCKETABLE and not itm.socketed
+        local function carried(itm, pid)
+            local profile = Profile[pid]
+            return itm ~= nil and itm.alive and itm.pid == pid and itm.index ~= nil
+                and profile and profile.hero and profile.hero.items[itm.index] == itm
+        end
+        local function is_socketable(itm, pid)
+            return carried(itm, pid) and itm.type == TYPE_SOCKETABLE and not itm.socketed
+                and GetHeroLevel(Hero[pid]) >= (itm.data or ItemData[itm.id])[ITEM_LEVEL_REQUIREMENT]
         end
 
         ---@param itm Item?
         ---@param socket_limit integer
         ---@return boolean
-        local function is_socket_target(itm, socket_limit)
-            return itm ~= nil
+        local function is_socket_target(itm, socket_limit, pid)
+            return carried(itm, pid)
                 and itm.type ~= TYPE_SOCKETABLE
                 -- Boss items remain valid socket targets at their maximum
                 -- upgrade level. Upgrade eligibility and socket eligibility
                 -- are separate properties of the item definition.
-                and ItemData[itm.id][ITEM_UPGRADE_MAX] > 0
+                and (itm.data or ItemData[itm.id])[ITEM_UPGRADE_MAX] > 0
                 and #itm.sockets < socket_limit
         end
 
@@ -51,8 +57,8 @@ OnInit.final("ItemSocketingAbilities", function(Require)
 
             for i = 1, MAX_INVENTORY_SLOTS do
                 local itm = items[i]
-                has_target = has_target or is_socket_target(itm, socket_limit)
-                has_socketable = has_socketable or is_socketable(itm)
+                has_target = has_target or is_socket_target(itm, socket_limit, pid)
+                has_socketable = has_socketable or is_socketable(itm, pid)
 
                 if has_target and has_socketable then
                     break
@@ -68,9 +74,10 @@ OnInit.final("ItemSocketingAbilities", function(Require)
                 local chisel = self.data[100]
                 local socket_limit = self.data[300]
 
-                if chisel
-                    and is_socketable(socketable)
-                    and is_socket_target(to_socket, socket_limit)
+                if Hero[self.pid] == self.data[400]
+                    and carried(chisel, self.pid)
+                    and is_socketable(socketable, self.pid)
+                    and is_socket_target(to_socket, socket_limit, self.pid)
                 then
                     if to_socket:socket(socketable) then
                         chisel:destroy()
@@ -96,7 +103,8 @@ OnInit.final("ItemSocketingAbilities", function(Require)
 
                 self:destroy()
 
-                if not is_socket_target(to_socket, socket_limit) then
+                if Hero[pid] ~= self.data[400] or not carried(chisel, pid)
+                    or not is_socket_target(to_socket, socket_limit, pid) then
                     DisplayTextToPlayer(Player(pid - 1), 0., 0., "That item can no longer be socketed.")
                     return false
                 end
@@ -106,7 +114,7 @@ OnInit.final("ItemSocketingAbilities", function(Require)
                 for i = 1, MAX_INVENTORY_SLOTS do
                     local itm = items[i]
 
-                    if is_socketable(itm) then
+                    if is_socketable(itm, pid) then
                         dw:addButton(GetItemName(itm.obj), itm, BlzGetItemIconPath(itm.obj))
                     end
                 end
@@ -115,6 +123,7 @@ OnInit.final("ItemSocketingAbilities", function(Require)
                     dw.data[100] = chisel
                     dw.data[200] = to_socket
                     dw.data[300] = socket_limit
+                    dw.data[400] = Hero[pid]
                     if not dw:display() then
                         dw:destroy()
                     end
@@ -134,7 +143,7 @@ OnInit.final("ItemSocketingAbilities", function(Require)
         ---@param chisel Item
         ---@param socket_limit integer
         local function use_socket_chisel(pid, owner, chisel, socket_limit)
-            if not chisel or not chisel.alive then return false end
+            if not Hero[pid] or not carried(chisel, pid) then return false end
             socket_limit = math.min(socket_limit, MAX_SOCKETS)
 
             local has_target, has_socketable = get_socket_options(pid, socket_limit)
@@ -155,13 +164,14 @@ OnInit.final("ItemSocketingAbilities", function(Require)
             for i = 1, MAX_INVENTORY_SLOTS do
                 local itm = items[i]
 
-                if is_socket_target(itm, socket_limit) then
+                if is_socket_target(itm, socket_limit, pid) then
                     dw:addButton(GetItemName(itm.obj), itm, BlzGetItemIconPath(itm.obj))
                 end
             end
 
             dw.data[100] = chisel
             dw.data[300] = socket_limit
+            dw.data[400] = Hero[pid]
             if not dw:display() then
                 dw:destroy()
             end

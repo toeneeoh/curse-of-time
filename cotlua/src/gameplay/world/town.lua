@@ -57,6 +57,23 @@ OnInit.final("Town", function(Require)
             local pid = self.pid
             local itm = data
 
+            local carried = false
+            local profile = Profile[pid]
+            local items = profile and profile.hero and profile.hero.items or {}
+            for slot = 1, MAX_INVENTORY_SLOTS do
+                if items[slot] == itm then carried = true; break end
+            end
+            if not carried or not itm.alive or Hero[pid] ~= self.data[5]
+                or itm.level ~= self.data[4] or not ItemIsUpgradeable(itm)
+                or not Town.isPlayerInServiceArea(pid)
+                or GetCurrency(pid, GOLD) < self.data[1]
+                or GetCurrency(pid, PLATINUM) < self.data[2]
+                or GetCurrency(pid, CRYSTAL) < self.data[3] then
+                self:destroy()
+                DisplayTextToPlayer(Player(pid - 1), 0, 0, 'The item, character, location or balance changed. Choose the upgrade again.')
+                return false
+            end
+
             AddCurrency(pid, GOLD, -self.data[1])
             AddCurrency(pid, PLATINUM, -self.data[2])
             AddCurrency(pid, CRYSTAL, -self.data[3])
@@ -100,6 +117,8 @@ OnInit.final("Town", function(Require)
                 dw.data[1] = goldCost
                 dw.data[2] = platCost
                 dw.data[3] = crystalCost
+                dw.data[4] = itm.level
+                dw.data[5] = Hero[pid]
 
                 if GetCurrency(pid, GOLD) >= goldCost and GetCurrency(pid, PLATINUM) >= platCost and GetCurrency(pid, CRYSTAL) >= crystalCost then
                     dw:addButton("Upgrade", itm)

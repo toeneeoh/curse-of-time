@@ -1,6 +1,6 @@
 OnInit.global("HelpText", function()
     INFO_STRING = {
-        [0] = "Use -help <topic> or -info <number>.\nTopics: respawns (1), bosses (2), town (3), hardcore (4), perks (5), proficiency (6), save (7), stats (8), inventory (9), waypoints (10), factions (11), arenas (12).\nUse -commands for the command list.",
+        [0] = "Use -help <topic> or -info <number>.\nTopics: respawns (1), bosses (2), town (3), hardcore (4), perks (5), proficiency (6), save (7), stats (8), inventory (9), waypoints (10), factions (11), arenas (12), sockets (13).\nUse -commands for the command list.",
         "Overworld enemies attempt to respawn 20 seconds after death. Respawns wait while a player hero or unit is within 800 range.",
         "Boss respawns offer Normal, Hard and Impossible. Hard doubles base health/attack scaling and spell damage. Impossible doubles Hard's health/attack scaling again and strengthens existing skills. Hero bosses respawn after 10 minutes; non-hero bosses after 5 minutes.",
         "Town protects heroes from roaming enemies and returns intruders to their spawn. Town services include stash storage, allocation resets and merchants.",
@@ -13,9 +13,10 @@ OnInit.global("HelpText", function()
         "Walk into a discovered waypoint to open its destinations and walk out to close it. Teleport arrivals stay closed until you walk out and enter again. Discoveries last for this game. Expedition Waystones create a replaceable, destructible waypoint usable by allied backpack Teleport.",
         "Factions unlock in Chaos. Join a faction for contracts, rank rewards, shops and events. Click your active contract to abandon it with confirmation and choose another current offer. Paid rerolls change the offers; completed rotations unlock on the next refresh. Changing faction has a ten-minute cooldown.",
         "Use -dungeon for dungeon readiness and -ready to mark yourself ready near an entrance. Every nearby participant must be ready. The Colosseum awards Honor; Infinite Struggle checkpoints can secure reward progress. The PvP merchant offers FFA and two duel arenas; EXIT leaves FFA or forfeits a duel.",
+        "In Chaos, the Evil Shopkeeper sells fixed single-stat gems for one platinum each; enemies can drop gems with one or two rolled properties. Gems require level 175. Buy chisels at the Anvil: Basic inserts into an empty item, Advanced allows up to three sockets. Each insertion consumes one chisel. The Anvil removes a gem intact for 100,000 gold and refines dropped gems. Refinement locks one chosen property; rolls may improve or worsen, and repeated attempts cost more. Purchased gems cannot be refined.",
     }
     local topics = {respawns=1, bosses=2, town=3, hardcore=4, perks=5, proficiency=6,
-        save=7, stats=8, inventory=9, waypoints=10, factions=11, arenas=12}
+        save=7, stats=8, inventory=9, waypoints=10, factions=11, arenas=12, sockets=13}
     function GetHelpText(topic)
         if topic == nil then return INFO_STRING[0] end
         local index = tonumber(topic) or (type(topic) == 'string' and topics[topic:lower()])

@@ -36,7 +36,8 @@ OnInit.global("ItemSchema", function()
                        "ITEM_DISCOUNT", "ITEM_STACK", "ITEM_RARITY",
                        "TOTAL_ATTACK_SPEED", "XP_RATE", "HERO_TIME",
                        "PLAYER_TIME", "STATUS_RESISTANCE",
-                       "ITEM_SPELL_AREA", "ITEM_SPELL_DURATION")
+                       "ITEM_SPELL_AREA", "ITEM_SPELL_DURATION",
+                       "ITEM_DROP_CHANCE")
 
     -- Keep the existing serialized power index; old object formulas remain
     -- readable through the spellboost parser alias.

@@ -22,6 +22,7 @@ OnInit.final("RuntimeItemDefinitions", function(Require)
     ---@field append_stats? fun(item: Item, text: string[], alt_text: string[])
     ---@field initialize_item? fun(item: Item)
     ---@field restore_item? fun(item: Item) Rebuild subsystem presentation after decode.
+    ---@field validate_saved? fun(saved: table): boolean Validate subsystem state before reconstructing a character.
 
     ---@class RuntimeLogicalItemDefinition: RuntimeLogicalItemSpec
     ---@field key string

@@ -3,6 +3,7 @@
 OnInit.final("EvilShopkeeperShop", function(Require)
     Require('PotionService')
     Require('ShopRegistry')
+    Require('Socketables')
 
     local shop_id = FourCC('n01F')
     CreateShop(shop_id, 1000.)
@@ -60,6 +61,17 @@ OnInit.final("EvilShopkeeperShop", function(Require)
     local potions = ShopAddCategory(shop_id,
         "ReplaceableTextures\\CommandButtons\\BTNPotionGreenSmall.blp", "Potions",
         chaos)
+    local gems = ShopAddCategory(shop_id,
+        "ReplaceableTextures\\CommandButtons\\BTNShardOfPower.blp", "Socket Gems", chaos)
+    for index, definition in ipairs(Socketables.getVendorDefinitions()) do
+        ShopAddOffer(shop_id, {
+            key = definition.key, name = definition.name, icon = definition.icon,
+            tooltip = Socketables.getVendorTooltip(index),
+            categories = gems, catalog_visible = chaos, price = {platinum = 1},
+            availability = function() return CHAOS_MODE, 'AVAILABLE IN CHAOS' end,
+            purchase = function(pid) return Socketables.createVendor(index, pid) end,
+        })
+    end
     local name, icon, tooltip = PotionService.getChaosDonorPresentation()
     ShopAddOffer(shop_id, {
         key = "evil_mystery_epic_flask",

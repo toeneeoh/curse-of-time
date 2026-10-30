@@ -1308,6 +1308,10 @@ OnInit.final("Profile", function(Require)
                     or not RuntimeItemDefinitions.fromSaved(raw, saved.extra)) then
                     return false, 'Unknown logical item identity in character data.'
                 end
+                local definition = RuntimeItemDefinitions and RuntimeItemDefinitions.fromSaved(raw, saved.extra)
+                if definition and definition.validate_saved and not definition.validate_saved(saved) then
+                    return false, 'Invalid saved state for ' .. definition.name .. '.'
+                end
                 for _, socket in ipairs(saved.sockets or {}) do
                     local ok, reason = check(socket)
                     if not ok then return false, reason end
