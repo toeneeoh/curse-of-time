@@ -97,8 +97,8 @@ end end
 assert(perfect == 1); GetRandomInt = previous
 
 -- Actual denomination-safe payment and service quote/commit.
-GOLD, PLATINUM, PLAT_VALUE, MAX_INVENTORY_SLOTS = 0, 1, 1000000, 26
-local balance, in_range, fail_remove = {[0] = 500000, [1] = 4}, true, false
+GOLD, PLATINUM, CRYSTAL, PLAT_VALUE, MAX_INVENTORY_SLOTS = 0, 1, 2, 1000000, 26
+local balance, in_range, fail_remove = {[0] = 500000, [1] = 5000, [2] = 5000}, true, false
 GetCurrency = function(_,currency) return balance[currency] end
 AddCurrency = function(_,currency,delta) balance[currency] = balance[currency] + delta end
 SetCurrency = function(_,currency,value) balance[currency] = value end
@@ -113,14 +113,31 @@ source('gameplay/shops/socket_services.lua')
 local function carry(item, slot) item.pid, item.index = 1, slot; Profile[1].hero.items[slot] = item end
 paired.persistent_state = {}; carry(paired, 9)
 local quote = SocketServices.quote(1, paired, 'refine', ITEM_STRENGTH)
-assert(quote.available and quote.price == 100000)
+assert(quote.available and quote.price == 50000000 and quote.crystals == 6)
+assert(SocketServices.formatPrice(quote) == '50 Platinum + 6 Crystals')
+local before_gold, before_platinum, before_crystals = balance[0], balance[1], balance[2]
+balance[2] = 5; assert(not SocketServices.commit(1, quote), 'Refinement ignored insufficient crystals')
+assert(balance[0] == before_gold and balance[1] == before_platinum and paired.persistent_state[1] == nil)
+balance[2] = before_crystals
 quality = 0; assert(SocketServices.commit(1, quote))
+assert(balance[0] == before_gold and balance[1] == before_platinum - 50 and balance[2] == before_crystals - 6)
 assert(paired.cached_stats[ITEM_STRENGTH] < 180 and paired.cached_stats[ITEM_INTELLIGENCE] == 180)
 assert(paired.persistent_state[1] == ITEM_STRENGTH and paired.persistent_state[2] == 1)
 assert(not SocketServices.commit(1, quote), 'Replayed old quote')
 assert(not SocketServices.quote(1, paired, 'refine', ITEM_INTELLIGENCE).available)
 quote = SocketServices.quote(1, paired, 'refine', ITEM_STRENGTH)
-assert(quote.price == 200000)
+assert(quote.price == 100000000 and quote.crystals == 12)
+paired.persistent_state[2] = 1000000
+local capped = SocketServices.quote(1, paired, 'refine', ITEM_STRENGTH)
+assert(capped.price == 500000000 and capped.crystals == 60)
+paired.persistent_state[2] = 1
+carry(high, 11)
+local single = SocketServices.quote(1, high, 'refine', ITEM_DROP_CHANCE)
+assert(single.available and single.price == 25000000 and single.crystals == 3)
+high.persistent_state = {ITEM_DROP_CHANCE, 99}
+single = SocketServices.quote(1, high, 'refine', ITEM_DROP_CHANCE)
+assert(single.price == 250000000 and single.crystals == 30)
+high.persistent_state = {}; Profile[1].hero.items[11] = nil
 in_range = false; assert(not SocketServices.commit(1, quote)); in_range = true
 Hero[1] = {}; assert(not SocketServices.commit(1, quote), 'Repick accepted old quote')
 local fixed = RuntimeItemDefinitions.create(Socketables.getVendorDefinitions()[1]); carry(fixed, 10)
@@ -132,9 +149,11 @@ parent.unsocket = function(self, index)
     local socket = table.remove(self.sockets, index); socket.socketed = false; carry(socket, 9); return socket
 end
 quote = SocketServices.quote(1, parent, 'unsocket', 1); assert(quote.available and quote.socket == paired)
-local gold, plat = balance[0], balance[1]
-fail_remove = true; assert(not SocketServices.commit(1, quote)); assert(balance[0] == gold and balance[1] == plat)
+assert(quote.price == 10000000 and quote.crystals == 5)
+local gold, plat, crystals = balance[0], balance[1], balance[2]
+fail_remove = true; assert(not SocketServices.commit(1, quote)); assert(balance[0] == gold and balance[1] == plat and balance[2] == crystals)
 fail_remove = false; assert(SocketServices.commit(1, quote))
+assert(balance[0] == gold and balance[1] == plat - 10 and balance[2] == crystals - 5)
 assert(parent.alive and paired.alive and #parent.sockets == 0 and Profile[1].hero.items[9] == paired)
 assert(not SocketServices.commit(1, quote), 'Repeated removal accepted')
 parent.sockets = {paired}
@@ -229,6 +248,7 @@ local evil, anvil = ShopRegistry.get(FourCC('n01F')), ShopRegistry.get(FourCC('n
 assert(#evil.offers == 23 and #anvil.offers == 5)
 for index = 1, 22 do
     local offer = evil.offers[index]
+    assert(offer.price.platinum == 50 and offer.price.crystal == 5)
     assert(not offer.catalog_visible() and not offer.availability())
 end
 CHAOS_MODE = true
@@ -240,10 +260,12 @@ end
 assert(anvil.offers[1].purchase(1) and upgrade_calls == 1)
 assert(anvil.offers[2].purchase(1) and granted == 'I00K:0')
 assert(anvil.offers[3].purchase(1) and granted == 'I00U:0')
+assert(anvil.offers[2].price.crystal == nil and anvil.offers[2].price.platinum == 15)
+assert(anvil.offers[3].price.crystal == 100 and anvil.offers[3].price.platinum == nil)
 IsUnitInRange = function() return in_range end
 anvil:setCurrent(1, {})
 Profile[1].hero.items = {}; paired.persistent_state = {}; paired.socketed = false; carry(paired, 9)
-balance[0], balance[1] = 500000, 4
+balance[0], balance[1], balance[2] = 500000, 5000, 5000
 assert(anvil.offers[5].purchase(1) and latest.title == 'Choose a gem to refine')
 local function click(index)
     local dialog = latest; dialog.callback(dialog, index, dialog.choices[index].data)
@@ -254,7 +276,7 @@ gold, plat = balance[0], balance[1]; in_range = false; click(1)
 assert(balance[0] == gold and balance[1] == plat and #paired.persistent_state == 0)
 in_range = true
 assert(SocketServiceDialogs.open(1, 'refine')); click(1); click(1); click(1)
-assert(paired.persistent_state[2] == 1 and balance[0] == gold - 100000)
+assert(paired.persistent_state[2] == 1 and balance[0] == gold and balance[1] == plat - 50 and balance[2] == 4994)
 -- Boss and ordinary-enemy drop routes use the same data-backed factory, and
 -- previews expose the unconditional chance from that provider.
 BossEquipment = {getPool = function() return nil end}

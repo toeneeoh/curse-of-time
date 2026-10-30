@@ -5,14 +5,14 @@ Chaos entry; the existing Forgotten gems and Struggle Gem keep their roles.
 
 The Evil Shopkeeper previously offered eleven pre-Chaos equipment items and a
 30-platinum mystery flask in Chaos. He now also sells the 22 **Cut Gems** below
-for one platinum each during Chaos. They have fixed properties, require level
+for 50 platinum and 5 crystals each during Chaos. They have fixed properties, require level
 175 and cannot be refined. Socketing still uses upgradable equipment targets.
 
-The Anvil retains Upgrade Item and adds Basic Chisels (200,000 gold), Advanced
-Chisels (one platinum), Remove Socket Gem and Refine Socket Gem. Chisels are
+The Anvil retains Upgrade Item and adds Basic Chisels (15 platinum), Advanced
+Chisels (100 crystals), Remove Socket Gem and Refine Socket Gem. Chisels are
 available in Chaos. Each inserts one gem and is consumed only after success.
 Basic Chisels require an empty item; Advanced Chisels permit sockets one to
-three. Removal returns one gem intact for 100,000 gold, requires a compatible
+three. Removal returns one gem intact for 10 platinum and 5 crystals, requires a compatible
 free backpack slot and does not return the chisel used for insertion.
 
 ## Rolls and acquisition
@@ -74,13 +74,22 @@ Only loose dropped gems can be refined; remove a socketed gem first. The first
 refinement locks one of its properties. Later attempts can reroll only that
 property, using the same quality weighting as drops. The other property and the
 gem's identity stay intact. A confirmed roll replaces the old value even if it
-is lower. Cost is 100,000 gold times the attempt number, capped at one million.
-Gold-priced services accept platinum and return exact change.
+is lower. For single-stat gems, cost is 25 platinum and 3 crystals times the
+attempt number, capped at 250 platinum and 30 crystals per attempt. Two-stat
+jewels cost twice as much: 50 platinum/6 crystals initially, up to 500 platinum/
+60 crystals. The monetary part also accepts gold at one million per platinum.
+Gold/platinum charges return exact change; the crystal charge is separate.
+
+Prices were revised against [the source-based earnings audit](SOCKET_ECONOMY_AUDIT.md).
+Basic Chisels remain payable without crystals so first sockets are accessible
+before level-190 boss crystal rewards. The existing 100-Faction-Point Basic
+Chisel offer remains an alternative. Full three-socket gear uses six Basic and
+twelve Advanced Chisels: 90 platinum and 1,200 crystals before the gems themselves.
 
 The selection UI uses the existing paginated DialogWindow and its keyboard-focus
 handling. Every final operation rechecks the living hero, Anvil range, carried
 item identity, property/socket, quoted state and currency. Failed socket removal
-refunds the exact gold/platinum balances. Full bags reject removal before payment.
+refunds the exact gold/platinum balances and the crystal charge. Full bags reject removal before payment.
 
 The 275 definitions cover 22 fixed purchases, 22 rolled single-stat gems and all
 231 unordered pairs. They reuse the existing `I02Q` native carrier and standard

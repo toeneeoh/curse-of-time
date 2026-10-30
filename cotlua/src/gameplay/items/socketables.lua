@@ -5,7 +5,15 @@ OnInit.final("Socketables", function(Require)
     Require('Items')
     Require('StatSchema')
 
-    Socketables = {LEVEL = 175}
+    Socketables = {
+        LEVEL = 175,
+        VENDOR_PRICE = {platinum = 50, crystal = 5},
+        BASIC_CHISEL_PRICE = {platinum = 15},
+        ADVANCED_CHISEL_PRICE = {crystal = 100},
+        UNSOCKET_GOLD = 10000000, UNSOCKET_CRYSTALS = 5,
+        REFINE_GOLD_STEP = 25000000, REFINE_CRYSTAL_STEP = 3,
+        REFINE_MAX_STEPS = 10,
+    }
     local S = Socketables
     local icon = 'ReplaceableTextures\\CommandButtons\\BTNShardOfPower.blp'
     -- IDs are authored save identities: append entries, never reorder/reuse.

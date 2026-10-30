@@ -67,7 +67,7 @@ OnInit.final("EvilShopkeeperShop", function(Require)
         ShopAddOffer(shop_id, {
             key = definition.key, name = definition.name, icon = definition.icon,
             tooltip = Socketables.getVendorTooltip(index),
-            categories = gems, catalog_visible = chaos, price = {platinum = 1},
+            categories = gems, catalog_visible = chaos, price = Socketables.VENDOR_PRICE,
             availability = function() return CHAOS_MODE, 'AVAILABLE IN CHAOS' end,
             purchase = function(pid) return Socketables.createVendor(index, pid) end,
         })

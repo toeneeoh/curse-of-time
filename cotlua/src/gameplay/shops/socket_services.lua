@@ -42,7 +42,7 @@ OnInit.final("SocketServices", function(Require)
             end
             if not free then quote.reason = 'Free a backpack slot for the removed gem.'; return quote end
             quote.socket = socket
-            quote.price = 100000
+            quote.price, quote.crystals = Socketables.UNSOCKET_GOLD, Socketables.UNSOCKET_CRYSTALS
         elseif operation == 'refine' then
             if not Socketables.isRolled(item) then quote.reason = 'Fixed gems cannot be refined.'; return quote end
             local allowed = false
@@ -55,9 +55,13 @@ OnInit.final("SocketServices", function(Require)
             end
             quote.quality_index = item.data.quality_index[choice]
             quote.quality = item.quality[quote.quality_index]
-            quote.price = 100000 * math.min(10, quote.attempts + 1)
+            local properties = #Socketables.getProperties(item)
+            local steps = math.min(Socketables.REFINE_MAX_STEPS, quote.attempts + 1) * properties
+            quote.price = Socketables.REFINE_GOLD_STEP * steps
+            quote.crystals = Socketables.REFINE_CRYSTAL_STEP * steps
         else quote.reason = 'Unknown socket service.'; return quote end
         if not CanAffordGold(pid, quote.price) then quote.reason = 'Not enough gold.'; return quote end
+        if GetCurrency(pid, CRYSTAL) < quote.crystals then quote.reason = 'Not enough crystals.'; return quote end
         quote.available = true
         return quote
     end
@@ -65,16 +69,18 @@ OnInit.final("SocketServices", function(Require)
         if not expected or expected.pid ~= pid or expected.hero ~= Hero[pid] then return false, 'That character has changed.' end
         local quote = S.quote(pid, expected.item, expected.operation, expected.choice)
         if not quote.available then return false, quote.reason end
-        for _, key in ipairs({'price', 'socket', 'quality', 'locked', 'attempts'}) do
+        for _, key in ipairs({'price', 'crystals', 'socket', 'quality', 'locked', 'attempts'}) do
             if quote[key] ~= expected[key] then return false, 'The item or price changed. Choose the service again.' end
         end
         local gold, platinum = GetCurrency(pid, GOLD), GetCurrency(pid, PLATINUM)
         if not ChargePlayer(pid, quote.price) then return false, 'Not enough gold.' end
+        AddCurrency(pid, CRYSTAL, -quote.crystals)
         local item = quote.item
         if quote.operation == 'unsocket' then
             if not item:unsocket(quote.choice) then
                 AddCurrency(pid, GOLD, gold - GetCurrency(pid, GOLD))
                 AddCurrency(pid, PLATINUM, platinum - GetCurrency(pid, PLATINUM))
+                AddCurrency(pid, CRYSTAL, quote.crystals)
                 return false, 'The gem could not be removed.'
             end
         else
@@ -85,5 +91,8 @@ OnInit.final("SocketServices", function(Require)
         NotifyItemChanged(pid)
         SoundHandler('Sound\\Interface\\HeroDropItem1.flac', false, Player(pid - 1), nil)
         return true
+    end
+    function S.formatPrice(quote)
+        return (quote.price // 1000000) .. ' Platinum + ' .. quote.crystals .. ' Crystals'
     end
 end, Debug and Debug.getLine())

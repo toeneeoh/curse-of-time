@@ -30,7 +30,7 @@ OnInit.final("SocketServiceDialogs", function(Require)
             or '|nThe removed gem is returned intact to your backpack. Chisels are still needed to insert it again.'
         local confirm = DialogWindow.create(pid,
             (data.operation == 'refine' and 'Refine ' .. STAT_TAG[data.choice].tag
-                or 'Remove ' .. quote.socket:name()) .. ' for ' .. quote.price .. ' Gold?' .. warning,
+                or 'Remove ' .. quote.socket:name()) .. ' for ' .. SocketServices.formatPrice(quote) .. '?' .. warning,
             commit, 'socket-service-confirm')
         confirm:addButton('Confirm', quote)
         return confirm:display()
