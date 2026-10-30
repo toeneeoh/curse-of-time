@@ -105,19 +105,21 @@ OnInit.final("ShopServices", function(Require)
         if item.charges >= capacity then return result(false, "FULL") end
         if RECHARGE_COOLDOWN[pid] >= 1 then return result(false, "COOLDOWN") end
 
-        local percentage = Profile[pid].hero.hardcore > 0 and 0.03 or 0.01
+        local rate = Profile[pid].hero.hardcore > 0 and 3 or 1
         local player_gold = GetCurrency(pid, GOLD)
-        local platinum_fraction = GetCurrency(pid, PLATINUM) * percentage
+        local platinum = GetCurrency(pid, PLATINUM)
+        local fractional_platinum = (platinum % 100) * rate
         local quote = result(true)
         quote.item = item
-        quote.gold = R2I(ItemData[item.id][ITEM_COST] * 100 * percentage
-            + player_gold * percentage
-            + (platinum_fraction - R2I(platinum_fraction)) * 1000000)
-        quote.platinum = R2I(platinum_fraction)
+        quote.gold = math.floor(ItemData[item.id][ITEM_COST] * rate)
+            + (player_gold // 100) * rate + ((player_gold % 100) * rate) // 100
+            + (fractional_platinum % 100) * 10000
+        quote.platinum = (platinum // 100) * rate + fractional_platinum // 100
         local savings = math.min(.50, bonuses.recharge_discount or 0.)
         -- Keep the platinum cost and denomination split intact. The perk
         -- discounts gold only, so taking it cannot raise the gold required.
-        quote.gold = math.floor(quote.gold * (1. - savings))
+        local retained = 10000 - math.floor(savings * 10000. + .5)
+        quote.gold = (quote.gold // 10000) * retained + ((quote.gold % 10000) * retained) // 10000
         quote.maximum_charges = capacity
         if player_gold < quote.gold or GetCurrency(pid, PLATINUM) < quote.platinum then
             quote.available = false

@@ -24,6 +24,7 @@ OnInit.final("Commands", function(Require)
     IS_TAUNT_DISABLED  = {} ---@type boolean[]
 
     local VOTING_TYPE = 0
+    local vote_generation = 0
     local I_VOTED     = {} ---@type boolean[] 
 
     local CMD_LIST
@@ -36,14 +37,21 @@ OnInit.final("Commands", function(Require)
 
     CMD_LIST = {
         ["-commands"] = function(p, pid, args)
-            DisplayTimedTextToPlayer(p, 0, 0, 30, "|cffffcc00Commands are located in F9.|r")
+            DisplayTimedTextToPlayer(p, 0, 0, 60, COMMAND_HELP)
         end,
         ["-stats"] = function(p, pid, args)
-            local tpid = tonumber(args[2])
-
-            tpid = tpid or GetPlayerId(p) + 1
-
-            STAT_WINDOW.display(Hero[tpid] or PLAYER_SELECTED_UNIT[tpid], pid)
+            local tpid = pid
+            if args[2] then tpid = tonumber(args[2]) end
+            if not tpid or tpid % 1 ~= 0 or tpid < 1 or tpid > PLAYER_CAP then
+                DisplayTextToPlayer(p, 0, 0, 'Choose a valid player number.')
+                return
+            end
+            local unit = Hero[tpid] or PLAYER_SELECTED_UNIT[tpid]
+            if not unit or GetUnitTypeId(unit) == 0 then
+                DisplayTextToPlayer(p, 0, 0, 'That player has no unit to inspect.')
+                return
+            end
+            STAT_WINDOW.display(unit, pid)
         end,
         ["-clear"] = function(p, pid, args)
             if p == GetLocalPlayer() then
@@ -97,16 +105,18 @@ OnInit.final("Commands", function(Require)
             end
         end,
         ["-cam"] = function(p, pid, args)
-            if args[2] then
-                local _, _, zoom, lock = args[2]:find("(%d+)%s.([lL])")
-
-                if zoom then
-                    SetCameraZoom(pid, MathClamp(tonumber(zoom), 100, 3000))
-                    if string.lower(lock) == "l" then
-                        SetCameraLocked(pid, true)
-                    end
-                end
+            local zoom = args[2] and tonumber(args[2])
+            local lock = args[3] and args[3]:lower() == 'l'
+            if not zoom and args[2] then
+                local digits = args[2]:match('^(%d+)[lL]$')
+                zoom, lock = tonumber(digits), digits ~= nil
             end
+            if not zoom or zoom ~= zoom or zoom == math.huge or zoom == -math.huge then
+                DisplayTextToPlayer(p, 0, 0, 'Use -cam <zoom> [l], with zoom from 100 to 3000.')
+                return
+            end
+            SetCameraZoom(pid, MathClamp(zoom, 100, 3000))
+            if lock then SetCameraLocked(pid, true) end
         end,
         ["-hotkeys"] = function(p, pid, args) ChangeHotkeys(pid) end,
         ["-zml"] = function(p, pid, args, cmd)
@@ -127,8 +137,7 @@ OnInit.final("Commands", function(Require)
             end
         end,
         ["-info"] = function(p, pid, args)
-            local index = (args[2] and S2I(args[2])) or 1
-            DisplayTimedTextToPlayer(p, 0, 0, 30, INFO_STRING[index])
+            DisplayTimedTextToPlayer(p, 0, 0, 60, GetHelpText(args[2]))
         end,
         ["-unstuck"] = function(p, pid, args)
             if GetLocalPlayer() == p then
@@ -174,6 +183,7 @@ OnInit.final("Commands", function(Require)
 
                     U = U.next
                 end
+                dw:display()
             end
         end,
         ["-repick"] = function(p, pid, args)
@@ -197,6 +207,7 @@ OnInit.final("Commands", function(Require)
     }
 
     --alternate syntax
+    CMD_LIST["-help"] = CMD_LIST["-info"]
     CMD_LIST["-cl"] = CMD_LIST["-clear"]
     CMD_LIST["-clr"] = CMD_LIST["-clear"]
 
@@ -228,9 +239,18 @@ end
 local function votekick()
     ResetVote()
     VOTING_TYPE = 2
+    vote_generation = vote_generation + 1
+    local generation = vote_generation
+    TimerQueue:callDelayed(60., function()
+        if generation ~= vote_generation or VOTING_TYPE ~= 2 then return end
+        VOTING_TYPE = 0
+        vote_generation = vote_generation + 1
+        BlzFrameSetVisible(VOTING_BACKDROP, false)
+        DisplayTextToForce(FORCE_PLAYING, 'Votekick expired without enough votes.')
+    end)
     vote_yay = 1
     vote_nay = 1
-    DisplayTimedTextToForce(FORCE_PLAYING, 30, "Voting to kick player " + User[vk_target - 1].nameColored .. " has begun.")
+    DisplayTimedTextToForce(FORCE_PLAYING, 30, "Voting to kick player " .. User[vk_target - 1].nameColored .. " has begun.")
     BlzFrameSetTexture(VOTING_BACKDROP, "war3mapImported\\afkUI_3.dds", 0, true)
 
     local id = GetPlayerId(GetLocalPlayer()) + 1
@@ -263,7 +283,7 @@ end
 local function VotingMenu()
     local pid = GetPlayerId(GetTriggerPlayer()) + 1 ---@type integer 
 
-    if not I_VOTED[pid] then
+    if VOTING_TYPE == 2 and pid ~= vk_target and pid ~= vk_source and not I_VOTED[pid] then
         I_VOTED[pid] = true
         return true
     end
@@ -275,6 +295,8 @@ local function check_vote()
     if VOTING_TYPE == 2 then
         if (vote_yay + vote_nay) >= User.AmountPlaying then
             VOTING_TYPE = 0
+            vote_generation = vote_generation + 1
+            BlzFrameSetVisible(VOTING_BACKDROP, false)
 
             if vote_yay > vote_nay then
                 DisplayTextToForce(FORCE_PLAYING, User[vk_target - 1].nameColored .. " has been kicked from the game.")
@@ -344,6 +366,11 @@ roll_function = function(pid)
     end
 end
 
+local hero_commands = {}
+for _, command in ipairs({'-suicide', '-tome', '-pf', '-proficiency', '-prof'}) do
+    hero_commands[CMD_LIST[command]] = true
+end
+
 ---@type fun(): boolean
 local function CustomCommands()
     local cmd = GetEventPlayerChatString() ---@type string 
@@ -356,8 +383,13 @@ local function CustomCommands()
         args[#args + 1] = arg
     end
 
-    if CMD_LIST[args[1]] then
-        CMD_LIST[args[1]](p, pid, args, cmd)
+    local command = args[1] and CMD_LIST[args[1]:lower()]
+    if command then
+        if hero_commands[command] and not Hero[pid] then
+            DisplayTextToPlayer(p, 0, 0, 'Choose an active hero before using this command.')
+        else
+            command(p, pid, args, cmd)
+        end
     end
 
     return false

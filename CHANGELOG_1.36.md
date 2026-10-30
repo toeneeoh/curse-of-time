@@ -51,6 +51,9 @@ Verification notes and remaining editorial checks are kept in
 
 ## Interface and Controls
 
+- Added named help topics through `-help`, updated progression and save guidance, and made `-commands` show the command list directly.
+- Fixed normal `-cam <zoom>` input, guarded invalid inspection and pre-hero commands, and repaired votekick selection, duplicate votes and expired votes.
+- Made flask recharge pricing exact across gold and platinum balances, including Hardcore rates and perk discounts.
 - Stat-allocation feedback sounds now finish naturally instead of being repeatedly stopped and restarted during rapid clicks.
 
 - Added a new hero-selection interface.
