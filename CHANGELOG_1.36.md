@@ -90,6 +90,7 @@ Verification notes and remaining editorial checks are kept in
 
 - Added Cave Voyagers, Stormwatch, and Ashen Vanguard, each with themed quests, rank blessings, and its own shop.
 - Faction membership, rank progress, unspent Faction Points, and completed quest rotations save with the character.
+- Clicking an active faction contract now offers confirmed abandonment, allowing another current offer without rerolling the rotation. Expired offer prompts cannot accept an old contract.
 - Added rotating faction contracts.
 - Players may change factions after the switching cooldown.
 - Fixed duplicate faction warnings and prompts from a single selection.
@@ -297,6 +298,8 @@ Verification notes and remaining editorial checks are kept in
 - Fixed automatic profile loading reading the blank header instead of the saved code, and saved hotkeys depending on registration order.
 - Fixed Warcraft's 32-bit integer limits rejecting valid character saves and high-bit item/hash data. Old beta profiles now receive a distinct incompatibility message.
 - Fixed high platinum balances incorrectly failing gold-priced purchases, stash upgrades, flask services, and stat resets. Backpack upgrades now accept either denomination and return the correct change.
+- The goddess portal now counts three distinct keys; collecting the same key repeatedly cannot complete it.
+- Struggle reward conversions preserve the higher existing rank, protect socketed rings, and retain the old reward and claim if a replacement cannot be granted.
 - The Evil Shopkeeper's Brother gives hints about the Evil Shopkeeper's location.
 - Improved town protection against roaming overworld/event enemies.
 - Fixed repeated boss-party scaling accumulating across encounters.

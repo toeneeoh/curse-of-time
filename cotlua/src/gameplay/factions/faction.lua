@@ -71,6 +71,7 @@ OnInit.final("Faction", function(Require)
 
     local quest_count = 1
     local pending_quest = {}
+    local pending_abandon = {}
     local active_quest = {}
     local quest_progress = __jarray(0)
     local quest_unique_progress = {}
@@ -331,6 +332,7 @@ OnInit.final("Faction", function(Require)
             active_quest[pid]:on_end(pid, false)
         end
         pending_quest[pid] = nil
+        pending_abandon[pid] = nil
         active_quest[pid] = nil
         quest_progress[pid] = 0
         quest_unique_progress[pid] = nil
@@ -647,6 +649,12 @@ OnInit.final("Faction", function(Require)
     local function accept_quest(pid)
         local quest = pending_quest[pid]
         if not quest then return false end
+        pending_quest[pid] = nil
+        if not player_faction[pid] or active_quest[pid] or rotation_completed[pid]
+            or not Quest.quests[pid] or Quest.quests[pid][quest.diff] ~= quest then
+            DisplayTextToPlayer(Player(pid - 1), 0., 0., 'This contract offer has changed. Choose a current offer.')
+            return false
+        end
 
         active_quest[pid] = quest
         pending_quest[pid] = nil
@@ -697,8 +705,10 @@ OnInit.final("Faction", function(Require)
             return false
         end
 
+        amount = amount or 1
+        if type(amount) ~= 'number' or amount <= 0 or amount >= math.huge or amount ~= amount then return false end
         local old_progress = quest_progress[pid]
-        local progress = math.min(quest.goal, old_progress + (amount or 1))
+        local progress = old_progress + math.min(quest.goal - old_progress, amount)
         quest_progress[pid] = progress
         -- Fractional progress is retained for normalized kill/healing goals,
         -- but presentation only needs to refresh when the visible integer moves.
@@ -719,7 +729,7 @@ OnInit.final("Faction", function(Require)
     ---@param key integer|string
     function Quest.progressUnique(pid, kind, key)
         local quest = active_quest[pid]
-        if not quest or quest.kind ~= kind then
+        if not quest or quest.kind ~= kind or key == nil then
             return false
         end
         local seen = quest_unique_progress[pid]
@@ -811,9 +821,40 @@ OnInit.final("Faction", function(Require)
         return true
     end
 
+    ---Leaves the current contract without rerolling offers or changing the rotation.
+    function Quest.abandon(pid, expected)
+        local quest = active_quest[pid]
+        if not quest or (expected and expected ~= quest) then return false end
+        active_quest[pid], pending_quest[pid], pending_abandon[pid] = nil, nil, nil
+        quest_progress[pid], quest_unique_progress[pid] = 0, nil
+        quest:on_end(pid, false)
+        if view then
+            for index, offer in ipairs(Quest.quests[pid] or {}) do view.refreshQuest(pid, index, offer) end
+            view.refreshFaction(player_faction[pid], pid)
+            view.refreshRotation(pid)
+        end
+        DisplayTextToPlayer(Player(pid - 1), 0., 0., 'Contract abandoned: ' .. quest.name .. '. Choose another available offer.')
+        return true
+    end
+
+    local function abandon_quest(pid)
+        local pending = pending_abandon[pid]
+        pending_abandon[pid] = nil
+        if not pending or pending.hero ~= Hero[pid] then return false end
+        return Quest.abandon(pid, pending.quest)
+    end
+
     ---@param pid integer
     ---@param index integer
     function Quest.select(pid, index)
+        if type(index) ~= 'number' or index % 1 ~= 0 or index < 1 or index > 3 then return end
+        local active = active_quest[pid]
+        if active and active.diff == index then
+            if view and view.promptAbandon and view.promptAbandon(active, pid, abandon_quest) then
+                pending_abandon[pid] = {quest = active, hero = Hero[pid]}
+            end
+            return
+        end
         local quest = Quest.quests[pid] and Quest.quests[pid][index]
         if quest and not active_quest[pid] and not rotation_completed[pid]
             and not (completed_offers[pid] and completed_offers[pid][quest.id])

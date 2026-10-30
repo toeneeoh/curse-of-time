@@ -550,6 +550,14 @@ OnInit.final("FactionView", function(Require)
         })
     end
 
+    function view.promptAbandon(quest, pid, callback)
+        return PromptFrame.create(pid, {
+            name = 'Abandon ' .. quest.name .. '?',
+            desc = 'Contract progress will be lost. You can choose another current offer; the next rotation arrives on its usual timer.',
+            func = callback,
+        })
+    end
+
     function view.questAccepted(pid, accepted, quests)
         if GetLocalPlayer() ~= Player(pid - 1) then return end
         for index = 1, 3 do
@@ -570,7 +578,7 @@ OnInit.final("FactionView", function(Require)
         BlzFrameSetText(box.text, "|cffffcc00" .. quest.name .. "|r\n"
             .. display_progress .. " / " .. quest.goal)
         box.icon:setTooltipText(quest.desc .. "\n\n|cffffcc00Progress:|r "
-            .. display_progress .. " / " .. quest.goal)
+            .. display_progress .. " / " .. quest.goal .. "\nClick this contract to abandon it.")
     end
 
     function view.questCompleted(pid, quest)

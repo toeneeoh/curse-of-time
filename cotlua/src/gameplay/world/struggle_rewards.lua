@@ -134,6 +134,9 @@ OnInit.final("StruggleRewards", function(Require)
 
         local rank = rank_from_wave(wave)
         local existing = find_reward(pid)
+        if existing and existing.id ~= (gem and GEM_ID or RING_ID) and #(existing.sockets or {}) > 0 then
+            return false, "REMOVE SOCKETS"
+        end
         if existing and existing.level >= rank
             and existing.id == (gem and GEM_ID or RING_ID) then
             return false, "NO UPGRADE"
@@ -153,14 +156,14 @@ OnInit.final("StruggleRewards", function(Require)
         local rank = rank_from_wave(wave)
         local rawcode = gem and GEM_ID or RING_ID
         local existing = find_reward(pid)
+        if existing then rank = math.max(rank, existing.level) end
 
         if existing and existing.id == rawcode then
             existing:lvl(math.max(existing.level, rank))
         else
-            if existing then
-                existing:destroy()
-            end
-            grant(pid, rawcode, rank)
+            local ok, awarded = pcall(grant, pid, rawcode, rank)
+            if not ok or not awarded then return false, "GRANT FAILED" end
+            if existing then existing:destroy() end
         end
 
         return Struggle.consumeClaim(pid, wave)
@@ -194,8 +197,9 @@ OnInit.final("StruggleRewards", function(Require)
 
         local ring = find_reward(pid)
         local rank = clamp_rank(ring.level)
+        local ok, awarded = pcall(grant, pid, GEM_ID, rank)
+        if not ok or not awarded then return false, "GRANT FAILED" end
         ring:destroy()
-        grant(pid, GEM_ID, rank)
         return true
     end
 

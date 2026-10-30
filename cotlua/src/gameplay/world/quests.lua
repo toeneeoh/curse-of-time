@@ -34,23 +34,25 @@ OnInit.final("Quests", function(Require)
     do
         Key_Quest = CreateQuestBJ(bj_QUESTTYPE_OPT_UNDISCOVERED, "The Goddesses' Keys", "An angel looking figure stops you in your tracks after you defeated the god slayer, telling you to bring him three keys before he opens up a portal to the gods. One key is hidden in a cave, one is earned by protecting town, and one is held by a troll.", "ReplaceableTextures\\CommandButtons\\BTN3M3.blp")
         local keys = 0
+        local collected_keys = {}
+        local function collect_key(id, description)
+            if collected_keys[id] then return end
+            collected_keys[id] = true
+            keys = keys + 1
+            DisplayTextToForce(FORCE_PLAYING, "  - |cff808080" .. description .. "|r (" .. keys .. "/3)")
+            StartSound(bj_questItemAcquiredSound)
+        end
 
         ITEM_LOOKUP[FourCC('I040')] = function()
-            DisplayTextToForce(FORCE_PLAYING, "  - |cff808080Retrieve the Key of Redemption|r")
-			StartSound(bj_questItemAcquiredSound)
-            keys = keys + 1
+            collect_key(FourCC('I040'), 'Retrieve the Key of Redemption')
         end
 
         ITEM_LOOKUP[FourCC('I041')] = function()
-            DisplayTextToForce(FORCE_PLAYING, "  - |cff808080Retrieve the Key of Valor|r")
-			StartSound(bj_questItemAcquiredSound)
-            keys = keys + 1
+            collect_key(FourCC('I041'), 'Retrieve the Key of Valor')
         end
 
         ITEM_LOOKUP[FourCC('I042')] = function()
-            DisplayTextToForce(FORCE_PLAYING, "  - |cff808080Retrieve the Key of Devotion|r")
-			StartSound(bj_questItemAcquiredSound)
-            keys = keys + 1
+            collect_key(FourCC('I042'), 'Retrieve the Key of Devotion')
         end
 
         ON_BUY_LOOKUP[FourCC('I00Y')] = function(u, b, pid, itm)

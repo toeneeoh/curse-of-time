@@ -161,6 +161,7 @@ OnInit.global("ItemHelpers", function(Require)
     function PlayerAddItemById(pid, id)
         local _, rawcode, level = GetItem(id)
         local item = ItemRuntime.create(rawcode, GetUnitX(Hero[pid]), GetUnitY(Hero[pid]))
+        if not item then return nil end
         item.owner = Player(pid - 1)
         item.pid = pid
 
