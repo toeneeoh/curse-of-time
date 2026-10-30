@@ -43,6 +43,8 @@ storage service: `test_save_format`, `test_profile_record`, `test_profile_flow`,
 `test_save_storage`, `test_save_startup`, `test_save_reconstruction`, plus the
 existing character/inventory/perk/stat suites. These use mocked Warcraft APIs;
 they do not close the native acceptance gate.
+Require the two number-layout checks in `tools/check_persistence_runtimes.py`:
+the first desktop-only pass missed Warcraft's 32-bit unsigned-word rejection.
 
 Record these native results for the candidate revision:
 

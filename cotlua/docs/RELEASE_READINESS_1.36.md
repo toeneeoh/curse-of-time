@@ -14,7 +14,8 @@ Persistence baseline and regression evidence were updated October 30, 2026.
 
 | Check | Result | Limit |
 | --- | --- | --- |
-| Standalone Lua regressions | **73 / 73 pass** | Native APIs are mocked; includes public-format persistence, migrations, corruption, write failure/recovery and startup/menu flows. |
+| Standalone Lua regressions | **74 / 74 pass** | Native APIs are mocked; includes public-format persistence, migrations, corruption, write failure/recovery and startup/menu flows. |
+| Persistence number-layout checks | **10 / 10 suites on both 32-bit and 64-bit Lua** | Checks signed bitfields and float layout; does not execute Warcraft natives. |
 | JavaScript regression/asset suites | **9 / 9 pass** | Includes native-region preservation, new release objects, waypoint imports and Scarab render chunks; no engine rendering. |
 | LuaLS error diagnostics | **314 modules, no errors** | Static diagnostics do not execute Warcraft. |
 | Static architecture check | **307 manifest entries / 305 named initializers pass** | Separate from the in-game `ArchitectureTests.run()` suite. |

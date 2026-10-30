@@ -1585,6 +1585,18 @@ OnInit.final("ArchitectureTests", function(Require)
         return true
     end)
 
+    ArchitectureTests.register("save words preserve 32-bit bitfields", function()
+        local values = {0, 0x7FFFFFFF, 0x80000000, 0xFFFFFFFF}
+        local decoded, reason = Decompile(Compile(1, values), Player(0))
+        if not decoded then return false, reason end
+        for index, value in ipairs(values) do
+            if (decoded[index] & 0xFFFFFFFF) ~= (value & 0xFFFFFFFF) then
+                return false, 'save bitfield changed at index ' .. index
+            end
+        end
+        return true
+    end)
+
     ArchitectureTests.register("unknown character version is rejected",
                                function()
         local hero = HeroData.create()

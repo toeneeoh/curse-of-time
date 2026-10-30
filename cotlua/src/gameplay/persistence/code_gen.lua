@@ -1,6 +1,7 @@
 -- First public-release codec. No beta decoder and no gameplay RNG use.
 OnInit.global("CodeGen", function(Require)
     Require('SaveIntegrity')
+    Require('SaveFormat')
     local alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'
     local reverse = {}
     for i = 1, #alphabet do reverse[alphabet:sub(i, i)] = i - 1 end
@@ -44,8 +45,8 @@ OnInit.global("CodeGen", function(Require)
         local bytes = {}
         for i = 1, #data do
             local value = data[i]
-            assert(type(value) == 'number' and value % 1 == 0 and value >= 0
-                and value <= 0xFFFFFFFF, 'Invalid save value at ' .. i)
+            assert(SaveFormat.word(value), 'Invalid save value at ' .. i .. ': ' .. tostring(value))
+            value = math.tointeger(value) & 0xFFFFFFFF
             repeat
                 local byte = value & 127
                 value = value >> 7

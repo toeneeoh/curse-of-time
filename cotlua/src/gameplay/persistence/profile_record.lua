@@ -22,7 +22,10 @@ OnInit.global("ProfileRecord", function(Require)
         end
         local ids = {}
         for id in pairs(hotkeys) do ids[#ids + 1] = id end
-        table.sort(ids)
+        table.sort(ids, function(a, b)
+            local ah, bh = (a >> 31) & 1, (b >> 31) & 1
+            return ah ~= bh and ah < bh or (ah == bh and (a & 0x7FFFFFFF) < (b & 0x7FFFFFFF))
+        end)
         keys[1] = #ids
         for _, id in ipairs(ids) do keys[#keys + 1], keys[#keys + 2] = id, hotkeys[id] end
         for i = 1, PROFILE_PERK_NODE_WORDS do progress[#progress + 1] = profile.perk_node_words[i] or 0 end
@@ -44,7 +47,7 @@ OnInit.global("ProfileRecord", function(Require)
             index = index + 1
             if occupied ~= 0 and occupied ~= 1 then return nil, 'Invalid character slot record.' end
             if occupied == 1 then
-                if not slots[index] or not slots[index + 1] or slots[index] > 1 or slots[index + 1] > 3 then
+                if not SaveFormat.integer(slots[index], 0, 1) or not SaveFormat.integer(slots[index + 1], 0, 3) then
                     return nil, 'Invalid saved character milestone summary.'
                 end
                 result.slot_summaries[slot] = {hardcore = slots[index], perk_milestones = slots[index + 1]}
@@ -52,14 +55,14 @@ OnInit.global("ProfileRecord", function(Require)
                 local hash = {}
                 for i = 1, 8 do
                     if not slots[index] then return nil, 'Truncated character fingerprint.' end
-                    hash[i] = string.format('%08x', slots[index])
+                    hash[i] = string.format('%08x', slots[index] & 0xFFFFFFFF)
                     index = index + 1
                 end
                 result.slot_hashes[slot] = table.concat(hash)
             end
         end
         if index ~= #slots + 1 then return nil, 'Unexpected character slot data.' end
-        if not keys[1] or keys[1] > 128 or #keys ~= 1 + keys[1] * 2 then return nil, 'Invalid hotkey section.' end
+        if not SaveFormat.integer(keys[1], 0, 128) or #keys ~= 1 + keys[1] * 2 then return nil, 'Invalid hotkey section.' end
         for i = 2, #keys, 2 do
             if result.hotkeys[keys[i]] or not validate_key(keys[i + 1]) then return nil, 'Invalid saved hotkey.' end
             result.hotkeys[keys[i]] = keys[i + 1]
@@ -67,11 +70,12 @@ OnInit.global("ProfileRecord", function(Require)
         if #progress ~= 4 + PROFILE_PERK_NODE_WORDS or progress[4] ~= PROFILE_PERK_NODE_WORDS then
             return nil, 'Invalid profile progression length.'
         end
-        if progress[1] > 10000000 or progress[2] > 100000 or progress[3] > 1 then return nil, 'Invalid profile progression.' end
+        if not SaveFormat.integer(progress[1], 0, 10000000) or not SaveFormat.integer(progress[2], 0, 100000)
+            or not SaveFormat.integer(progress[3], 0, 1) then return nil, 'Invalid profile progression.' end
         result.total_time, result.perk_budget_seen, result.perk_reset_available = progress[1], progress[2], progress[3]
         for i = 1, PROFILE_PERK_NODE_WORDS do
             local word = progress[4 + i]
-            if word > 0x3FFFFFFF then return nil, 'Invalid perk allocation bits.' end
+            if not SaveFormat.integer(word, 0, 0x3FFFFFFF) then return nil, 'Invalid perk allocation bits.' end
             result.perk_node_words[i] = word
         end
         return result

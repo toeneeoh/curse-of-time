@@ -80,9 +80,9 @@ OnInit.final("SaveLoad", function(Require)
             Profile.notifyStorageChanged(pid)
         end
     end
-    local function profile_failure(pid, reason)
+    local function profile_failure(pid, reason, recovery)
         PersistenceLoadErrors[pid] = 'Profile was not loaded: ' .. reason
-            .. ' No characters were loaded. Restore a complete matching backup folder.'
+            .. ' No characters were loaded. ' .. (recovery or 'Restore a complete matching backup folder.')
         say(pid, PersistenceLoadErrors[pid])
         finish(pid)
     end
@@ -102,7 +102,10 @@ OnInit.final("SaveLoad", function(Require)
             return false
         end
         local reason = SaveFormat.fileError(code)
-        if reason then profile_failure(pid, reason); return false end
+        if reason then
+            profile_failure(pid, reason, code == '!legacy' and 'Start a new profile for this version; old beta saves cannot be imported.' or nil)
+            return false
+        end
         if not Profile.load(code, pid) then finish(pid); return false end
         local profile = Profile[pid]
         profile.loading = true

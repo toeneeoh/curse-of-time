@@ -27,10 +27,16 @@ local function malformed(id, values)
     return decode(F.write(F.PROFILE, sections))
 end
 assert(not malformed(1, {40, 9}), 'Invalid occupied flag accepted')
+assert(not malformed(1, {40, -1}), 'Negative occupied flag accepted')
+assert(not malformed(2, {-1}), 'Negative hotkey count accepted')
 assert(not malformed(2, {1, 12, 0xFFFFFFFF}), 'Invalid key accepted')
 assert(not malformed(2, {2, 12, 66, 12, 73}), 'Duplicate hotkey accepted')
 local progress = {}; for i, value in ipairs(record.sections[3].values) do progress[i] = value end
 progress[3] = 2; assert(not malformed(3, progress), 'Invalid reset flag accepted')
+progress[3], progress[1] = 1, -1
+assert(not malformed(3, progress), 'Negative playtime accepted')
+progress[1], progress[#progress] = 1234, -1
+assert(not malformed(3, progress), 'Negative perk word accepted')
 progress[3] = 1; progress[#progress] = 0x40000000
 assert(not malformed(3, progress), 'Overflowing perk word accepted')
 -- Exercise the actual profile loader, including no mutations on invalid input.

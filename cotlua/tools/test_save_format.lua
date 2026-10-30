@@ -30,7 +30,8 @@ for n = 1, 500 do
     assert(ok and not value)
 end
 assert(F.code(F.file(code)) == code and F.code(F.file(code) .. '\n') == code)
-assert(F.code(nil) == '!missing' and F.code('') == '!format')
+assert(F.code(nil) == '!missing' and F.code('') == '!empty')
+assert(F.code('\nOldBetaCode') == '!legacy')
 assert(F.code('\n' .. code) == '!format' and F.code('COTN SAVE 1\n' .. code .. '\nextra') == '!format')
 local hero = HeroData.create(); hero.id, hero.level = 1, 75
 local values = hero:values()

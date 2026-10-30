@@ -54,7 +54,7 @@ local function scenario(mode)
         sync_data = message[2]; messages[message[1]]()
     end
     if mode == 'ok' then
-        assert(loads == 1 and preloads[1] == 'character-code' and preloads[3] == '!format')
+        assert(loads == 1 and preloads[1] == 'character-code' and preloads[3] == '!empty')
         assert(not env.Profile[1].loading and notifications == 1)
         messages['-load'](); assert(opens == 1)
         sync_data = '1:1:late'; messages.P(); assert(loads == 1, 'Replay replaced loaded profile')
@@ -64,6 +64,10 @@ local function scenario(mode)
     else
         assert(not env.Profile[1] and not next(preloads), 'Invalid profile started character reconstruction')
         assert(loads == (mode == 'badprofile' and 1 or 0))
+        if mode == 'format' then
+            assert(#displays == 1 and env.PersistenceLoadErrors[1]:find('old beta', 1, true))
+            assert(not env.PersistenceLoadErrors[1]:find('Restore', 1, true), 'Wiped beta profile was given corruption recovery advice')
+        end
     end
 end
 for _, mode in ipairs({'ok', 'missing', 'format', 'badprofile', 'timeout', 'slot-timeout'}) do scenario(mode) end

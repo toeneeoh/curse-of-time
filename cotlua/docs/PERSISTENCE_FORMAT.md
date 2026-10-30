@@ -14,7 +14,13 @@ reads a blank profile title as save data. Missing files differ from empty,
 malformed, oversized and unreadable files. `COTN EMPTY 1` is an explicit empty
 record used by verified deletion/rollback because FileIO cannot remove files.
 
-The codec uses canonical unsigned 32-bit varints and unpadded base64url. It is
+The codec uses canonical unsigned 32-bit varints and unpadded base64url. Warcraft
+represents bit patterns with bit 31 set as **signed** 32-bit integers; validators
+accept those raw item/hash words without accepting negative gameplay counts.
+The same wire bytes are used on desktop Lua, whose integers are normally 64-bit.
+Never use `value <= 0xFFFFFFFF` as a range check: that literal is `-1` in Warcraft.
+Use `SaveFormat.word` for raw bitfields and `SaveFormat.integer` for bounded
+nonnegative fields. It is
 bounded at 8,000 values and 50,000 encoded characters. No decompression, random
 seed changes, beta decoding or inferred positional tails are involved. The
 envelope contains an exact-player-name SHA-256 identity and HMAC-SHA-256 over
@@ -135,3 +141,20 @@ sparse/socket/charge/flask DTOs, stable hotkeys, future migrations, browser
 consent/status, startup disk containers, staged reconstruction and verified
 storage failure handling. The manual [inventory fixture](INVENTORY_SAVE_TEST.md)
 remains the native save/load acceptance route.
+
+## Number-layout regression checks
+
+Run `tools/check_persistence_runtimes.py --lua32 <lua32.exe> --lua64 <lua64.exe>`
+from the repository root. The runner verifies both integer and float layouts
+before running ten persistence suites on each, and writes scratch logs under
+`output/persistence-number-runtimes/`. It supports the LuaLS executable as the
+desktop script runner. Desktop-only checks cannot detect Warcraft's signed-word
+and single-precision differences.
+
+The verified Warcraft-layout interpreter was built from the official
+[Lua 5.3.6 archive](https://www.lua.org/ftp/lua-5.3.6.tar.gz), with SHA-256
+`fc5fd69bb8736323f026672b1b7235da613d7177e72558893a0bdcd320466d60`.
+Compile `src/*.c` except `luac.c`, passing `-DLUA_32BITS`; the local MinGW command
+also uses `-O2 -lm`. Keep its sources and executable in ignored scratch storage,
+not the map. The numeric configuration is described in the
+[official Lua manual](https://www.lua.org/manual/5.3/manual.html#2.1).

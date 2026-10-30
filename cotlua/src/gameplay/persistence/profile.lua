@@ -1097,7 +1097,7 @@ OnInit.final("Profile", function(Require)
 
         local function read_value(data, index)
             local value = data[index]
-            assert(SaveFormat.integer(value, 0, 0xFFFFFFFF), 'Truncated or invalid character data.')
+            assert(SaveFormat.word(value), 'Truncated or invalid character data.')
             return value
         end
 
@@ -1253,7 +1253,7 @@ OnInit.final("Profile", function(Require)
             index = index + 3
             for state_index = 1, state_count do
                 saved.state[state_index] = read_value(data, index)
-                assert(saved.state[state_index] <= MAX_ITEM_STATE_VALUE, 'Invalid item state value.')
+                assert(SaveFormat.integer(saved.state[state_index], 0, MAX_ITEM_STATE_VALUE), 'Invalid item state value.')
                 index = index + 1
             end
 
@@ -1281,7 +1281,7 @@ OnInit.final("Profile", function(Require)
                 index = index + 1
                 for state_index = 1, socket_state_count do
                     socket_state[state_index] = read_value(data, index)
-                    assert(socket_state[state_index] <= MAX_ITEM_STATE_VALUE, 'Invalid socket state value.')
+                    assert(SaveFormat.integer(socket_state[state_index], 0, MAX_ITEM_STATE_VALUE), 'Invalid socket state value.')
                     index = index + 1
                 end
 
@@ -1471,7 +1471,7 @@ OnInit.final("Profile", function(Require)
                     local decoded, index = {}, start
                     local function check(item)
                         if not item then return end
-                        assert(item.id & 0x1FFF > 0 and item.stats <= 0x3FFFFFFF, 'Invalid saved item encoding.')
+                        assert(item.id & 0x1FFF > 0 and SaveFormat.integer(item.stats, 0, 0x3FFFFFFF), 'Invalid saved item encoding.')
                         for _, socket in ipairs(item.sockets or {}) do check(socket) end
                     end
                     for slot = 1, count do
@@ -1487,13 +1487,15 @@ OnInit.final("Profile", function(Require)
                 local progress = section(3, 5)
                 result.summon_essence, result.struggle_best_wave, result.struggle_claim_wave,
                     result.perk_milestones, result.experience = table.unpack(progress)
-                assert(progress[2] <= 10000 and progress[3] <= progress[2] and progress[4] <= 3
-                    and progress[5] <= 10000, 'Invalid character progression.')
+                assert(SaveFormat.integer(progress[1], 0, 0x7FFFFFFF)
+                    and SaveFormat.integer(progress[2], 0, 10000) and SaveFormat.integer(progress[3], 0, progress[2])
+                    and SaveFormat.integer(progress[4], 0, 3) and SaveFormat.integer(progress[5], 0, 10000), 'Invalid character progression.')
                 local factions = section(4, 13)
-                assert(factions[1] <= 6, 'Unknown faction.')
+                assert(SaveFormat.integer(factions[1], 0, 6), 'Unknown faction.')
                 result.faction_id = factions[1]
                 for i = 1, 6 do
-                    assert(factions[i + 1] <= 0x7FFFFFFF and factions[i + 7] <= 0x7FFFFFFF,
+                    assert(SaveFormat.integer(factions[i + 1], 0, 0x7FFFFFFF)
+                        and SaveFormat.integer(factions[i + 7], 0, 0x7FFFFFFF),
                         'Invalid faction progress.')
                     result.faction_reputation[i], result.faction_point_balances[i] = factions[i + 1], factions[i + 7]
                 end
