@@ -64,6 +64,12 @@ contain only zero. Counts and state values are validated, never truncated or
 clamped while reading. Item state supports up to sixteen values, with at most
 three sockets. Unsaved Colosseum tickets remain intentional empty slots.
 
+Logical item definitions may provide `validate_saved(saved)` for their own state
+vector and packed-field constraints. Character catalog validation calls this for
+inventory, stash and nested sockets before construction. Socket gems use it to
+validate the refined-property lock and attempt count; their existing quality
+fields retain rolled values. See [SOCKET_GEMS.md](SOCKET_GEMS.md).
+
 Hero/rawcode indexes, logical item IDs, perk bit indexes, cosmetic indexes and
 section IDs are permanent public identifiers. Hotkey identities are derived
 from their registered names; retain those names or migrate their IDs explicitly.
