@@ -26,6 +26,9 @@ On an empty character, the layout is:
 | Stash 24 | Colosseum Ticket | Empty slot |
 
 Save normally, reload the character, then compare against the printed layout.
+Wait for **Save verified** before leaving. Reload in a fresh game so this checks
+the actual files rather than the in-memory browser. Use a separate development
+save directory; this baseline deliberately rejects earlier beta files.
 Check four unlocked stash rows, empty gaps, equipment bonuses and socket tooltips,
 backpack placement, flask identity, and the partial/empty charge counts. The gems
 are attached before equipping the parent, allowing the same fixture on a low-level

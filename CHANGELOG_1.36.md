@@ -290,6 +290,11 @@ Verification notes and remaining editorial checks are kept in
 - Saves retain the selected backpack skin and configured hotkeys.
 - Added saving for faction progression, Honor, Struggle records, potion customization, and personal stash storage.
 - Save backups now include the entire save folder.
+- Established a new public save format; beta and previous-version saves cannot be loaded. Future public saves record their original and latest save versions.
+- The load menu identifies outdated and damaged characters. Outdated public saves require migration confirmation and a verified backup before loading; damaged slots remain reserved until explicitly deleted.
+- Damaged profiles block loading with a specific recovery message. One damaged character no longer hides its slot or silently removes its earned profile perk credit.
+- Saves, migrations, and deletions now verify backup and file writes before reporting success. Failed writes attempt to restore the previous files; uncertain recovery blocks further saves for that session.
+- Fixed automatic profile loading reading the blank header instead of the saved code, and saved hotkeys depending on registration order.
 - The Evil Shopkeeper's Brother gives hints about the Evil Shopkeeper's location.
 - Improved town protection against roaming overworld/event enemies.
 - Fixed repeated boss-party scaling accumulating across encounters.

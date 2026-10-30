@@ -1,0 +1,137 @@
+# Public-release persistence
+
+The upcoming 1.36 release is public release ID **1**, profile schema **1**, and
+character schema **1**. No beta or earlier-map migration is registered. Public
+saves use channel 1 and `CoT Nevermore`; development saves use channel 2 and
+`CoT Nevermore BETA`. The production build must exclude the development
+initializer and commands; see [RBUILD](RELEASE_TASKS.md).
+
+## Files and integrity
+
+Both `profile.pld` and `slotN.pld` contain `COTN SAVE 1`, a newline, then one
+`COT1:` code. The shared parser reads the code from that container; it no longer
+reads a blank profile title as save data. Missing files differ from empty,
+malformed, oversized and unreadable files. `COTN EMPTY 1` is an explicit empty
+record used by verified deletion/rollback because FileIO cannot remove files.
+
+The codec uses canonical unsigned 32-bit varints and unpadded base64url. It is
+bounded at 8,000 values and 50,000 encoded characters. No decompression, random
+seed changes, beta decoding or inferred positional tails are involved. The
+envelope contains an exact-player-name SHA-256 identity and HMAC-SHA-256 over
+the envelope body. Profiles retain the full SHA-256 of each occupied slot.
+
+The implementation follows [RFC 6234](https://www.rfc-editor.org/rfc/rfc6234)
+and is checked against [RFC 4231](https://www.rfc-editor.org/rfc/rfc4231) vectors.
+The key is shipped with the map: this protects against damage, accidental mixing
+of files and casual edits, **not a hostile modified client**. Offline saves
+cannot supply server-authoritative authenticity, prevent deliberate rollback,
+or make Warcraft's executable Preload-file mechanism safe for untrusted files.
+
+## Record layout
+
+Every integer record begins with:
+
+`magic, schema, kind, saved_release, created_release, channel, section_count`
+
+Each section is `id, section_version, required_flag, value_count, values...`.
+Duplicate IDs, absent required sections, unknown required features, unsupported
+versions, invalid values, truncation and trailing data are rejected. Unknown
+optional sections are retained when saving or migrating. Optional means the
+feature is safe to preserve without interpreting it; gameplay-critical state
+must be required.
+
+| Record | Section ID | Contents |
+| --- | --- | --- |
+| Profile | 1 | Slot count, occupied flags, hardcore/milestone summaries, eight-word SHA-256 fingerprints |
+| Profile | 2 | Counted hotkey identity/key pairs, independent of registration order |
+| Profile | 3 | Total playtime, earned perk budget, reset availability, counted allocation words |
+| Character | 1 | Hero ID, mode, level, three stats, currencies, playtime, Teleport/Reveal levels, backpack appearance |
+| Character | 2 | All 26 inventory/backpack/potion slot records, including empty slots |
+| Character | 3 | Summon essence, Struggle best/claimed waves, milestone mask, XP into level |
+| Character | 4 | Faction identity, six reputation values, six point balances |
+| Character | 5 | Unlocked row count and all 36 stash slot records |
+| Character | 6 | Stat-allocation model version and all twelve allocation values |
+
+An occupied item is `id, stats, extra, state_count, state..., socket_count`,
+followed by each socket's `id, stats, extra, state_count, state...`. Empty slots
+contain only zero. Counts and state values are validated, never truncated or
+clamped while reading. Item state supports up to sixteen values, with at most
+three sockets. Unsaved Colosseum tickets remain intentional empty slots.
+
+Hero/rawcode indexes, logical item IDs, perk bit indexes, cosmetic indexes and
+section IDs are permanent public identifiers. Hotkey identities are derived
+from their registered names; retain those names or migrate their IDs explicitly.
+
+## Loading and errors
+
+Profile validation completes before input registrations or profile installation.
+Character validation completes before gameplay construction. The item/logical
+catalogs and cosmetics initialize before startup loading. Items are staged before
+creating a hero; failed reconstruction removes the staging items instead of
+silently dropping missing items or sockets.
+
+- A missing profile offers a normal first-profile start. Invalid profiles block
+  character loading and explain the fault and matching-backup recovery.
+- A bad, missing or unsupported character stays visible and occupies its slot.
+  Its tooltip explains why it cannot load; it cannot be silently overwritten.
+- Other valid characters remain usable. Authenticated per-slot milestone
+  summaries preserve earned profile perks when one character is unavailable.
+  Explicitly deleting that slot removes its contribution.
+- Current characters show their saved version. Older public records show
+  **Outdated** and require **Back up and migrate** confirmation before loading.
+  Their original creation version is retained. Newer releases are rejected with
+  an instruction to use the matching/newer map.
+- Transfers are chunked, bounded, replay-guarded and time out. Local read failures
+  and oversized files send explicit results rather than leaving startup waiting.
+
+## Verified writes and recovery
+
+Normal saves, migration and deletion use `SaveStorage`. A transaction first
+reads and backs up the existing profile plus every existing slot into one
+timestamped transaction folder under `BACKUP/<player>/`. Every backup write is
+read back and compared. Failure aborts before active files are changed.
+
+The character is written and verified first; the updated profile manifest is
+written and verified last. A local disk result is synchronized with its player
+and transaction ID. Only its matching ACK commits cached codes, fingerprints,
+deletion or migration and displays success. Pending saves prevent conflicting
+profile replacement, loading, repicking and concurrent writes. Failed normal
+saves do not start the Hardcore cooldown; failed autosaves retry after 30 seconds.
+
+On a write/readback failure all affected originals are restored and verified.
+Failed restoration or uncertain timeout locks further writes for that session.
+Restore **the whole matching backup folder**, not a character from a different
+generation. Native FileIO cannot atomically rename a group of files: a process
+crash between character and profile writes may require this manual recovery.
+Fingerprint mismatch detection deliberately blocks a torn pair instead of
+guessing which record to trust. Backups preserve damaged originals as evidence;
+they are not automatic repair.
+
+## Adding a saved feature after release
+
+1. Increment `SAVE_RELEASE`, set its display name, and append the historical name
+   to `SaveFormat.releases`. Never change released IDs or the stable namespace.
+2. Assign a new section ID, or explicitly revise an existing section. Add its
+   writer and complete semantic validation in the character/profile DTO. Keep
+   unrelated sections independent. Do not append an uncounted positional tail.
+3. For a required feature or changed interpretation, increment the applicable
+   schema and register `SaveFormat.registerMigration(kind, old_schema, convert)`.
+   The converter receives a private record, supplies explicit defaults/converts
+   sections, increments its schema by exactly one, and retains release history.
+   Keep all prior converters so release 1 can progress through every step.
+4. Keep converters deterministic and free of natives, disk access, RNG and
+   gameplay changes. Migration happens in memory for validation/preview; disk
+   replacement and gameplay load still require confirmation and a verified
+   transaction. Never register a beta converter.
+5. Add frozen previous-public-version fixtures, full-state expectations,
+   multi-step migration, cancel/failure/backup cases and current-format round
+   trips. Test that invalid/unsupported input does not partly apply state.
+6. Run the live acceptance matrix in [RELEASE_TASKS.md](RELEASE_TASKS.md) in a
+   fresh Warcraft session and with a guest. Offline tests do not establish native
+   disk limits, rendering or multiplayer behavior.
+
+The host suites cover integrity vectors and fuzzing, record/section validation,
+sparse/socket/charge/flask DTOs, stable hotkeys, future migrations, browser
+consent/status, startup disk containers, staged reconstruction and verified
+storage failure handling. The manual [inventory fixture](INVENTORY_SAVE_TEST.md)
+remains the native save/load acceptance route.

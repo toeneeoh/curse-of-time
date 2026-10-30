@@ -1,0 +1,62 @@
+# Release tasks
+
+## RBUILD — Create and verify a production release build
+
+Status: **Open**. Required before the first public release.
+
+- Add an explicit production build target with release metadata and a stable
+  production save namespace. Keep beta saves in a separate, rejected channel.
+- Exclude every development command, developer hotkey, test harness, profiling
+  tool and development-only module from the emitted script, including their
+  registration and initialization paths. A false runtime flag is insufficient.
+- Classify imports as gameplay or development-only. Build the transitive asset
+  closure from native object/skin data, Lua, FDF/TOC, models and their textures.
+  Exclude development-only previews, sample models, test icons and unused assets
+  without removing assets shared with gameplay.
+- Retain player-facing errors and necessary production diagnostics through a
+  production logging module rather than a dependency on development tools.
+- Inspect the finished archive for excluded modules, commands, assets and beta
+  save overrides. Test a normal guest's attempts to use developer commands and
+  hotkeys, plus a full gameplay asset/hero-selection smoke pass.
+- Record source revision, client version, save-format/release IDs, archive hash,
+  size and verification results. The owner controls release packaging.
+
+## RSAVE — First-release persistence acceptance
+
+Status: **Source implementation complete; native acceptance pending**.
+
+The first public format is a new baseline; beta and older-version data are not
+migration inputs. Future public releases must retain registered, tested migration
+paths, stable section/field IDs, an explicit confirmation flow and backups.
+
+Required evidence includes a fresh-game disk save/reload, sparse inventories and
+stash rows, sockets and runtime flasks, all progression features, malformed and
+truncated files, wrong-owner files, corrupted profile/character data, and an
+older-public-version migration exercise. Verify messages and slot status as well
+as gameplay state. Repeat in multiplayer with host and guest state agreement.
+
+Implemented format, extension policy and recovery limits:
+[PERSISTENCE_FORMAT.md](PERSISTENCE_FORMAT.md).
+
+The host suites exercise the actual codec, DTOs, loader, menu callbacks and
+storage service: `test_save_format`, `test_profile_record`, `test_profile_flow`,
+`test_save_storage`, `test_save_startup`, `test_save_reconstruction`, plus the
+existing character/inventory/perk/stat suites. These use mocked Warcraft APIs;
+they do not close the native acceptance gate.
+
+Record these native results for the candidate revision:
+
+- First save with no profile, second save with backups, exit/rejoin, all forty
+  slots and a maximally filled socketed inventory/stash. Verify production and
+  beta directories stay separate, and beta/previous-map codes fail cleanly.
+- Edit/truncate a disposable profile, then one disposable character: profile
+  corruption must load nothing; character corruption must show a reserved slot
+  and leave other characters/perk credit available. Try wrong-owner and mixed
+  backup files. Restore the complete matching backup and retry.
+- Load a fixture from the preceding **public** schema/release: inspect the
+  Outdated label/version, cancel with no file changes, accept with backup, then
+  rejoin and verify version history and all inventory/progression values.
+- Test unwritable files and interrupted transfer, full backup/write readback,
+  rollback and timeout messages. Confirm no success message, cooldown penalty or
+  second write when recovery is uncertain. Test simultaneous host/guest saves
+  and selection/migration/deletion without state disagreement.

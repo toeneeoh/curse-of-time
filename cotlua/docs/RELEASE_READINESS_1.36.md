@@ -8,15 +8,16 @@ not a claim that testers have never exercised those features.
 The owner subsequently selected Scarab, a post-Dimensional Chaos tier and
 Impossible boss respawns for release. These routes are now implemented; the
 remaining work is stabilization, native verification and release configuration.
+Persistence baseline and regression evidence were updated October 30, 2026.
 
 ## Checks performed
 
 | Check | Result | Limit |
 | --- | --- | --- |
-| Standalone Lua regressions | **67 / 67 pass after fixture updates** | Native APIs are mocked; includes new difficulty, expedition, rewards, controls and spawn cases. |
+| Standalone Lua regressions | **73 / 73 pass** | Native APIs are mocked; includes public-format persistence, migrations, corruption, write failure/recovery and startup/menu flows. |
 | JavaScript regression/asset suites | **9 / 9 pass** | Includes native-region preservation, new release objects, waypoint imports and Scarab render chunks; no engine rendering. |
-| LuaLS error diagnostics | **310 modules, no errors** | Static diagnostics do not execute Warcraft. |
-| Static architecture check | **303 manifest entries / 301 named initializers pass** | Separate from the in-game `ArchitectureTests.run()` suite. |
+| LuaLS error diagnostics | **314 modules, no errors** | Static diagnostics do not execute Warcraft. |
+| Static architecture check | **307 manifest entries / 305 named initializers pass** | Separate from the in-game `ArchitectureTests.run()` suite. |
 | Installed High Priestess assets | Current | Does not verify in-game rendering. |
 | Installed crescent waypoint assets/imports | Current | Does not verify runtime placement/pathing. |
 | Teleport native targeting and resolved tooltip | Current | Ward/hero targeting still requires an engine pass. |
@@ -27,7 +28,8 @@ town Clearing Charge offer. Xallarath's isolated spell fixture now loads the
 shared difficulty helper. Both previously incomplete fixtures pass.
 
 Original audit logs are under `output/release-audit/`; new feature checks are
-under `output/release-content-regressions/` (ignored scratch logs).
+under `output/release-content-regressions/`; persistence checks are under
+`output/release-save-regressions/` (ignored scratch logs).
 
 ## Release gates
 
@@ -36,7 +38,7 @@ under `output/release-content-regressions/` (ignored scratch logs).
 `bootstrap/root.lua` unconditionally loads `devtools/dev.lua`. That initializer:
 
 - Sets `DEV_ENABLED = true`, overriding the production default.
-- Changes the save namespace to `CoT Nevermore BETA` and installs beta save IDs.
+- Changes the save namespace to `CoT Nevermore BETA` and selects save channel 2.
 - Forces single-player detection into the multiplayer save state.
 - Registers developer chat commands for every player, without an authorization
   check in the dispatch path. These include currency, level, item and teleport
@@ -88,9 +90,19 @@ Sources: `src/content/dungeons/scarab.lua`,
 
 ### R3 — Record a current-format save/load pass (required live evidence)
 
-The offline character, inventory, potion, stat-allocation and perk tests pass.
-The code wipe is already explicit; save migration is not required for this release.
-The remaining gate is actual disk persistence and reconstruction in Warcraft.
+The first public format is now a new baseline with no beta/previous-map import.
+It has strict feature sections, owner/integrity checks, version history,
+outdated/corrupt slot status, migration consent, verified backups/writes and
+specific failure/recovery messages. Future public schemas have an explicit
+migration registry; host fixtures exercise that path before a second public
+version exists. Corrupt character slots retain their authenticated perk credit
+until explicitly deleted.
+
+The remaining gate is actual disk persistence, reconstruction, migration UI and
+failure handling in Warcraft. The full matrix is tracked under **RSAVE** in
+[RELEASE_TASKS.md](RELEASE_TASKS.md); **RBUILD** there tracks physical exclusion
+of every developer command/module/asset from production. Format details and
+feature-extension rules are in [PERSISTENCE_FORMAT.md](PERSISTENCE_FORMAT.md).
 
 Use the documented `-invtest` fixture in a test build, then save, leave and reload
 in a fresh game. Check equipment bonuses as well as the visible items:
