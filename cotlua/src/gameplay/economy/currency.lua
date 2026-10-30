@@ -219,31 +219,49 @@ OnInit.final("Currency", function(Require)
         RewardNotifications.gold(pid, goldWon, platWon)
     end
 
+    ---Quotes a gold-denominated purchase without combining platinum into a
+    ---32-bit total or losing the gold remainder through floating-point math.
+    function GetGoldPayment(pid, price)
+        local quote = {available = false, reason = 'invalid_price'}
+        if type(price) ~= 'number' or price < 0 or price >= math.huge or price ~= math.floor(price) then return quote end
+        local coins = math.tointeger(price // PLAT_VALUE)
+        local remainder = math.tointeger(price % PLAT_VALUE)
+        if not coins or not remainder then return quote end
+        quote.gold, quote.platinum = remainder, coins
+        local gold, platinum = GetCurrency(pid, GOLD), GetCurrency(pid, PLATINUM)
+        local gold_coins, gold_remainder = gold // PLAT_VALUE, gold % PLAT_VALUE
+        if coins < gold_coins or (coins == gold_coins and remainder <= gold_remainder) then
+            quote.gold_after = (gold_coins - coins) * PLAT_VALUE + gold_remainder - remainder
+            quote.platinum_after = platinum
+        else
+            local needed = coins - gold_coins
+            local change = gold_remainder - remainder
+            if needed > platinum or (change < 0 and needed >= platinum) then
+                quote.reason = 'currency'
+                return quote
+            end
+            if change < 0 then needed, change = needed + 1, change + PLAT_VALUE end
+            quote.gold_after, quote.platinum_after = change, platinum - needed
+        end
+        quote.available, quote.reason = true, nil
+        return quote
+    end
+
+    function CanAffordGold(pid, price)
+        return GetGoldPayment(pid, price).available
+    end
+
     ---@type fun(pid: integer, price: number, successMsg: string): boolean
     function ChargePlayer(pid, price, successMsg)
-        local gold = GetCurrency(pid, GOLD)
-        local plat = GetCurrency(pid, PLATINUM)
-
-        -- not enough total
-        if gold + plat * PLAT_VALUE < price then
-            DisplayTextToPlayer(player_from_pid(pid), 0, 0, "You do not have enough funds!")
+        local quote = GetGoldPayment(pid, price)
+        if not quote.available then
+            DisplayTextToPlayer(player_from_pid(pid), 0, 0,
+                quote.reason == 'invalid_price' and 'This purchase has an invalid price.' or 'You do not have enough funds!')
             return false
         end
-
-        if gold >= price then
-            -- all in gold
-            SetCurrency(pid, GOLD, gold - price)
-        else
-            -- spend all gold, then cover the rest with platinum
-            local shortage = price - gold
-            local neededPlat = (shortage + PLAT_VALUE - 1) // PLAT_VALUE
-            local leftoverGold = neededPlat * PLAT_VALUE - shortage
-
-            SetCurrency(pid, PLATINUM, plat - neededPlat)
-            SetCurrency(pid, GOLD,     leftoverGold)
-        end
-
-        DisplayTextToPlayer(player_from_pid(pid), 0, 0, successMsg)
+        SetCurrency(pid, PLATINUM, quote.platinum_after)
+        SetCurrency(pid, GOLD, quote.gold_after)
+        if successMsg and successMsg ~= '' then DisplayTextToPlayer(player_from_pid(pid), 0, 0, successMsg) end
         return true
     end
 

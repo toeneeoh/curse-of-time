@@ -65,7 +65,7 @@ RegisterCurrencyChangedAction = function() end
 DisplayTextToPlayer, player_from_pid = function() end, function(pid) return pid - 1 end
 file = assert(io.open('cotlua/src/gameplay/economy/currency.lua', 'rb'))
 local currency_source = file:read('*a'); file:close()
-local charge_first = assert(currency_source:find('    function ChargePlayer(', 1, true))
+local charge_first = assert(currency_source:find('    function GetGoldPayment(', 1, true))
 local charge_last = assert(currency_source:find('    ---@type fun(p: player, flat:', charge_first, true))
 assert(load(currency_source:sub(charge_first, charge_last - 1), 'real ChargePlayer', 't', env))()
 local effects = 0

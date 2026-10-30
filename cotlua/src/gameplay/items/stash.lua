@@ -63,8 +63,7 @@ OnInit.final("StashService", function(Require)
         local quote = result(true, "available")
         quote.row = current + 1
         quote.price = StashService.getRowPrice(quote.row)
-        if GetCurrency(pid, GOLD) + GetCurrency(pid, PLATINUM) * 1000000 <
-            quote.price then
+        if not CanAffordGold(pid, quote.price) then
             quote.ok = false
             quote.code = "currency"
         end

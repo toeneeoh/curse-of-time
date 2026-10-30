@@ -166,7 +166,7 @@ OnInit.final("ShopServices", function(Require)
         if found_potion and #quote.potions == 0 then
             quote.reason = "FULL"
         elseif quote.price > 0 then
-            quote.available = GetCurrency(pid, GOLD) + GetCurrency(pid, PLATINUM) * 1000000 >= quote.price
+            quote.available = CanAffordGold(pid, quote.price)
             quote.reason = quote.available and nil or "currency"
         end
         return quote
@@ -269,8 +269,7 @@ OnInit.final("ShopServices", function(Require)
         quote.donor = (operation == "prefix" or operation == "suffix") and
                           PotionService.getStored(pid, value) or nil
         quote.price = brewing_price(item, operation, value)
-        if available and GetCurrency(pid, GOLD) +
-            GetCurrency(pid, PLATINUM) * 1000000 < quote.price then
+        if available and not CanAffordGold(pid, quote.price) then
             quote.available = false
             quote.reason = "currency"
         end
@@ -387,7 +386,7 @@ OnInit.final("ShopServices", function(Require)
         quote.price = price
         quote.gold = ModuloInteger(price, 1000000)
         quote.platinum = price // 1000000
-        if GetCurrency(pid, GOLD) < quote.gold or GetCurrency(pid, PLATINUM) < quote.platinum then
+        if not CanAffordGold(pid, price) then
             quote.available = false
             quote.reason = "currency"
         end
@@ -397,8 +396,10 @@ OnInit.final("ShopServices", function(Require)
     function BackpackUpgradeService.commit(pid, id)
         local quote = BackpackUpgradeService.quote(pid, id)
         if not quote.available then return quote end
-        AddCurrency(pid, GOLD, -quote.gold)
-        AddCurrency(pid, PLATINUM, -quote.platinum)
+        if not ChargePlayer(pid, quote.price, '') then
+            quote.available, quote.reason = false, 'currency'
+            return quote
+        end
         local new_level = quote.level + 1
         if quote.id == FourCC('I101') then
             SetUnitAbilityLevel(Backpack[pid], TELEPORT_HOME.id, new_level)

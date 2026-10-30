@@ -296,6 +296,7 @@ Verification notes and remaining editorial checks are kept in
 - Saves, migrations, and deletions now verify backup and file writes before reporting success. Failed writes attempt to restore the previous files; uncertain recovery blocks further saves for that session.
 - Fixed automatic profile loading reading the blank header instead of the saved code, and saved hotkeys depending on registration order.
 - Fixed Warcraft's 32-bit integer limits rejecting valid character saves and high-bit item/hash data. Old beta profiles now receive a distinct incompatibility message.
+- Fixed high platinum balances incorrectly failing gold-priced purchases, stash upgrades, flask services, and stat resets. Backpack upgrades now accept either denomination and return the correct change.
 - The Evil Shopkeeper's Brother gives hints about the Evil Shopkeeper's location.
 - Improved town protection against roaming overworld/event enemies.
 - Fixed repeated boss-party scaling accumulating across encounters.

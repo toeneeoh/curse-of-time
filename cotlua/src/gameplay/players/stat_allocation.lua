@@ -120,7 +120,7 @@ OnInit.final("StatAllocation", function(Require)
         local spent = 0
         for i = 1, 3 do spent = spent + data.flat[i] end
         if spent == 0 then return false, "NO STATS" end
-        if GetCurrency(pid, GOLD) + GetCurrency(pid, PLATINUM) * 1000000 < A.resetCost(pid) then
+        if not CanAffordGold(pid, A.resetCost(pid)) then
             return false, "Not enough gold to reset allocations."
         end
         return true
