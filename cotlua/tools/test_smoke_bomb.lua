@@ -155,7 +155,7 @@ advance(.1)
 assert(effects[1].x == 200 and effects[1].y == 300, 'Smoke did not follow the caster')
 advance(2.9)
 assert(Unit[caster].evasion == 25, 'Duration scaling extended the fixed three-second protection')
-advance(13)
+advance(13.05) -- allow one native timer tick of single-precision scheduling roundoff
 assert(#TimerList[1].timers == 0 and effect_removals == 1 and group_removals == 1)
 advance(1)
 assert(Unit[caster].evasion == 5 and Unit[ally].evasion == 2 and Unit[enemy].ms_percent == 1)

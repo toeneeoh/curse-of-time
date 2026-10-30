@@ -1,3 +1,4 @@
+local SEAM_EPSILON = string.packsize("n") == 4 and .004 or .001
 -- Offline native mocks only; seams and model rendering still need in-game tests.
 OnInit = {global = function(_,cb) cb(function() end) end,final = function(_,cb) cb(function() end) end}
 dofile('cotlua/src/gameplay/dungeons/scarab/layout.lua')
@@ -17,7 +18,7 @@ for _,scale in ipairs({.75,1,1.25,1.5,1.75}) do
     local junction,chamber = plan.pieces[6],plan.pieces[7]
     local jx,jy = ScarabKitGeometry.transform(junction,0,442.914)
     local hx,hy = ScarabKitGeometry.transform(chamber,8.962,-460.316)
-    assert(math.abs(jx-hx) < .001 and math.abs(jy-hy-4*scale) < .001,'Wide chamber seam overlap changed')
+    assert(math.abs(jx-hx) < SEAM_EPSILON and math.abs(jy-hy-4*scale) < SEAM_EPSILON,'Wide chamber seam overlap changed')
     for distance = -20,20,4 do
         assert(ScarabKitGeometry.contains(plan,jx,jy+distance*scale),'Disconnected wide chamber seam')
     end

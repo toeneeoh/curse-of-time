@@ -1,3 +1,4 @@
+local FLOAT_EPSILON = string.packsize("n") == 4 and 0.00001 or 1e-9
 -- Execute the real buff engine, Blood Frenzy callbacks and attack-time setters.
 -- Damage/death and the timer clock are mocked; no Warcraft integration claim.
 local env = setmetatable({}, {__index = _G})
@@ -95,7 +96,7 @@ local function cast(u)
     setmetatable({caster = u, pid = u.owner + 1, dur = 5}, {__index = BLOODFRENZY}):onCast()
 end
 local function near(actual, expected, message)
-    assert(math.abs(actual - expected) < 1e-9, (message or '') .. ': ' .. actual .. ' ~= ' .. expected)
+    assert(math.abs(actual - expected) < FLOAT_EPSILON, (message or '') .. ': ' .. actual .. ' ~= ' .. expected)
 end
 local function baseline(u)
     near(Unit[u].bonus_bat, .8, 'Blood Frenzy permanently changed attack-time multiplier')

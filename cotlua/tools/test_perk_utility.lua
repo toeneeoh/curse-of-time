@@ -1,3 +1,4 @@
+local FLOAT_EPSILON = string.packsize("n") == 4 and 0.0001 or 1e-9
 -- Offline checks of real domain functions; no claim about native WC3 UI.
 local env = setmetatable({}, {__index = _G})
 local _ENV = env
@@ -41,8 +42,8 @@ clear_cooldown, NotifyItemChanged = function() end, function() end
 play_use_effect = function() end
 extract('cotlua/src/gameplay/items/potions.lua', '    function PotionService.use', '    local function prepare_vampire_flask')
 assert(PotionService.use(1, 1).success and potion.charges == 4)
-assert(math.abs(context.heal - 327) < 1e-9 and math.abs(mana_received - 76.3) < 1e-9)
-assert(math.abs(context.duration_multiplier - 1.65) < 1e-9)
+assert(math.abs(context.heal - 327) < FLOAT_EPSILON and math.abs(mana_received - 76.3) < FLOAT_EPSILON)
+assert(math.abs(context.duration_multiplier - 1.65) < FLOAT_EPSILON)
 assert(context.item.cached_stats[1] == 200, 'Perk rewrote the saved potion roll')
 
 Profile = {[1] = {hero = {hardcore = 1}}}

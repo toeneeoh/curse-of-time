@@ -1,3 +1,4 @@
+local FLOAT_EPSILON = string.packsize("n") == 4 and 0.00001 or 1e-9
 -- Offline execution of real spell callbacks; no Warcraft rendering claims.
 local env = setmetatable({}, {__index = _G})
 local _ENV = env
@@ -120,8 +121,8 @@ ALICE_ForAllObjectsInRangeDo = function() end
 section('hydromancer', '    ---@class WHIRLPOOL', '    ---@class TIDALWAVE')
 local whirlpool = setmetatable({pid = 1, caster = caster, targetX = 0, targetY = 0, dur = 4, aoe = 330}, {__index = WHIRLPOOL})
 whirlpool:onCast()
-assert(math.abs(whirlpool.dur - ((4 + 3) * 1.4 - FPS_32)) < 1e-9)
-assert(math.abs(whirlpool.sfx.scale - .9) < 1e-9 and math.abs(whirlpool.sfx2.scale - .525) < 1e-9)
+assert(math.abs(whirlpool.dur - ((4 + 3) * 1.4 - FPS_32)) < FLOAT_EPSILON)
+assert(math.abs(whirlpool.sfx.scale - .9) < FLOAT_EPSILON and math.abs(whirlpool.sfx2.scale - .525) < FLOAT_EPSILON)
 section('vampire', '    ---@class BLOODLORD', '\nend, Debug')
 setmetatable({pid = 1, caster = caster, dur = 10}, {__index = BLOODLORD}):onCast()
 assert(durations[#durations] == 14)
@@ -203,7 +204,7 @@ section('thunderblade', '    ---@class BLADESTORM', '    ---@class OMNISLASH')
 BLADESTORM.chance = 0 -- Isolate the fixed cadence from the independent proc.
 local storm = setmetatable({pid = 1, caster = caster, dur = 3, dmg = 100, dot = 10}, {__index = BLADESTORM})
 storm:onCast()
-assert(math.abs(timer.dur - 12.6) < 1e-9 and timer.interval == .33 and spinning)
+assert(math.abs(timer.dur - 12.6) < FLOAT_EPSILON and timer.interval == .33 and spinning)
 local ticks = 0
 while timer.callback(timer) do ticks = ticks + 1; assert(ticks < 30) end
 assert(ticks == 12 and not spinning)

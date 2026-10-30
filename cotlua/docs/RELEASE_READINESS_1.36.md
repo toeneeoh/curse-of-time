@@ -9,12 +9,15 @@ The owner subsequently selected Scarab, a post-Dimensional Chaos tier and
 Impossible boss respawns for release. These routes are now implemented; the
 remaining work is stabilization, native verification and release configuration.
 Persistence baseline and regression evidence were updated October 30, 2026.
+The subsequent [gameplay review](GAMEPLAY_REVIEW_1.36.md) covers the system
+families, implemented economy/quest/PvP/control improvements and expansion
+opportunities. Its host checks do not close the native gates below.
 
 ## Checks performed
 
 | Check | Result | Limit |
 | --- | --- | --- |
-| Standalone Lua regressions | **74 / 74 pass** | Native APIs are mocked; includes public-format persistence, migrations, corruption, write failure/recovery and startup/menu flows. |
+| Standalone Lua regressions | **79 / 79 pass on both number layouts** | Native APIs are mocked; includes economy, quests, PvP and commands alongside public-format persistence, migrations, corruption and recovery. |
 | Persistence number-layout checks | **10 / 10 suites on both 32-bit and 64-bit Lua** | Checks signed bitfields and float layout; does not execute Warcraft natives. |
 | JavaScript regression/asset suites | **9 / 9 pass** | Includes native-region preservation, new release objects, waypoint imports and Scarab render chunks; no engine rendering. |
 | LuaLS error diagnostics | **314 modules, no errors** | Static diagnostics do not execute Warcraft. |
@@ -31,6 +34,9 @@ shared difficulty helper. Both previously incomplete fixtures pass.
 Original audit logs are under `output/release-audit/`; new feature checks are
 under `output/release-content-regressions/`; persistence checks are under
 `output/release-save-regressions/` (ignored scratch logs).
+The complete October 30 dual-runtime pass is under
+`output/gameplay-number-runtimes/`; rerun it with
+`tools/check_persistence_runtimes.py --all` and both interpreter paths.
 
 ## Release gates
 

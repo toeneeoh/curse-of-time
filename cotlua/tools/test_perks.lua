@@ -1,3 +1,4 @@
+local FLOAT_EPSILON = string.packsize("n") == 4 and 0.00001 or 1e-9
 -- Standalone tests of real perk logic and mocked frame calls, not WC3 rendering.
 local env = setmetatable({}, {__index = _G})
 local _ENV = env
@@ -207,7 +208,7 @@ allocate_path(1, 21)
 assert(not Perks.hasNode(1, 15), 'Recovery entry still requires damage resistance')
 Profile[1].perk_reset_available = 1
 assert(Perks.reset(1))
-for key, value in pairs(baseline) do assert(math.abs(Unit[hero][key] - value) < 1e-9, 'Reset drift: ' .. key) end
+for key, value in pairs(baseline) do assert(math.abs(Unit[hero][key] - value) < FLOAT_EPSILON, 'Reset drift: ' .. key) end
 local remaining = #nodes - 1
 while remaining > 0 do
     local before = remaining
@@ -221,36 +222,36 @@ assert(Profile[1].perk_node_words[9] == 1 and Perks.getBonuses(1).auto_allocatio
 for word = 1, 8 do assert(Profile[1].perk_node_words[word] == 0x3fffffff, 'Lost high-word allocation bits') end
 assert(Perks.getRank(1, 'fellowship') == 5 and Perks.getRank(1, 'inheritance') == 5)
 local bonuses = Perks.getBonuses(1)
-assert(math.abs(Unit[hero].status_resist_flat - 10) < 1e-9)
-assert(math.abs(Unit[hero].cooldown_acceleration - .07) < 1e-9)
-assert(math.abs(Unit[hero].mana_regen_percent - 1.10) < 1e-9)
-assert(math.abs(Unit[hero].spell_area - .085) < 1e-9)
-assert(math.abs(Unit[hero].spell_duration - .085) < 1e-9)
-assert(math.abs(Unit[hero].mr - .6 * .92) < 1e-9)
-assert(math.abs(Unit[hero].drop_rate - 1.07) < 1e-9 and math.abs(Unit[hero].boss_drop_rate - 1.05) < 1e-9)
-assert(math.abs(bonuses.potion_restoration - .09) < 1e-9)
-assert(math.abs(bonuses.potion_duration - .10) < 1e-9)
-assert(math.abs(bonuses.potion_refill_discount - .12) < 1e-9)
-assert(math.abs(bonuses.recharge_discount - .09) < 1e-9)
-assert(bonuses.reincarnation_capacity == 1 and math.abs(bonuses.home_channel - .25) < 1e-9)
-assert(math.abs(Perks.getSharedXPBonus() - .10) < 1e-9)
+assert(math.abs(Unit[hero].status_resist_flat - 10) < FLOAT_EPSILON)
+assert(math.abs(Unit[hero].cooldown_acceleration - .07) < FLOAT_EPSILON)
+assert(math.abs(Unit[hero].mana_regen_percent - 1.10) < FLOAT_EPSILON)
+assert(math.abs(Unit[hero].spell_area - .085) < FLOAT_EPSILON)
+assert(math.abs(Unit[hero].spell_duration - .085) < FLOAT_EPSILON)
+assert(math.abs(Unit[hero].mr - .6 * .92) < FLOAT_EPSILON)
+assert(math.abs(Unit[hero].drop_rate - 1.07) < FLOAT_EPSILON and math.abs(Unit[hero].boss_drop_rate - 1.05) < FLOAT_EPSILON)
+assert(math.abs(bonuses.potion_restoration - .09) < FLOAT_EPSILON)
+assert(math.abs(bonuses.potion_duration - .10) < FLOAT_EPSILON)
+assert(math.abs(bonuses.potion_refill_discount - .12) < FLOAT_EPSILON)
+assert(math.abs(bonuses.recharge_discount - .09) < FLOAT_EPSILON)
+assert(bonuses.reincarnation_capacity == 1 and math.abs(bonuses.home_channel - .25) < FLOAT_EPSILON)
+assert(math.abs(Perks.getSharedXPBonus() - .10) < FLOAT_EPSILON)
 Profile[2] = {playing = true, storage = {}, perk_node_words = __jarray(0), perk_ranks = __jarray(0)}
 User.first.next = {id = 2}
 Perks.setDevPoints(2, 6)
 allocate_path(2, 26)
-assert(math.abs(Perks.getSharedXPBonus() - .12) < 1e-9, 'Other player did not stack experience rate')
+assert(math.abs(Perks.getSharedXPBonus() - .12) < FLOAT_EPSILON, 'Other player did not stack experience rate')
 Profile[2].playing = false
-assert(math.abs(Perks.getSharedXPBonus() - .10) < 1e-9, 'Inactive player still supplied experience rate')
+assert(math.abs(Perks.getSharedXPBonus() - .10) < FLOAT_EPSILON, 'Inactive player still supplied experience rate')
 local before = cooldown_remaining
 cooldown_tick()
-assert(math.abs(cooldown_remaining - (before - .07 * .25)) < 1e-9, 'Permanent acceleration has no gameplay effect')
+assert(math.abs(cooldown_remaining - (before - .07 * .25)) < FLOAT_EPSILON, 'Permanent acceleration has no gameplay effect')
 assert(CooldownAcceleration.apply(hero, .5, .5))
-assert(math.abs(Unit[hero].cooldown_acceleration - .57) < 1e-9)
+assert(math.abs(Unit[hero].cooldown_acceleration - .57) < FLOAT_EPSILON)
 cooldown_tick(); cooldown_tick()
-assert(math.abs(Unit[hero].cooldown_acceleration - .07) < 1e-9, 'Potion expiry erased permanent acceleration')
+assert(math.abs(Unit[hero].cooldown_acceleration - .07) < FLOAT_EPSILON, 'Potion expiry erased permanent acceleration')
 assert(CooldownAcceleration.apply(hero, .5, 1))
 CooldownAcceleration.remove(hero)
-assert(math.abs(Unit[hero].cooldown_acceleration - .07) < 1e-9)
+assert(math.abs(Unit[hero].cooldown_acceleration - .07) < FLOAT_EPSILON)
 assert(Perks.hasEligibleActiveOwner('huntsmans_favor', 30))
 assert(not Perks.hasEligibleActiveOwner('huntsmans_favor', 60), 'Auto turn-in eligibility changed')
 local child = {level = 1, gold = 100}; new_character(1, child)
@@ -261,7 +262,7 @@ local last = assert(source:find('    ArchitectureTests.register(', first + 30, t
 ArchitectureTests = {register = function(_, callback) local ok, why = callback(); assert(ok, why) end}
 assert(load(source:sub(first, last - 1), 'perk architecture regression', 't', env))()
 Profile[1].perk_reset_available = 1; assert(Perks.reset(1))
-for key, value in pairs(baseline) do assert(math.abs(Unit[hero][key] - value) < 1e-9, 'Full reset drift: ' .. key) end
+for key, value in pairs(baseline) do assert(math.abs(Unit[hero][key] - value) < FLOAT_EPSILON, 'Full reset drift: ' .. key) end
 assert(cooldown_finished())
 local previous_starts = cooldown_starts
 assert(CooldownAcceleration.apply(hero, .5, 1))
@@ -406,7 +407,7 @@ print('PASS: local/remote allocation requests, synchronized reset, and malformed
 -- Tutorial uses the normal origin zoom, even after selecting All/another branch.
 click_label('All'); PerkTree.previewTutorial(1, true)
 local root = buttons[1].frame
-assert(math.abs(root.width - nodes[1].icon_size * .85) < 1e-9)
+assert(math.abs(root.width - nodes[1].icon_size * .85) < FLOAT_EPSILON)
 local expected_x, expected_y = root.x, root.y
 local input
 for _, f in ipairs(frames) do if f.kind == 'GLUEBUTTON' then input = f end end
@@ -420,9 +421,9 @@ local function wheel(f, delta)
     assert(f.enabled, 'Wheel handler retained disabled input')
 end
 local width = root.width
-wheel(input, 1); assert(math.abs(root.width - width * 1.10) < 1e-9)
+wheel(input, 1); assert(math.abs(root.width - width * 1.10) < FLOAT_EPSILON)
 width = root.width
-wheel(buttons[46].frame, -1); assert(math.abs(root.width - width * .90) < 1e-9)
+wheel(buttons[46].frame, -1); assert(math.abs(root.width - width * .90) < FLOAT_EPSILON)
 pending_sync = nil; clicked = buttons[46].frame; buttons[46].action()
 assert(pending_sync == nil and Perks.getSpent(1) == 0, 'Tutorial zoom enabled allocation')
 
@@ -435,15 +436,15 @@ BlzFrameSetEnable = function(f, enabled)
 end
 mouse_x, mouse_y = 400, 300
 width = root.width; wheel(input, 1)
-assert(math.abs(root.width - width * 1.10) < 1e-9)
-assert(math.abs(root.y - (expected_y + (expected_y - .300) * .10)) < 1e-9,
+assert(math.abs(root.width - width * 1.10) < FLOAT_EPSILON)
+assert(math.abs(root.y - (expected_y + (expected_y - .300) * .10)) < FLOAT_EPSILON,
     'Wheel cursor was captured after the focus reset')
 BlzFrameSetEnable = enable
 PerkTree.previewTutorial(1, true)
 mouse_x, mouse_y = -1, -1
 width = root.width; wheel(input, 1)
-assert(math.abs(root.width - width * 1.10) < 1e-9)
-assert(math.abs(root.x - expected_x) < 1e-9 and math.abs(root.y - expected_y) < 1e-9,
+assert(math.abs(root.width - width * 1.10) < FLOAT_EPSILON)
+assert(math.abs(root.x - expected_x) < FLOAT_EPSILON and math.abs(root.y - expected_y) < FLOAT_EPSILON,
     'Invalid cursor did not fall back to centered zoom')
 width = root.width; wheel(input, 0); assert(root.width == width)
 GetLocalPlayer = function() return 1 end
@@ -452,7 +453,7 @@ GetLocalPlayer = function() return 0 end
 PerkTree.previewTutorial(1, false)
 width = root.width; wheel(input, 1); assert(root.width == width, 'Closed tree still accepts wheel input')
 PerkTree.previewTutorial(1, true)
-assert(math.abs(root.width - nodes[1].icon_size * .85) < 1e-9, 'Revisited tutorial retained overview/scroll zoom')
+assert(math.abs(root.width - nodes[1].icon_size * .85) < FLOAT_EPSILON, 'Revisited tutorial retained overview/scroll zoom')
 PerkTree.previewTutorial(1, false)
 print('PASS (mocked frame events): tutorial origin zoom, wheel over background/nodes, focus-reset cursor capture, invalid-cursor fallback, local-only/closed guards, and blocked allocations.')
 
@@ -471,7 +472,7 @@ assert(calls.abs == 10 and calls.node_point == 0 and calls.point < 200 and calls
     'Small pan rebuilt nodes or excessive connector geometry instead of translating the canvas')
 assert(calls.icon == 0 and calls.color == 0 and calls.text == 0 and calls.allocation == 0,
     'Small pan reapplied textures/styles or rescanned allocation state')
-assert(math.abs(root.x - before_root - .010) < 1e-9, 'Children did not follow canvas pan')
+assert(math.abs(root.x - before_root - .010) < FLOAT_EPSILON, 'Children did not follow canvas pan')
 EVENT_ON_M1_UP.actions[1](1)
 local connectors, viewport = {}, nil
 for _, f in ipairs(frames) do
@@ -497,8 +498,8 @@ local function check_connector_clipping(expected_zoom)
         local expected = w > .000001 and h > .000001 and right > left and top > bottom
         assert(f.visible == expected, 'Connector ' .. (index - 1) .. ' culled by endpoints instead of viewport intersection')
         if expected then
-            assert(math.abs(f.x - (left + right) / 2) < 1e-9 and math.abs(f.y - (bottom + top) / 2) < 1e-9
-                and math.abs(f.width - (right - left)) < 1e-9 and math.abs(f.height - (top - bottom)) < 1e-9,
+            assert(math.abs(f.x - (left + right) / 2) < FLOAT_EPSILON and math.abs(f.y - (bottom + top) / 2) < FLOAT_EPSILON
+                and math.abs(f.width - (right - left)) < FLOAT_EPSILON and math.abs(f.height - (top - bottom)) < FLOAT_EPSILON,
                 'Connector geometry escapes the viewport or clips too soon')
             if not endpoints_visible then offscreen_connections = offscreen_connections + 1 end
         end
