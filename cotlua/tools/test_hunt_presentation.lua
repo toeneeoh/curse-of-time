@@ -21,10 +21,12 @@ assert(count == 23)
 for key, action in pairs(actions) do
     local text = action.detail()
     assert(text:find('\nKill ', 1, true) and #text > 100, key .. ': flavor description missing')
-    local _, requirements = text:gsub('Requires level ', '')
-    assert(requirements == 1 and not text:find('Level Requirement:', 1, true), key .. ': duplicate old requirement')
+    local _, requirements = text:gsub('|cffff0000Level Requirement: |r', '')
+    assert(requirements == 1 and not text:find('Requires level', 1, true), key .. ': duplicate old requirement')
 end
 assert(actions.hunt_trolls.detail():find('train yourself for stronger foes', 1, true))
+assert(actions.hunt_trolls.available(1) and actions.hunt_trolls.detail():find('|cffff0000Level Requirement: |r1', 1, true),
+    'Met troll requirement lost item-style colors')
 assert(actions.hunt_demons.detail():find('demons creating mayhem', 1, true))
 assert(actions.hunt_eclipse.detail():find('Eclipse Reach', 1, true))
 assert(not actions.hunt_tuskarr.available(1))

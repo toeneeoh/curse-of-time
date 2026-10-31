@@ -170,7 +170,7 @@ OnInit.final("Quests", function(Require)
             end,
             available = function(pid)
                 if horde_complete then return false, 'Completed.' end
-                return GetHeroLevel(Hero[pid]) >= 100, 'Requires level 100.'
+                return GetHeroLevel(Hero[pid]) >= 100, '|cffff0000Level Requirement: |r100'
             end,
             run = function(pid)
                 local p = Player(pid - 1)
@@ -209,7 +209,7 @@ OnInit.final("Quests", function(Require)
         NPCInteractions.add(FourCC('n02S'), {key = 'shopkeeper_bounty', name = 'The Evil Shopkeeper', keep_open = true,
             icon = 'ReplaceableTextures\\CommandButtons\\BTNAcolyte.blp',
             detail = 'Bring back his Bloodstained Cloak.',
-            available = function(pid) return GetHeroLevel(Hero[pid]) >= 50, 'Requires level 50.' end,
+            available = function(pid) return GetHeroLevel(Hero[pid]) >= 50, '|cffff0000Level Requirement: |r50' end,
             run = function(pid)
                 local p = Player(pid - 1)
                 local itm
@@ -240,7 +240,7 @@ OnInit.final("Quests", function(Require)
         NPCInteractions.add(FourCC('n02S'), {key = 'omega_pick', name = 'Omega P’s Pick', keep_open = true,
             icon = 'ReplaceableTextures\\CommandButtons\\BTNGatherGold.blp',
             detail = 'Bring back both leaders’ picks.',
-            available = function(pid) return GetHeroLevel(Hero[pid]) >= 75, 'Requires level 75.' end,
+            available = function(pid) return GetHeroLevel(Hero[pid]) >= 75, '|cffff0000Level Requirement: |r75' end,
             run = function(pid)
                 local p = Player(pid - 1)
                 local itm
@@ -433,7 +433,7 @@ OnInit.final("Quests", function(Require)
                 icon = definition.Icon,
                 detail = 'Turn in a head for a reward.',
                 available = function(pid)
-                    if GetHeroLevel(Hero[pid]) < definition.Level then return false, 'Requires level ' .. definition.Level .. '.' end
+                    if GetHeroLevel(Hero[pid]) < definition.Level then return false, '|cffff0000Level Requirement: |r' .. definition.Level end
                     return GetItemFromPlayer(pid, definition.Head) ~= nil, 'Bring ' .. names[quest_id] .. '.'
                 end,
                 run = function(pid) turn_in(pid, quest_id) end})
@@ -568,6 +568,7 @@ OnInit.final("Quests", function(Require)
 
         local function setup_kill_quest(id, key, goal, min, name, region, chaos, flavor)
             KillQuest[chaos][count] = id
+            local requirement = '|cffff0000Level Requirement: |r' .. min
             local kq = {
                 id = id,
                 goal = goal,
@@ -588,12 +589,12 @@ OnInit.final("Quests", function(Require)
             local npc = chaos == CHAOS and 'h009' or (key == 'hunt_devourers' and 'h03A' or 'h036')
             NPCInteractions.add(FourCC(npc), {key = key, keep_open = true,
                 icon = function() return BlzGetAbilityIcon(id) end,
-                detail = function() return flavor .. '\nKill ' .. kq.goal .. ' ' .. name .. '.\nRequires level ' .. min .. '.' end,
+                detail = function() return flavor .. '\nKill ' .. kq.goal .. ' ' .. name .. '.\n' .. requirement end,
                 name = function()
                     local prefix = kq.status == 'NOT_STARTED' and 'Hunt: ' or kq.status == 'COMPLETE' and 'Claim: ' or ''
                     return prefix .. name .. (kq.status == 'IN_PROGRESS' and (' (' .. kq.count .. '/' .. kq.goal .. ')') or '')
                 end,
-                available = function(pid) return GetHeroLevel(Hero[pid]) >= min, 'Requires level ' .. min .. '.' end,
+                available = function(pid) return GetHeroLevel(Hero[pid]) >= min, requirement end,
                 run = function(pid) kill_quest_handler(pid, kq) end})
         end
 

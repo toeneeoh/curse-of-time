@@ -74,7 +74,9 @@ for index = 0, 11 do
 end
 BlzGetOriginFrame = function(kind, index) return kind == ORIGIN_FRAME_COMMAND_BUTTON and native[index] or gameUI end
 BlzFrameGetParent, BlzFrameSetParent = function(f) return f.parent end, function(f, p) f.parent = p end
-BlzCreateFrame = function(kind, parent) return frame(kind, parent) end
+BlzCreateFrame = function(kind, parent, _, context)
+    local f = frame(kind, parent); f.context = context; return f
+end
 BlzCreateFrameByType = function(kind, name, parent) return frame(kind, parent, name) end
 BlzFrameSetPoint = function(f, _, anchor) f.anchor = anchor end
 BlzFrameSetAbsPoint, BlzFrameSetSize, BlzFrameSetLevel, BlzFrameSetScale, BlzFrameSetAllPoints, BlzFrameClearAllPoints =
@@ -85,6 +87,9 @@ BlzFrameSetText = function(f, v) f.text = v end
 BlzFrameSetTexture = function(f, v) f.texture = v end
 BlzFrameSetVertexColor = function(f, v) f.color = v end
 local names, context = {}, 0
+local function iconTexture(button)
+    return names['ContextFrameButtonIcon' .. button.context].texture
+end
 BlzGetFrameByName = function(name, index)
     if name == 'CommandBarFrame' then return commandParent end
     if name == 'ConsoleUI' then return console end
@@ -166,8 +171,11 @@ events.select(); click(buttons[12]); click(buttons[1]); assert(packet:match('ext
 assert(#frames == count, 'Reopening/paging allocated new frames')
 Hero[1].near = false; timers[.25]()
 assert(not gate.visible and card.visible, 'Leaving range exposed the native shop')
+assert(iconTexture(buttons[1]) == 'ReplaceableTextures\\CommandButtonsDisabled\\DISBTNSelectHeroOn.blp' and buttons[1].enabled,
+    'Out-of-range button did not use item-style disabled art with hover enabled')
 packet = nil; click(buttons[1]); assert(not packet and buttons[1].tooltip.tooltip.text:find('Move closer to interact.', 1, true), 'Out-of-range action remained usable or lost its requirement')
 Hero[1].near = true; timers[.25](); assert(not gate.visible and card.visible)
+assert(iconTexture(buttons[1]) == 'ReplaceableTextures\\CommandButtons\\BTNSelectHeroOn.blp', 'Returning to range did not restore the icon')
 assert(not esc and N.sessions[1] and not gate.visible and card.visible, 'Escape can dismiss the selected NPC card')
 -- Old close packets have no effect. Only selection changes or loss of the NPC
 -- release command-card ownership; replacing a hero issues a new request token.
@@ -180,12 +188,14 @@ Hero[1] = {alive = true, near = true}; timers[.25]()
 assert(card.visible and not gate.visible and N.sessions[1].serial ~= oldSerial)
 assert(not N.execute(1, oldSerial, 0, 'claim'), 'Rebound hero accepted an old request')
 -- A matching requirement in the body is highlighted rather than appended twice.
-N.add('requirements', {key = 'locked', name = 'Locked hunt', detail = 'Flavor text.\nRequires level 25.',
-    available = function() return false, 'Requires level 25.' end, run = function() error('locked action ran') end})
+N.add('requirements', {key = 'locked', name = 'Locked hunt', detail = 'Flavor text.\n|cffff0000Level Requirement: |r25',
+    available = function() return false, '|cffff0000Level Requirement: |r25' end, run = function() error('locked action ran') end})
 selected = {id = 'requirements', alive = true}; events.select()
 local tooltip = buttons[1].tooltip.tooltip.text
-local _, mentions = tooltip:gsub('Requires level 25%.', '')
-assert(mentions == 1 and tooltip:find('|cffff5555Requires level 25.|r', 1, true))
+local _, mentions = tooltip:gsub('Level Requirement:', '')
+assert(mentions == 1 and tooltip == 'Flavor text.\n|cffff0000Level Requirement: |r25',
+    'Locked requirement changed the item label/value colors')
+assert(iconTexture(buttons[1]) == 'ReplaceableTextures\\CommandButtonsDisabled\\DISBTNSelectHeroOn.blp' and buttons[1].enabled)
 packet = nil; click(buttons[1]); assert(not packet)
 selected = npc
 events.select(); localPlayer = 1; packet = nil; click(buttons[1]); assert(not packet, 'Foreign client sent a click')

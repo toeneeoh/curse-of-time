@@ -22,9 +22,13 @@ clicks. The native hierarchy stays intact inside the gated bar. See the author's
 Spell View excludes these NPCs so its inspection overlay cannot cover their actions.
 
 Hunt tooltips retain all 23 original quest descriptions alongside the current
-kill goal and level requirement. If the unavailable reason already appears in
-the description, it is highlighted in place rather than repeated. The five
-headhunter bounties use their original head-item icons directly, without waiting
+kill goal and level requirement. Hunt and bounty level labels match items:
+`|cffff0000Level Requirement: |r` followed by the white level value, even when
+the requirement is met. An unavailable reason already in the description is
+not repeated or wrapped in a conflicting color. Unavailable action icons use
+the same `CommandButtonsDisabled/DIS` textures as item buttons, including when
+out of range, while the controls remain hoverable for inspecting requirements.
+The five headhunter bounties use their original head-item icons directly, without waiting
 for an item to drop or reading an uninitialized item-data icon field.
 
 ## Converted interactions

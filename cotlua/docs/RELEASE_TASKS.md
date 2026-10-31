@@ -14,7 +14,9 @@ these service NPCs. Verify actual merchandise shops still open normally.
 Hover and click every occupied slot after repeatedly switching between a hero
 and NPC; the native outer command-button listeners must not intercept input.
 Actions, range loss and Escape must leave the selected NPC card visible; check
-all five headhunter bounty icons and one requirement line per locked hunt.
+all five headhunter bounty icons and one item-style requirement line per hunt
+(red label, white value, including the level-one Troll hunt). Locked/out-of-range
+actions must use disabled item-style icons while still showing hover tooltips.
 The old object-editor NPC catalog lists still need cleanup; they must remain
 suppressed by the card until that data cleanup is complete.
 

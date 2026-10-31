@@ -53,13 +53,15 @@ OnInit.final('NPCInteractionView', function(Require)
                 local button = buttons[index - 1]
                 button.key, button.available = action.key, action.available
                 button:icon(action.icon or 'ReplaceableTextures\\CommandButtons\\BTNSelectHeroOn.blp')
-                -- Tint the existing asset instead of assuming a DIS counterpart exists.
-                button:iconColor(action.available and 0xFFFFFFFF or 0xFF777777)
+                -- Match item buttons: disabled art, with the control still
+                -- receiving hover so its requirements remain inspectable.
+                button:enable(action.available)
                 button:setTooltipName(action.name)
                 local text = action.detail
                 if not action.available and action.status ~= '' then
                     local first, last = text:find(action.status, 1, true)
-                    local reason = '|cffff5555' .. action.status .. '|r'
+                    local reason = action.status:find('|c', 1, true) and action.status
+                        or ('|cffff0000' .. action.status .. '|r')
                     if first then text = text:sub(1, first - 1) .. reason .. text:sub(last + 1)
                     else text = text .. (text ~= '' and '\n' or '') .. reason end
                 end
@@ -76,7 +78,7 @@ OnInit.final('NPCInteractionView', function(Require)
             following:setTooltipName('Next Page')
             for _, button in ipairs({previous, following}) do
                 button:setTooltipText('Page ' .. page .. ' / ' .. pages)
-                button:iconColor(button.available and 0xFFFFFFFF or 0xFF777777)
+                button:enable(button.available)
                 button:visible(true)
             end
         end
