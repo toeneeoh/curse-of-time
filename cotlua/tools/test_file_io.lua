@@ -22,6 +22,7 @@ local function environment(mode)
     env.PreloadGenEnd = function(path)
         path = canonical(path)
         writes[#writes + 1] = path
+        if mode == 'disabled' then return end
         if failed[path] then
             failed[path] = failed[path] - 1
             if failed[path] == 0 then failed[path] = nil end
@@ -36,9 +37,13 @@ local function environment(mode)
         local key = mode == 'canonical' and resolved or
             (mode == 'collapsed_aliases' and path:sub(1, 2) == '.\\' and ('alias:' .. resolved) or path)
         local script = cache[key]
+        if mode == 'negative' and script == false then return end
         if mode == 'none' or not script then
             local source = disk[resolved]
-            if not source then return end
+            if not source then
+                if mode == 'negative' then cache[key] = false end
+                return
+            end
             local lua = assert(source:match('//!beginusercode\r?\n(.-)\r?\n//!endusercode'))
             script = assert(load(lua, resolved, 't', env))
             cache[key] = script
@@ -48,55 +53,74 @@ local function environment(mode)
     assert(loadfile('cotlua/src/framework/wc3/file_io.lua', 't', env))()
     return env, disk, writes, failed, function() return tooltip end
 end
-for _, mode in ipairs({'none', 'literal'}) do
+for _, mode in ipairs({'none', 'literal', 'canonical', 'collapsed_aliases'}) do
     local env, disk, writes, failed, tooltip = environment(mode)
     local _ENV = env
-    assert(FileIO.enabled and FileIO.read_mode == (mode == 'none' and 'direct' or 'fresh'))
-    local path = 'CoT Nevermore BETA\\Tester\\slot1.pld'
+    assert(FileIO.enabled and FileIO.read_mode == 'immutable')
+    local path = 'CoT Nevermore BETA\\Tester\\new-record.pld'
     assert(not FileIO.Load(path))
     local data = 'COTN SAVE 1\nCOT1:' .. string.rep('blank_level_one_', 150)
-    FileIO.Save(path, 'old beta data')
-    assert(FileIO.Load(path) == 'old beta data')
-    assert(FileIO.SaveAsserted(path, data) and FileIO.Load(path) == data, 'Fresh character save returned the old file')
-    assert(FileIO.SaveAsserted(path, data .. '_second') and FileIO.Load(path) == data .. '_second')
+    assert(FileIO.SaveAsserted(path, data) and FileIO.Load(path) == data)
+    local count = #writes
+    assert(not FileIO.SaveAsserted(path, data .. '_replacement') and #writes == count,
+        'An already-read filename was overwritten')
     assert(tooltip() == 'original tooltip', 'Local read changed the loader ability tooltip')
-    local actual
-    failed['CoT Nevermore BETA/Tester/slot1.pld'] = 1
-    assert(not FileIO.SaveAsserted(path, 'failed write', function(_, _, result) actual = result end))
-    assert(actual == data .. '_second', 'Actual write failure was hidden')
-    assert(FileIO.SaveAsserted(path, data), 'Retry failed after stale-cache-safe readback')
+    disk['broken.pld'] = '//!beginusercode\nerror("broken preload")\n//!endusercode'
+    assert(not pcall(FileIO.Load, 'broken.pld') and tooltip() == 'original tooltip',
+        'A failed preload left the loader tooltip changed')
+    local actual = 'unset'
+    failed['CoT Nevermore BETA/Tester/failure.pld'] = 1
+    assert(not FileIO.SaveAsserted('CoT Nevermore BETA\\Tester\\failure.pld', 'failed write',
+        function(_, _, result) actual = result end))
+    assert(actual == nil, 'Actual write failure was hidden')
 
-    -- Run the real storage transaction on top of real FileIO, including rollback.
-    MAP_NAME, MAX_SLOTS, GAME_STATE = 'CoT Nevermore BETA', 2, 2
-    User, SaveFormat = {[0] = {name = 'Tester'}}, {EMPTY_FILE = 'COTN EMPTY 1'}
+    -- Real FileIO, cryptography, manifest and storage with engine-style caching.
+    MAP_NAME, MAX_SLOTS, GAME_STATE, SAVE_CHANNEL = 'CoT Nevermore BETA', 2, 2, 2
+    User = {[0] = {name = 'Tester'}}
     Player, GetPlayerId, GetLocalPlayer, GetTriggerPlayer = function(p) return p end, function(p) return p end, function() return 0 end, function() return 0 end
     GetProfilePath = function() return MAP_NAME .. '\\Tester\\profile.pld' end
     GetCharacterPath = function(_, slot) return MAP_NAME .. '\\Tester\\slot' .. slot .. '.pld' end
+    GetSaveHistoryRoot = function() return MAP_NAME .. '\\Tester\\history' end
     local sync, packet = {}, nil
     SyncCallback = function(prefix, callback) sync[prefix] = callback end
     BlzSendSyncData = function(prefix, value) packet = {prefix, value} end
     BlzGetTriggerSyncData = function() return packet[2] end
     TimerQueue = {callDelayed = function() end, disableCallback = function() end}
-    assert(loadfile('cotlua/src/gameplay/persistence/storage.lua', 't', env))()
+    local function run(name) assert(loadfile('cotlua/src/gameplay/persistence/' .. name .. '.lua', 't', env))() end
+    for _, name in ipairs({'integrity', 'format', 'journal', 'storage'}) do run(name) end
     FileIO.Save(GetProfilePath(), 'old beta profile')
-    assert(FileIO.Load(GetProfilePath()) == 'old beta profile')
+    FileIO.Save(GetCharacterPath(nil, 1), 'old beta character')
+    assert(SaveStorage.read(1, 0) == 'old beta profile')
+    assert(SaveStorage.read(1, 1) == 'old beta character')
     local result, reason
-    local changes = {{path = path, contents = data}, {path = GetProfilePath(), contents = 'fresh profile'}}
-    assert(SaveStorage.write(1, changes, function(ok, why) result, reason = ok, why end))
+    local changes = {{path = GetCharacterPath(nil, 1), contents = data}, {path = GetProfilePath(), contents = 'fresh profile'}}
+    assert(SaveStorage.write(1, changes, function(ok, why) result, reason = ok, why end, true))
     assert(result == nil); sync[packet[1]]()
-    assert(result == true and FileIO.Load(GetProfilePath()) == 'fresh profile')
-    changes[1].contents = data .. '_next'
-    changes[2].contents = 'next profile'
-    failed['CoT Nevermore BETA/Tester/profile.pld'] = 1
+    assert(result == true and SaveStorage.read(1, 0) == 'fresh profile')
+    assert(FileIO.Load(GetProfilePath()) == 'old beta profile', 'Canonical cached original changed')
+    changes[1].contents, changes[2].contents = data .. '_next', 'next profile'
     assert(SaveStorage.write(1, changes, function(ok, why) result, reason = ok, why end))
     sync[packet[1]]()
-    assert(result == false and reason:find('restored'))
-    assert(FileIO.Load(path) == data and FileIO.Load(GetProfilePath()) == 'fresh profile', 'Rollback did not restore the prior generation')
+    assert(result and SaveStorage.read(1, 1) == data .. '_next')
+    -- Reload modules while retaining the engine's script cache (same-client rematch).
+    run('storage')
+    assert(SaveStorage.read(1, 0) == 'next profile' and SaveStorage.read(1, 1) == data .. '_next')
+    changes[1].contents, changes[2].contents = data .. '_third', 'third profile'
+    assert(SaveStorage.write(1, changes, function(ok, why) result, reason = ok, why end))
+    sync[packet[1]](); assert(result and SaveStorage.read(1, 0) == 'third profile')
+    failed['CoT Nevermore BETA/Tester/history/commit4.pld'] = 1
+    changes[2].contents = 'uncommitted profile'
+    assert(SaveStorage.write(1, changes, function(ok, why) result, reason = ok, why end))
+    sync[packet[1]]()
+    assert(not result and SaveStorage.busy(1) and SaveStorage.read(1, 0) == 'third profile')
+    run('storage')
+    assert(SaveStorage.read(1, 0) == 'third profile', 'A failed commit published orphan records')
 end
-for _, mode in ipairs({'canonical', 'collapsed_aliases'}) do
-    local env, disk, writes = environment(mode)
-    assert(not env.FileIO.enabled and env.FileIO.read_mode == 'unsupported', 'Unsupported cache bypass was accepted')
+for _, mode in ipairs({'negative', 'disabled'}) do
+    local env, _, writes = environment(mode)
+    assert(not env.FileIO.enabled and env.FileIO.read_mode == 'unsupported')
+    assert(env.FileIO.write_enabled == (mode == 'negative'))
     local count = #writes
-    assert(not env.FileIO.SaveAsserted('existing.pld', 'do not write') and #writes == count)
+    assert(not env.FileIO.SaveAsserted('never-write.pld', 'data') and #writes == count)
 end
-print('PASS: actual preload generation, direct/cached readers, multi-write capability probe, fresh level-one save over old files, repeat saves, real write failures, verified rollback and unsupported-client fail-closed behavior.')
+print('PASS: actual generated preload scripts, immutable first-read verification, cached original protection, repeated saves, same-client reload, missing writes and failed commit isolation across four cache modes.')

@@ -12,7 +12,7 @@ SUITES = (
     "test_save_words", "test_save_format", "test_character_saves",
     "test_profile_record", "test_profile_flow", "test_save_storage",
     "test_save_startup", "test_save_reconstruction", "test_inventory_loadout",
-    "test_stat_allocation", "test_file_io",
+    "test_stat_allocation", "test_file_io", "test_save_journal",
 )
 
 

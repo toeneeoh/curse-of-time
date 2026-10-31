@@ -310,8 +310,8 @@ Verification notes and remaining editorial checks are kept in
 - Established a new public save format; beta and previous-version saves cannot be loaded. Future public saves record their original and latest save versions.
 - The load menu identifies outdated and damaged characters. Outdated public saves require migration confirmation and a verified backup before loading; damaged slots remain reserved until explicitly deleted.
 - Damaged profiles block loading with a specific recovery message. One damaged character no longer hides its slot or silently removes its earned profile perk credit.
-- Saves, migrations, and deletions now verify backup and file writes before reporting success. Failed writes attempt to restore the previous files; uncertain recovery blocks further saves for that session.
-- Added a startup check for cached file reads and fresh-read verification where supported, preventing old file contents from being mistaken for the result of a new save. Unsupported clients stop before changing save files.
+- Saves, migrations, and deletions verify complete backups and new file writes before reporting success. Uncertain commit verification or timeouts block further saves for that session.
+- Saves now write new files and publish the matching profile and characters together, avoiding Warcraft’s cached file reads. Earlier saves remain intact, and damaged commits or character files are identified when loading.
 - Fixed automatic profile loading reading the blank header instead of the saved code, and saved hotkeys depending on registration order.
 - Fixed Warcraft's 32-bit integer limits rejecting valid character saves and high-bit item/hash data. Old beta profiles now receive a distinct incompatibility message.
 - Fixed high platinum balances incorrectly failing gold-priced purchases, stash upgrades, flask services, and stat resets. Backpack upgrades now accept either denomination and return the correct change.

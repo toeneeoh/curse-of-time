@@ -13,7 +13,7 @@ OnInit.global("FileIO", function()
             - Read string data from a file. Returns nil if file doesn't exist.
 
         FileIO.SaveAsserted(filename, data, onFail?) -> bool
-            - Saves the file and checks that it was saved successfully.
+            - Writes a previously unread filename and verifies its first disk read.
               If it fails, passes (filename, data, loadResult) to onFail.
 
         FileIO.enabled : bool
@@ -37,26 +37,10 @@ OnInit.global("FileIO", function()
     local LOAD_ABILITY = FourCC('ANdc')
     local LOAD_EMPTY_KEY = '!@#$, empty data'
     local name
-    local read_mode, read_serial = 'direct', 0
-    -- Local-only cache keys; never use these values for synchronized gameplay.
-    local nonce = tonumber(os.date('%H%M%S'))
-    local function fresh_path(filename)
-        read_serial = read_serial + 1
-        assert(read_serial < 65536, 'FileIO fresh-read limit reached')
-        local parts = {'.\\'}
-        -- Redundant current-directory segments resolve to the same Windows file,
-        -- while giving Preloader a new script-cache key. The probe below checks
-        -- this on the running client before allowing any asserted save.
-        for _, word in ipairs({nonce, read_serial}) do
-            for bit = 19, 0, -1 do
-                parts[#parts + 1] = ((word >> bit) & 1) == 0 and '.\\' or '.\\\\'
-            end
-        end
-        parts[#parts + 1] = filename
-        local path = table.concat(parts)
-        assert(#path < 260, 'FileIO fresh-read path is too long')
-        return path
-    end
+    -- Successful Preloader reads can remain cached for the entire client session.
+    -- Asserted writes are immutable: never replace a path we have already read.
+    local loaded_paths = {}
+    local fileIO_enabled = false
 
     local function open(filename)
         name = filename
@@ -90,9 +74,10 @@ OnInit.global("FileIO", function()
     local function readfile(filename)
         local s = BlzGetAbilityTooltip(LOAD_ABILITY, 0)
         BlzSetAbilityTooltip(LOAD_ABILITY, LOAD_EMPTY_KEY, 0)
-        Preloader(filename)
+        local ok, reason = pcall(Preloader, filename)
         local loaded = BlzGetAbilityTooltip(LOAD_ABILITY, 0)
         BlzSetAbilityTooltip(LOAD_ABILITY, s, 0)
+        if not ok then error(reason, 0) end
         if loaded == LOAD_EMPTY_KEY then
             return nil
         end
@@ -100,7 +85,9 @@ OnInit.global("FileIO", function()
     end
 
     local function loadfile(filename)
-        return readfile(read_mode == 'fresh' and fresh_path(filename) or filename)
+        local contents = readfile(filename)
+        if contents ~= nil then loaded_paths[filename] = true end
+        return contents
     end
 
     ---@param filename string
@@ -108,7 +95,12 @@ OnInit.global("FileIO", function()
     ---@param onFail function?
     ---@return boolean
     local function saveAsserted(filename, data, onFail)
-        if read_mode == 'unsupported' then return false end
+        if not fileIO_enabled then return false end
+        local existing = loadfile(filename)
+        if existing ~= nil or loaded_paths[filename] ~= nil then
+            if onFail then onFail(filename, data, existing) end
+            return false
+        end
         savefile(filename, data)
         local res = loadfile(filename)
         if res == data then
@@ -120,32 +112,25 @@ OnInit.global("FileIO", function()
         return false
     end
 
-    -- A constant one-write probe cannot detect cached reads of overwritten files.
+    -- Check plain write/read capability separately so runtime diagnostics can
+    -- still be written if discovery misses are cached on an unsupported client.
     local probe = 'CoTFileIO\\probe-' .. os.date('%Y%m%d_%H%M%S') .. '-'
         .. math.floor(os.clock() * 1000.) .. '.pld'
-    savefile(probe, 'FileIO first write')
+    savefile(probe, 'FileIO immutable write')
     local first = readfile(probe)
-    savefile(probe, 'FileIO second write')
-    local second = readfile(probe)
-    local fileIO_enabled = first == 'FileIO first write' and second == 'FileIO second write'
-    if not fileIO_enabled and first == 'FileIO first write' then
-        local ok, fresh = pcall(function() return readfile(fresh_path(probe)) end)
-        if ok and fresh == 'FileIO second write' then
-            savefile(probe, 'FileIO third write')
-            ok, fresh = pcall(function() return readfile(fresh_path(probe)) end)
-            if ok and fresh == 'FileIO third write' then
-                read_mode, fileIO_enabled = 'fresh', true
-            end
-        end
-    end
-    if not fileIO_enabled then read_mode = 'unsupported' end
+    -- Discovery probes future filenames. A missing result must not be cached.
+    local discovery = probe .. '-discovery.pld'
+    local absent = readfile(discovery) == nil and readfile(discovery) == nil
+    savefile(discovery, 'FileIO discovery write')
+    fileIO_enabled = first == 'FileIO immutable write' and absent
+        and readfile(discovery) == 'FileIO discovery write'
 
     FileIO = {
         Save = savefile,
         Load = loadfile,
         SaveAsserted = saveAsserted,
         enabled = fileIO_enabled,
-        write_enabled = first == 'FileIO first write',
-        read_mode = read_mode,
+        write_enabled = first == 'FileIO immutable write',
+        read_mode = fileIO_enabled and 'immutable' or 'unsupported',
     }
 end, Debug and Debug.getLine())

@@ -130,7 +130,8 @@ OnInit.global("SaveFormat", function(Require)
         return code
     end
     function SaveFormat.fileError(code)
-        local errors = {['!missing'] = 'The save file is missing.', ['!read'] = 'The save file could not be read.',
+        local errors = {['!journal'] = 'The save commit is damaged or belongs to another profile or map channel.',
+            ['!record'] = 'The committed save file is missing or its integrity check failed.', ['!missing'] = 'The save file is missing.', ['!read'] = 'The save file could not be read.',
             ['!oversized'] = 'The save file exceeds the supported size.', ['!format'] = 'The save file header is damaged or unsupported.',
             ['!empty'] = 'The save file is empty.', ['!legacy'] = 'This file uses the old beta save format.'}
         return errors[code]

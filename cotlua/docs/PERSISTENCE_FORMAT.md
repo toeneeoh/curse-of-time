@@ -8,11 +8,13 @@ initializer and commands; see [RBUILD](RELEASE_TASKS.md).
 
 ## Files and integrity
 
-Both `profile.pld` and `slotN.pld` contain `COTN SAVE 1`, a newline, then one
+Profile and character record files contain `COTN SAVE 1`, a newline, then one
 `COT1:` code. The shared parser reads the code from that container; it no longer
 reads a blank profile title as save data. Missing files differ from empty,
 malformed, oversized and unreadable files. `COTN EMPTY 1` is an explicit empty
-record used by verified deletion/rollback because FileIO cannot remove files.
+record used by verified deletion because FileIO cannot remove files. Records
+now live under `history/records`; the older canonical `profile.pld`/`slotN.pld`
+paths are only read when no history exists. See the storage layout below.
 
 The codec uses canonical unsigned 32-bit varints and unpadded base64url. Warcraft
 represents bit patterns with bit 31 set as **signed** 32-bit integers; validators
@@ -104,44 +106,66 @@ overwritten. Reading the original for backup and then calling the former
 mismatch. This behavior is also documented by the
 [FileIO author](https://www.hiveworkshop.com/threads/fileio-lua-optimized.347049/).
 
-FileIO now probes consecutive different writes to one scratch file. If ordinary reads
-are cached, it tests a fresh Preloader key using redundant current-directory
-segments that resolve to the same disk file. Only a successful read of the
-second value, then a third write through another fresh key, enables this mode;
-there is no in-memory substitute for disk
-verification. Reads use new keys throughout the session, including backup,
-save, reload and rollback. A client that cannot verify fresh reads rejects saves
-before changing active files. Development logs record `FILE_IO` mode and
-`SAVE_IO` mismatch lengths/path without logging character payloads.
+FileIO now verifies a new scratch filename after first checking that missing-file
+reads are not cached. Saving uses **immutable** files, so it does not depend on
+refreshing an already loaded script. `SaveAsserted` refuses any existing or
+previously read filename, even when its expected contents match. Development
+logs report `FILE_IO read_mode=immutable` and `SAVE_IO` generation commits or
+verification mismatch paths/lengths, without character payloads. Scratch probes
+live under `CustomMapData/CoTFileIO`.
 
-`test_file_io` executes the actual generated preload Lua with cached-reader
-mocks and the real storage transaction, including old beta originals, repeated
-writes, genuine write failures, rollback and unsupported-client rejection.
-Native acceptance must confirm the probe selects `direct` or `fresh`, followed
-by an initial save, a changed second save, restart/reload and a host/guest run.
-The path-alias capability is checked on the running client, not assumed from
-the offline fixture. Scratch probe files live under `CustomMapData/CoTFileIO`.
+Normal saves, migrations and deletions use `SaveStorage`. Each player folder
+contains a `history` directory:
 
-Normal saves, migration and deletion use `SaveStorage`. A transaction first
-reads and backs up the existing profile plus every existing slot into one
-timestamped transaction folder under `BACKUP/<player>/`. Every backup write is
-read back and compared. Failure aborts before active files are changed.
+- `records/<unique-transaction>-<slot>.pld` stores an immutable profile (slot 0)
+  or character. Only changed records are written; untouched records are reused.
+- `commitN.pld` contains the complete set of record references, their SHA-256
+  fingerprints, the owner, map channel and generation number. The manifest is
+  authenticated and strictly bounded. As with the save codec, client-side
+  authentication detects corruption; it cannot secure a modified client.
+- Generations are consecutive. Startup finds the newest marker with exponential
+  and binary search, then validates it. An invalid newest commit stops loading;
+  it never silently falls back to an older character. A missing/damaged character
+  record remains unavailable while other valid characters can still be used.
 
-The character is written and verified first; the updated profile manifest is
-written and verified last. A local disk result is synchronized with its player
-and transaction ID. Only its matching ACK commits cached codes, fingerprints,
-deletion or migration and displays success. Pending saves prevent conflicting
-profile replacement, loading, repicking and concurrent writes. Failed normal
-saves do not start the Hardcore cooldown; failed autosaves retry after 30 seconds.
+A transaction first copies the previous complete generation to a unique
+`BACKUP/<player>/<transaction>/` folder and verifies every copied file. Journal
+backups include their own `history/commit1.pld` and independent record copies;
+references never point outside the backup folder. Damaged/missing records retain
+their original expected hashes, so copying a damaged slot cannot disguise it as
+valid. Before the first journal save, original canonical profile/slot files are
+backed up as-is. They are never overwritten. This storage layout does not add a
+beta save converter: normal format/channel validation still rejects beta data.
 
-On a write/readback failure all affected originals are restored and verified.
-Failed restoration or uncertain timeout locks further writes for that session.
-Restore **the whole matching backup folder**, not a character from a different
-generation. Native FileIO cannot atomically rename a group of files: a process
-crash between character and profile writes may require this manual recovery.
-Fingerprint mismatch detection deliberately blocks a torn pair instead of
-guessing which record to trust. Backups preserve damaged originals as evidence;
-they are not automatic repair.
+New character/profile records are written and verified on their first reads.
+The commit marker is written and verified **last**, publishing them together.
+Earlier files are never rewritten for verification or rollback. A failed record
+write leaves the previous commit active and permits a retry with new filenames.
+A failed commit verification or uncertain timeout locks saving for that session;
+a partial newest marker is reported as damaged after restart. Uncommitted orphan
+records are ignored. Explicitly starting a new profile can append a new complete
+generation beyond a damaged commit without removing the damaged originals.
+
+The local disk result is synchronized with its player and transaction ID. Only
+its matching ACK changes cached codes, fingerprints, deletion/migration state or
+displays success. Pending saves prevent conflicting profile replacement, loading,
+repicking and concurrent writes. Failed normal saves do not start the Hardcore
+cooldown; failed autosaves retry after 30 seconds when recovery is not uncertain.
+
+For recovery, close Warcraft and replace the **whole player folder** with the
+contents of one matching backup transaction folder. Do not merge it with newer
+history or mix individual characters from another generation. Restart Warcraft
+after restoring files so its script cache cannot retain the replaced contents.
+Backups preserve damaged originals as evidence; they are not automatic repair.
+
+`test_file_io` executes actual generated preload Lua, cryptography, journal and
+storage with four cached/uncached reader models. It covers old beta originals,
+repeated saves, same-client module reload and commit failures. Storage/manifest
+suites cover portable backup restoration, partial writes, per-character and
+manifest corruption, explicit profile replacement, remote-client isolation,
+matching ACKs, timeouts and logarithmic discovery through the generation limit.
+Native acceptance still requires an initial save, a changed second save,
+restart/reload and simultaneous host/guest saves on the supported client.
 
 ## Adding a saved feature after release
 
@@ -176,7 +200,7 @@ remains the native save/load acceptance route.
 
 Run `tools/check_persistence_runtimes.py --lua32 <lua32.exe> --lua64 <lua64.exe>`
 from the repository root. The runner verifies both integer and float layouts
-before running eleven persistence suites on each, and writes scratch logs under
+before running twelve persistence suites on each, and writes scratch logs under
 `output/persistence-number-runtimes/`. It supports the LuaLS executable as the
 desktop script runner. Desktop-only checks cannot detect Warcraft's signed-word
 and single-precision differences.

@@ -11,4 +11,8 @@ OnInit.global("PersistencePaths", function(Require)
     function GetProfilePath(pid)
         return MAP_NAME .. "\\" .. User[pid - 1].name .. "\\profile.pld"
     end
+
+    function GetSaveHistoryRoot(pid)
+        return MAP_NAME .. "\\" .. User[pid - 1].name .. "\\history"
+    end
 end)

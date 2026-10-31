@@ -58,7 +58,7 @@ Implemented format, extension policy and recovery limits:
 
 The host suites exercise the actual codec, DTOs, loader, menu callbacks and
 storage service: `test_save_format`, `test_profile_record`, `test_profile_flow`,
-`test_save_storage`, `test_save_startup`, `test_save_reconstruction`, plus the
+`test_save_storage`, `test_save_journal`, `test_save_startup`, `test_save_reconstruction`, plus the
 existing character/inventory/perk/stat suites. These use mocked Warcraft APIs;
 they do not close the native acceptance gate.
 Require the two number-layout checks in `tools/check_persistence_runtimes.py`:
@@ -69,10 +69,11 @@ Record these native results for the candidate revision:
 - First save with no profile, second save with backups, exit/rejoin, all forty
   slots and a maximally filled socketed inventory/stash. Verify production and
   beta directories stay separate, and beta/previous-map codes fail cleanly.
-- Check the runtime `FILE_IO` probe reports `direct` or `fresh`; reproduce a
+- Check the runtime `FILE_IO` probe reports `immutable`; reproduce a
   fresh level-one save over old beta files and a changed second save during the
   same game. Confirm both survive a client restart. Cached reads must not be
-  accepted as write verification or cause a valid overwrite to roll back.
+  accepted as write verification. Confirm canonical originals and prior history
+  are unchanged, and a same-client rematch discovers the newest generation.
 - Edit/truncate a disposable profile, then one disposable character: profile
   corruption must load nothing; character corruption must show a reserved slot
   and leave other characters/perk credit available. Try wrong-owner and mixed
@@ -81,6 +82,7 @@ Record these native results for the candidate revision:
   Outdated label/version, cancel with no file changes, accept with backup, then
   rejoin and verify version history and all inventory/progression values.
 - Test unwritable files and interrupted transfer, full backup/write readback,
-  rollback and timeout messages. Confirm no success message, cooldown penalty or
+  uncommitted-record isolation, damaged commit and timeout messages. Confirm no
+  success message, cooldown penalty or
   second write when recovery is uncertain. Test simultaneous host/guest saves
   and selection/migration/deletion without state disagreement.

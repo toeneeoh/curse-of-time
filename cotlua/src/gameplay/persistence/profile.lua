@@ -80,6 +80,7 @@ OnInit.final("Profile", function(Require)
 
     ---@class Profile
     ---@field brand_new boolean
+    ---@field replace_storage boolean
     ---@field new_char boolean
     ---@field pid integer
     ---@field current_slot integer
@@ -244,6 +245,7 @@ OnInit.final("Profile", function(Require)
                 if PersistenceLoading[pid] or (Profile[pid] and (Profile[pid].save_pending or Profile[pid].loading)) then return false end
                 thistype[pid] = thistype.create(pid)
                 thistype[pid].brand_new = true
+                thistype[pid].replace_storage = true
                 thistype[pid].new_char = true
                 thistype[pid]:hero_select()
 
@@ -690,7 +692,7 @@ OnInit.final("Profile", function(Require)
             return count
         end
 
-        -- Prepare both records without changing the committed manifest. The profile is written last.
+        -- Prepare both records without changing the committed manifest. Storage publishes them together.
         function thistype:commit_codes(slot, code, after, on_failure)
             local p = Player(self.pid - 1)
             if slot and not SaveFormat.integer(slot, 1, MAX_SLOTS) then return false end
@@ -734,7 +736,7 @@ OnInit.final("Profile", function(Require)
                 end
                 self.slot_hashes, self.saved_hotkeys, self.profile_code = hashes, hotkeys, profile_code
                 self.slot_summaries = summaries
-                self.saved_release, self.outdated = SAVE_RELEASE, false
+                self.saved_release, self.outdated, self.replace_storage = SAVE_RELEASE, false, false
                 if slot then
                     self.character_code[slot] = code or nil
                     self.checksums[slot] = code and 1 or 0
@@ -742,7 +744,7 @@ OnInit.final("Profile", function(Require)
                 DisplayTimedTextToPlayer(p, 0, 0, 60., 'Save verified. Files: CustomMapData\\' .. MAP_NAME
                     .. '\\' .. GetPlayerName(p) .. '. A matching backup is in ' .. MAP_NAME .. '\\BACKUP.')
                 if after then after() end
-            end)
+            end, self.replace_storage)
             if not accepted then
                 self.save_pending = false
                 DisplayTextToPlayer(p, 0, 0, 'Saving is unavailable in this game or a previous save needs recovery.')

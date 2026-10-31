@@ -21,8 +21,8 @@ LoadHotkey, SetupDefaultHotkeys = function() end, function() end
 GetProfilePath = function() return 'profile.pld' end
 GetCharacterPath = function(_, slot) return 'slot' .. slot .. '.pld' end
 local request
-SaveStorage = {busy = function() return request ~= nil end, write = function(pid, writes, complete)
-    request = {pid = pid, writes = writes, complete = complete}; return true
+SaveStorage = {busy = function() return request ~= nil end, write = function(pid, writes, complete, reset)
+    request = {pid = pid, writes = writes, complete = complete, reset = reset}; return true
 end}
 local function finish(ok)
     local callback = request.complete; request = nil; callback(ok, 'Disk failed')
@@ -93,4 +93,11 @@ assert(profile:delete_character()); finish(false)
 assert(profile.checksums[2] == 1)
 assert(profile:delete_character()); finish(true)
 assert(profile.checksums[2] == 0 and not profile.slot_status[2])
+-- Explicit new-profile replacement applies once and survives a failed save.
+profile.brand_new, profile.replace_storage = true, true
+assert(profile:save_profile() and request.reset); finish(false)
+assert(profile.replace_storage and profile.brand_new)
+assert(profile:save_profile() and request.reset); finish(true)
+assert(not profile.replace_storage and profile.brand_new)
+assert(profile:save_profile() and not request.reset); finish(true)
 print('PASS: reserved corrupt slots, browser status, migration consent/cancel/failure/success, exact fingerprints/version history, verified deletion.')

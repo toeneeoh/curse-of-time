@@ -2,7 +2,7 @@
 OnInit.final("SaveLoad", function(Require)
     Require('Variables')
     Require('GameStatus')
-    Require('FileIO')
+    Require('SaveStorage')
     Require('Profile')
     Require('Items')
     Require('SaveSchema')
@@ -52,18 +52,18 @@ OnInit.final("SaveLoad", function(Require)
         end
         return false
     end
-    local function read_code(path)
-        local ok, contents = pcall(FileIO.Load, path)
-        return ok and SaveFormat.code(contents) or '!read'
+    local function read_code(pid, slot)
+        local contents, reason = SaveStorage.read(pid, slot)
+        return reason or SaveFormat.code(contents)
     end
     local function send_profile(pid)
-        local messages = SaveWire.encodeProfile(read_code(GetProfilePath(pid))) or SaveWire.encodeProfile('!oversized')
+        local messages = SaveWire.encodeProfile(read_code(pid, 0)) or SaveWire.encodeProfile('!oversized')
         for _, message in ipairs(messages) do BlzSendSyncData(SYNC_PROFILE, message) end
     end
     local function send_characters(profile)
         for slot = 1, MAX_SLOTS do
             if profile.checksums[slot] > 0 then
-                local messages = SaveWire.encodeCharacter(slot, read_code(GetCharacterPath(profile.pid, slot)))
+                local messages = SaveWire.encodeCharacter(slot, read_code(profile.pid, slot))
                     or SaveWire.encodeCharacter(slot, '!oversized')
                 for _, message in ipairs(messages) do BlzSendSyncData(SYNC_CHARACTER, message) end
             end
