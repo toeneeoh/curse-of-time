@@ -248,12 +248,34 @@ CHAOS_MODE = false
 source('content/shops/evil_shopkeeper.lua'); source('content/shops/socket_workshop.lua')
 local evil, anvil = ShopRegistry.get(FourCC('n01F')), ShopRegistry.get(FourCC('n006'))
 assert(#evil.offers == 23 and #anvil.offers == 5 and npc_actions.anvil_upgrade and npc_actions.anvil_refine)
+
+-- Run the exact in-engine contracts that previously reported false failures.
+local architecture = read('devtools/architecture_tests.lua')
+local first = assert(architecture:find('        if ITEM_LEVEL ~=', 1, true))
+local last = assert(architecture:find('        if #LIMIT_STRING', first, true))
+local schema_check = assert(load('return function()\n' .. architecture:sub(first, last - 1)
+    .. '\nreturn true end', 'actual architecture schema contract', 't', env))()
+assert(schema_check())
+local drop_stat = ITEM_DROP_CHANCE; ITEM_DROP_CHANCE = 47
+assert(not schema_check(), 'Schema check accepted a shifted serialized index')
+ITEM_DROP_CHANCE = drop_stat
+first = assert(architecture:find("                if values[1] == 'n01F' then", 1, true))
+last = assert(architecture:find('            end\n\n            local potion_master', first, true))
+local evil_check = assert(load('return function(definition) local values = {"n01F"}\n'
+    .. architecture:sub(first, last - 1) .. '\nreturn true end', 'actual architecture Evil Shopkeeper contract', 't', env))()
+assert(evil_check(evil), 'Pre-Chaos catalog failed the in-engine contract')
+local gem_price = evil.offers[1].price
+evil.offers[1].price = {platinum = 0, crystal = 5}
+assert(not evil_check(evil), 'Catalog check accepted an incorrect gem price')
+evil.offers[1].price = gem_price
 for index = 1, 22 do
     local offer = evil.offers[index]
     assert(offer.price.platinum == 50 and offer.price.crystal == 5)
     assert(not offer.catalog_visible() and not offer.availability())
 end
 CHAOS_MODE = true
+RefreshEvilShopkeeperCatalog()
+assert(evil_check(evil), 'Chaos catalog failed the in-engine contract')
 for index = 1, 22 do
     local offer = evil.offers[index]
     assert(offer.catalog_visible() and offer.availability() and offer.purchase(1))

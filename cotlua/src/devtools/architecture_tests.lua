@@ -45,6 +45,7 @@ OnInit.final("ArchitectureTests", function(Require)
     Require('SummonHelpers')
     Require('Rawcodes')
     Require('ItemSchema')
+    Require('Socketables')
     Require('StatSchema')
     Require('StatValues')
     Require('HeroDefinitions')
@@ -156,8 +157,8 @@ OnInit.final("ArchitectureTests", function(Require)
         end
         if ITEM_LEVEL ~= 1 or PLAYER_TIME ~= 44 or STATUS_RESISTANCE ~= 45 or
             ITEM_SPELL_POWER ~= ITEM_SPELLBOOST or ITEM_SPELL_AREA ~= 46 or
-            ITEM_SPELL_DURATION ~= 47 or TOTAL_STATS ~= 47 or
-            COOLDOWN_ACCELERATION ~= 48 or DROP_RATE ~= 49 or BOSS_DROP_RATE ~= 50 then
+            ITEM_SPELL_DURATION ~= 47 or ITEM_DROP_CHANCE ~= 48 or TOTAL_STATS ~= 48 or
+            COOLDOWN_ACCELERATION ~= 49 or DROP_RATE ~= 50 or BOSS_DROP_RATE ~= 51 then
             return false, "serialized item stat indexes changed"
         end
         if #LIMIT_STRING ~= 28 or TIER_NAME[25] ~= "|cff999999Devourer|r" then
@@ -1935,7 +1936,7 @@ OnInit.final("ArchitectureTests", function(Require)
                 {'n01A', 12, 40}, {'n01B', 0, 5}, {'n0P2', 1, 0},
                 {'n032', 2, 0},
                 {'n004', 2, 1}, {'n0P0', 2, 1}, {'n0P1', 2, 1},
-                {'n01F', 11, 11}, {'n02C', 12}, {'n09D', 11}
+                {'n01F', 12, 11}, {'n02C', 12}, {'n09D', 11}
             }
 
             for index = 1, #expected do
@@ -1990,10 +1991,26 @@ OnInit.final("ArchitectureTests", function(Require)
                     end
                 end
                 if values[1] == 'n01F' then
-                    if #definition.offers ~= 1 then
+                    local gems = Socketables.getVendorDefinitions()
+                    if #definition.offers ~= #gems + 1 then
                         return false, "Evil Shopkeeper offer count changed"
                     end
-                    local offer = definition.offers[1]
+                    local offers = {}
+                    for _, entry in ipairs(definition.offers) do offers[entry.key] = entry end
+                    for _, gem in ipairs(gems) do
+                        local entry = offers[gem.key]
+                        if not entry or not entry.virtual or not definition:has(entry.id) then
+                            return false, "Evil Shopkeeper socket gem is missing: " .. gem.key
+                        end
+                        local cost = entry:getPrice(1)
+                        if cost[PLATINUM] ~= Socketables.VENDOR_PRICE.platinum or
+                            cost[CRYSTAL] ~= Socketables.VENDOR_PRICE.crystal or
+                            not entry.catalog_visible or entry.catalog_visible() ~= CHAOS_MODE then
+                            return false, "Evil Shopkeeper socket gem is invalid: " .. gem.key
+                        end
+                    end
+                    local offer = offers.evil_mystery_epic_flask
+                    if not offer then return false, "Evil Shopkeeper flask offer is missing" end
                     local price = offer:getPrice(1)
                     if offer.key ~= "evil_mystery_epic_flask" or
                         price[PLATINUM] ~= 30 or
