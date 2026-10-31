@@ -281,9 +281,11 @@ OnInit.final("Chaos", function(Require)
     end
 
     NPCInteractions.add(FourCC('n01O'), {key = 'enter_gods', name = 'Enter the Portal',
+        icon = 'ReplaceableTextures\\CommandButtons\\BTNBlink.blp',
         available = function() return not CHAOS_MODE, 'Unavailable in Chaos.' end,
         run = function(pid) start_god_fight(Player(pid - 1), pid) end})
     NPCInteractions.add(FourCC('n01O'), {key = 'begin_chaos', name = 'Rescind to Darkness',
+        icon = 'ReplaceableTextures\\CommandButtons\\BTNDarkPortal.blp',
         detail = 'Changes the world to Chaos for everyone.',
         available = function(pid)
             return not GodsEnterFlag and not CHAOS_MODE and GetHeroLevel(Hero[pid]) >= 300,

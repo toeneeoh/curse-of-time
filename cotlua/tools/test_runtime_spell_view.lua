@@ -1,5 +1,6 @@
 -- Offline frame/native mocks, not an in-game tooltip or texture rendering test.
 local env = setmetatable({}, {__index = _G})
+env.NPCInteractions = {definition = function(u) return u and u.npc end}
 env._G = env
 local _ENV = env
 OnInit = {global = function(_, fn) fn(function() end) end,
@@ -157,4 +158,7 @@ for _, observer in ipairs({0, 1}) do
     ui.Frame[1].SimpleTooltip.visible = true; ui.Update()
     assert(ui.Frame.Tooltip.Name.text == names[innate_id], 'Innate tooltip lost its own slot')
 end
-print('PASS: per-handle runtime spells, no fake editor IDs/native ability calls, live cooldown/tooltip updates, slot conflicts, rebind/unbind, passive display, and existing native Spell View compatibility.')
+selected = {id = 200, owner = 12, npc = true}
+ui.Update()
+assert(not ui.Parent.visible and not ui.ParentSimple.visible, 'Spell View covered NPC command buttons')
+print('PASS: per-handle runtime spells, no fake editor IDs/native ability calls, live cooldown/tooltip updates, slot conflicts, rebind/unbind, passive display, native Spell View compatibility and NPC command-card exclusion.')

@@ -57,6 +57,7 @@ OnInit.final("Quests", function(Require)
         end
 
         NPCInteractions.add(FourCC('n0A1'), {key = 'goddess_keys', name = 'The Goddesses’ Keys', keep_open = true,
+            icon = 'ReplaceableTextures\\CommandButtons\\BTN3M3.blp',
             detail = function() return 'Collected keys: ' .. keys .. '/3' end,
             run = function(pid)
                 if IsQuestCompleted(Key_Quest) == false then
@@ -162,6 +163,7 @@ OnInit.final("Quests", function(Require)
         end
 
         NPCInteractions.add(FourCC('n02Q'), {key = 'horde_quest', name = 'The Horde', keep_open = true,
+            icon = 'ReplaceableTextures\\CommandButtons\\BTNGrunt.blp',
             detail = function()
                 return IsQuestCompleted(Defeat_The_Horde_Quest) and 'Claim the Key of Valor.'
                     or IsQuestDiscovered(Defeat_The_Horde_Quest) and 'Defeat the Orcs and Kroresh.' or 'Investigate the Horde.'
@@ -205,6 +207,7 @@ OnInit.final("Quests", function(Require)
         register_quest_reward('I03E')
 
         NPCInteractions.add(FourCC('n02S'), {key = 'shopkeeper_bounty', name = 'The Evil Shopkeeper', keep_open = true,
+            icon = 'ReplaceableTextures\\CommandButtons\\BTNAcolyte.blp',
             detail = 'Bring back his Bloodstained Cloak.',
             available = function(pid) return GetHeroLevel(Hero[pid]) >= 50, 'Requires level 50.' end,
             run = function(pid)
@@ -235,6 +238,7 @@ OnInit.final("Quests", function(Require)
         register_quest_reward('I043')
 
         NPCInteractions.add(FourCC('n02S'), {key = 'omega_pick', name = 'Omega P’s Pick', keep_open = true,
+            icon = 'ReplaceableTextures\\CommandButtons\\BTNGatherGold.blp',
             detail = 'Bring back both leaders’ picks.',
             available = function(pid) return GetHeroLevel(Hero[pid]) >= 75, 'Requires level 75.' end,
             run = function(pid)
@@ -265,6 +269,7 @@ OnInit.final("Quests", function(Require)
     -- shopkeeper gossip
     do
         NPCInteractions.add(FourCC('n02S'), {key = 'shopkeeper_gossip', name = 'Where is your brother?', keep_open = true,
+            icon = 'ReplaceableTextures\\CommandButtons\\BTNTalking2.blp',
             run = function()
                 local x, y = GetUnitX(evilshopkeeper), GetUnitY(evilshopkeeper)
                 local direction = {}
@@ -420,6 +425,7 @@ OnInit.final("Quests", function(Require)
         for _, quest_id in ipairs({'nerubian_bounty', 'polar_bear_bounty', 'hydra_bounty', 'ogre_bounty', 'yeti_bounty'}) do
             local definition = REWARDS[quest_id]
             NPCInteractions.add(FourCC('h03A'), {key = quest_id, name = names[quest_id],
+                icon = function() return ItemData[definition.Head].icon end,
                 detail = 'Turn in a head for a reward.',
                 available = function(pid)
                     if GetHeroLevel(Hero[pid]) < definition.Level then return false, 'Requires level ' .. definition.Level .. '.' end
@@ -576,6 +582,8 @@ OnInit.final("Quests", function(Require)
             KillQuest[id] = kq
             local npc = chaos == CHAOS and 'h009' or (key == 'hunt_devourers' and 'h03A' or 'h036')
             NPCInteractions.add(FourCC(npc), {key = key, keep_open = true,
+                icon = function() return BlzGetAbilityIcon(id) end,
+                detail = function() return 'Kill ' .. kq.goal .. ' ' .. name .. '.\nRequires level ' .. min .. '.' end,
                 name = function()
                     local prefix = kq.status == 'NOT_STARTED' and 'Hunt: ' or kq.status == 'COMPLETE' and 'Claim: ' or ''
                     return prefix .. name .. (kq.status == 'IN_PROGRESS' and (' (' .. kq.count .. '/' .. kq.goal .. ')') or '')

@@ -6,8 +6,9 @@ Status: **Source implementation complete; native acceptance pending**.
 
 The legacy NPC fake-item actions have been converted, including the pre-Chaos
 Horde quest. Test every entry in [NPC_INTERACTIONS.md](NPC_INTERACTIONS.md) in
-Warcraft. Check compact layouts, paging, requirements/costs, hover descriptions,
-click sounds, focus release, X/Escape, selecting another unit, and opening the
+Warcraft. Check the 4×3 command-card icon grid, eleven-action and paged layouts,
+requirements/cost tooltips, click sounds, focus release, Close/Escape, selecting
+another unit, native button restoration, range exit/re-entry, and opening the
 existing service dialogs/ready checks. Native shop buttons must not appear for
 these service NPCs. Verify actual merchandise shops still open normally.
 

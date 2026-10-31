@@ -746,6 +746,7 @@ OnInit.final("Struggle", function(Require)
     exit_button:visible(false)
 
     NPCInteractions.add(FourCC('h059'), {key = 'enter_struggle', name = 'Infinite Struggle',
+        icon = 'ReplaceableTextures\\CommandButtons\\BTNBirial.blp',
         available = function() return not active, 'Already in progress.' end,
         run = function(pid)
             local player = Player(pid - 1)

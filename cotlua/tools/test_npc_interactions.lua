@@ -32,6 +32,7 @@ Hero[1].near = false
 assert(not request(1, 'claim') and N.rows(1)[1].status == 'Move closer to interact.' and claimed == 0)
 Hero[1].near = true; unlocked = false
 assert(not request(1, 'claim') and N.rows(1)[1].status == 'Locked.' and claimed == 0)
+assert(N.rows(1)[1].detail == 'One reward.', 'Unavailable action lost its description/cost')
 unlocked = true; visible = false
 assert(not request(1, 'claim') and #N.rows(1) == 1)
 visible = true
@@ -53,47 +54,80 @@ assert(N.select(1, other) and not request(1, 'claim') and request(1, 'instance')
 assert(not N.select(1, {id = 'ordinary_shop'}), 'Ordinary merchants were intercepted')
 
 -- Frame creation is synchronized and fixed; clicks send data before any mutation.
-local localPlayer, triggerPlayer, triggerFrame, selected, packet, esc, close = 0, 0, nil, npc, nil, nil, nil
+local localPlayer, triggerPlayer, triggerFrame, selected, packet, esc = 0, 0, nil, npc, nil, nil
 GetLocalPlayer, GetTriggerPlayer = function() return localPlayer end, function() return triggerPlayer end
 GetTriggerUnit = function() return selected end
 BlzGetTriggerFrame = function() return triggerFrame end
-local function frame(kind, parent)
-    local f = {kind = kind, parent = parent, visible = true, enabled = true}; frames[#frames + 1] = f; return f
+local function frame(kind, parent, name)
+    local f = {kind = kind, parent = parent, name = name, visible = true, enabled = true}; frames[#frames + 1] = f; return f
 end
-BlzGetOriginFrame = function() return {} end
+ORIGIN_FRAME_COMMAND_BUTTON = 'command'
+local commandParent, native = frame('NativeCommandParent'), {}
+for index = 0, 11 do native[index] = frame('NativeCommand', commandParent) end
+BlzGetOriginFrame = function(kind, index) return kind == ORIGIN_FRAME_COMMAND_BUTTON and native[index] or commandParent end
+BlzFrameGetParent, BlzFrameSetParent = function(f) return f.parent end, function(f, p) f.parent = p end
 BlzCreateFrame = function(kind, parent) return frame(kind, parent) end
-BlzCreateFrameByType = function(kind, _, parent) return frame(kind, parent) end
-BlzFrameSetPoint, BlzFrameSetAbsPoint, BlzFrameSetSize, BlzFrameSetLevel, BlzFrameSetScale = function() end, function() end, function() end, function() end, function() end
+BlzCreateFrameByType = function(kind, name, parent) return frame(kind, parent, name) end
+BlzFrameSetPoint = function(f, _, anchor) f.anchor = anchor end
+BlzFrameSetAbsPoint, BlzFrameSetSize, BlzFrameSetLevel, BlzFrameSetScale, BlzFrameSetAllPoints, BlzFrameClearAllPoints =
+    function() end, function() end, function() end, function() end, function() end, function() end
 BlzFrameSetVisible = function(f, v) f.visible = v end
 BlzFrameSetEnable = function(f, v) f.enabled = v; f.toggles = (f.toggles or 0) + 1 end
 BlzFrameSetText = function(f, v) f.text = v end
 BlzFrameSetTexture = function(f, v) f.texture = v end
+BlzFrameSetVertexColor = function(f, v) f.color = v end
+local names, context = {}, 0
+BlzGetFrameByName = function(name, index)
+    local key = name .. index
+    if not names[key] then names[key] = frame(name) end
+    return names[key]
+end
+NextFrameCreateContext = function() context = context + 1; return context end
 CreateSound, GetSoundIsPlaying, StartSound = function() return {} end, function() return false end, function() end
 CreateTrigger = function() return {} end
+DestroyTrigger = function() end
+Condition = function(fn) return fn end
 BlzTriggerRegisterFrameEvent = function(t, f) f.trigger = t end
-TriggerAddAction = function(t, callback) t.callback = callback end
-FrameAddSimpleTooltip = function() return {tooltip = frame('TEXT')} end
-SimpleButton = {create = function(_, _, _, _, _, _, _, _, callback) close = callback end}
+TriggerAddCondition = function(t, callback) t.callback = callback end
+FrameAddSimpleTooltip = function() return {tooltip = frame('TEXT'), nameFrame = frame('TEXT')} end
 AddToEsc = function(callback) esc = callback end
 BlzSendSyncData = function(prefix, data) packet = data; assert(prefix == 'npc_action') end
 BlzGetTriggerSyncData = function() return packet end
+OnInit.global = OnInit.final
+assert(loadfile('cotlua/src/framework/ui/simple_button.lua', 't', env))()
 assert(loadfile('cotlua/src/ui/dialogs/npc_interaction_view.lua', 't', env))()
 events.select(); local count, before, unitMutations = #frames, claimed, mutations
-local buttons = {}; for _, f in ipairs(frames) do if f.kind == 'GLUETEXTBUTTON' then buttons[#buttons + 1] = f end end
+local buttons, card, gate = {}, nil, native[0].parent
+for _, f in ipairs(frames) do
+    if f.kind == 'ContextFrameButton' then buttons[#buttons + 1] = f end
+    if f.name == 'NPCCommandCard' then card = f end
+end
+assert(#buttons == 12 and card.visible and not gate.visible)
+for index, button in ipairs(buttons) do assert(button.anchor == native[index - 1], 'Button did not use its native command slot') end
 local function click(button)
     triggerFrame = button; button.trigger.callback()
 end
 click(buttons[1]); assert(packet and claimed == before and mutations == unitMutations and buttons[1].toggles >= 2)
 local savedPacket = packet
-sync.npc_action(); assert(claimed == before + 1 and not N.sessions[1])
+sync.npc_action(); assert(claimed == before + 1 and not N.sessions[1] and gate.visible and not card.visible)
 sync.npc_action(); assert(claimed == before + 1, 'Duplicate packet repeated reward')
-for i = 1, 8 do N.add('guide', {key = 'extra_' .. i, name = 'Extra ' .. i, run = function() end}) end
-events.select(); click(buttons[8]); click(buttons[1]); assert(packet:match('extra_5$'), 'Second page dispatched wrong action')
+for i = 1, 9 do N.add('guide', {key = 'extra_' .. i, name = 'Extra ' .. i, run = function() end}) end
+events.select()
+assert(buttons[11].visible, 'Eleven actions must fit without pagination')
+click(buttons[11]); assert(packet:match('extra_9$'), 'Eleventh command slot dispatched the wrong action')
+-- Add another action: nine content slots, Previous/Next, Close.
+N.add('guide', {key = 'extra_10', name = 'Extra 10', run = function() end})
+events.select(); click(buttons[11]); click(buttons[1]); assert(packet:match('extra_8$'), 'Second page dispatched wrong action')
 assert(#frames == count, 'Reopening/paging allocated new frames')
+Hero[1].near = false; timers[.25]()
+assert(gate.visible and not card.visible, 'Faraway NPC exposed actions')
+packet = nil; click(buttons[1]); assert(not packet, 'Hidden out-of-range action sent a request')
+Hero[1].near = true; timers[.25](); assert(not gate.visible and card.visible)
 esc(1); assert(N.sessions[1] and packet:match(':close$'), 'Local Esc changed synchronized state')
+assert(gate.visible and not card.visible)
 sync.npc_action(); assert(not N.sessions[1])
-events.select(); close(); sync.npc_action(); assert(not N.sessions[1], 'Close button failed')
+events.select(); click(buttons[12]); sync.npc_action(); assert(not N.sessions[1], 'Close slot failed')
 events.select(); localPlayer = 1; packet = nil; click(buttons[1]); assert(not packet, 'Foreign client sent a click')
-localPlayer = 0; selected = {id = 'ordinary_shop'}; events.select(); assert(not N.sessions[1])
+localPlayer = 0; selected = {id = 'ordinary_shop'}; events.select(); assert(not N.sessions[1] and gate.visible)
 packet = savedPacket; sync.npc_action(); assert(claimed == before + 1, 'Stale menu packet survived reselection')
-print('PASS: NPC range/state/identity checks, revision replay rejection, player isolation, instance overrides, pooled local view, pagination, focus reset, X/Esc and synchronized-only rewards.')
+print('PASS: NPC range/state/identity checks, replay rejection, player isolation, twelve native command positions, pooled icon buttons, 11-action/paged layouts, range visibility, native-card restoration, focus reset, Close/Esc and synchronized-only rewards.')

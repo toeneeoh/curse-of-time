@@ -1,10 +1,19 @@
 # NPC interactions
 
 NPC quests, entrances and services use `NPCInteractions`, with a single pooled
-`NPCInteractionView`. Selecting the NPC opens a compact list; long lists have
-six rows per page. Rows show requirements or costs and have hover descriptions.
-Close and Escape dismiss the menu. Opening a service dialog or dungeon ready
-check dismisses it automatically. Ordinary merchandise shops still open directly.
+`NPCInteractionView`. Selecting a nearby NPC shows custom icon buttons anchored
+to the twelve native command-card slots. Names, requirements and costs appear
+in hover tooltips. Eleven actions fit on one card, with Close in the final slot.
+Larger lists use nine action slots plus Previous, Next and Close. Escape also
+closes the card. Opening a service dialog or dungeon ready check dismisses it
+automatically. Ordinary merchandise shops still open directly.
+
+The card hides when the hero leaves interaction range and returns on re-entry
+while that NPC remains selected. It uses the controller's explicit range checks;
+the frames do not inherit native shop purchase behavior. A native-button wrapper
+hides the underlying command buttons while the custom card is visible and
+restores them on close, range loss or selection changes. Spell View excludes
+these NPCs so its inspection overlay cannot cover their actions.
 
 ## Converted interactions
 
@@ -70,8 +79,9 @@ ShopTransaction, including authoritative currency checks and existing prices.
 
 `test_npc_interactions.lua` exercises the actual controller/view with mocked
 natives: replay rejection, range/identity/state checks, player isolation,
-instance overrides, pagination, fixed frame allocation, local-only clicks,
-focus release, selection changes and X/Escape closing.
+instance overrides, all twelve native anchors, eleven-action and paged layouts,
+fixed frame allocation, local-only clicks, range visibility, native-button
+restoration, focus release, selection changes and Close/Escape behavior.
 `test_npc_content.lua` exercises actual currency, Naga chest, trainer and Horde
 actions and audits the converted modules for leftover fake-item handlers.
 Existing dungeon, Scarab, headhunter, key-quest, PvP and socket suites use the

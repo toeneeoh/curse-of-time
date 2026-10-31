@@ -308,6 +308,8 @@ OnInit.final("Boss", function(Require)
 
         for difficulty, name in ipairs({'Normal', 'Hard', 'Impossible'}) do
             NPCInteractions.add(FourCC('n00B'), {key = 'boss_difficulty_' .. difficulty, name = name,
+                icon = difficulty == 3 and 'ReplaceableTextures\\CommandButtons\\BTNInfernal.blp'
+                    or 'ReplaceableTextures\\CommandButtons\\BTNHoldPosition.blp',
                 keep_open = true,
                 detail = difficulty == 3 and 'Double Hard stats and stronger skills.' or 'Vote for the next respawn.',
                 available = function(_, npc) return Unit[npc].boss ~= nil, 'Boss unavailable.' end,

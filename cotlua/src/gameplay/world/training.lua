@@ -38,12 +38,15 @@ OnInit.final('Training', function(Require)
                     EVENT_ON_UNIT_DEATH:register_unit_action(u, on_death)
                 end},
             {key = 'train_previous', name = 'Previous Enemy', keep_open = true,
+                icon = 'ReplaceableTextures\\CommandButtons\\BTNCycleLeft.blp',
                 available = function(pid) return inArena(pid, flag) and current[flag] > 1, 'First enemy in this tier.' end,
                 run = function() current[flag] = current[flag] - 1 end},
             {key = 'train_next', name = 'Next Enemy', keep_open = true,
+                icon = 'ReplaceableTextures\\CommandButtons\\BTNCycleRight.blp',
                 available = function(pid) return inArena(pid, flag) and current[flag] < #choices[flag], 'Last enemy in this tier.' end,
                 run = function() current[flag] = current[flag] + 1 end},
             {key = 'train_exit', name = 'Leave Training', available = available,
+                icon = 'ReplaceableTextures\\CommandButtons\\BTNCancel.blp',
                 run = function(pid)
                     local group = CreateGroup()
                     GroupEnumUnitsInRect(group, regions[flag], Condition(ishostile))
@@ -56,6 +59,7 @@ OnInit.final('Training', function(Require)
         })
     end
     NPCInteractions.add(FourCC('H03B'), {key = 'enter_training', name = 'Training Arena',
+        icon = 'ReplaceableTextures\\CommandButtons\\BTNHoldPosition.blp',
         available = function(pid)
             return RectContainsCoords(MAIN_MAP.rect, GetUnitX(Hero[pid]), GetUnitY(Hero[pid])), 'Return to the overworld first.'
         end,

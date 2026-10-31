@@ -24,7 +24,7 @@ Verification notes and remaining editorial checks are kept in
 - Reworked how XP and gold are shared with nearby allies.
 - Fighting enemies below your level increasingly reduces XP and qualifying kill credit, with a sharper dropoff for outgrown prechaos enemies; fighting stronger eligible enemies grants bonus XP.
 - Reworked repeatable kill bounties, with more rewarding XP turn-ins and reduced rewards for overleveled farming.
-- Added a shared NPC interaction menu for quests, dungeon entrances, arena entry, training, boss difficulty votes, currency exchange and Anvil services, including the prechaos Horde quest. Menus show requirements and paginate longer action lists.
+- Added shared NPC actions in a command-card icon grid for quests, dungeon entrances, arena entry, training, boss difficulty votes, currency exchange and Anvil services, including the prechaos Horde quest. Hover tooltips show requirements and costs; longer action lists have pages. Actions appear while the selected NPC is within interaction range.
 - Replaced the Scarab entrance Marketplace with an expedition guide who opens the dungeon ready check.
 - Fixed repeated Naga treasure-chest claims awarding the party more than once.
 - Replaced Prestige with a persistent, profile-wide Perk Tree. Character milestones earn points for connected bonuses across four branches: Might, Guard, Fellowship, and Legacy.

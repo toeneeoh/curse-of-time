@@ -235,7 +235,8 @@ OnInit.final("PVP", function(Require)
         end
         PVP.leave(pid)
     end)
-    NPCInteractions.add(FourCC('H03B'), {key = 'enter_pvp', name = 'PvP Arenas', run = function(pid)
+    NPCInteractions.add(FourCC('H03B'), {key = 'enter_pvp', name = 'PvP Arenas',
+        icon = 'ReplaceableTextures\\CommandButtons\\BTNUndeadCaptureFlag.blp', run = function(pid)
         local dw = DialogWindow.create(pid, 'Choose an arena.', function(dialog, index)
             if index ~= -1 then
                 local ok, reason = PVP.queue(pid, index)

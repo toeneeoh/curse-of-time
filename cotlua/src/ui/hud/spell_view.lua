@@ -17,6 +17,7 @@ TasSpellView.AddUnitSkill(unitCode, skillCode)
 
 OnInit.final("SpellView", function(Require)
     Require('RuntimeSpells')
+    Require('NPCInteractions')
     -- spells disabled on spellview
     local disabled_spells = {
         -- backpack utilities
@@ -374,6 +375,12 @@ OnInit.final("SpellView", function(Require)
 
         -- from this point you need to clear unit = nil !!!
         unitCode = GetUnitTypeId(unit)
+        if NPCInteractions.definition(unit) then
+            BlzFrameSetVisible(this.ParentSimple, false)
+            BlzFrameSetVisible(this.Parent, false)
+            LastUnit = nil
+            return
+        end
         local runtimeBinding = RuntimeSpells.get(unit)
         local runtimeRevision = runtimeBinding and runtimeBinding.revision or 0
         if unit ~= LastUnit or LastUnitCode ~= unitCode or runtimeRevision ~= LastRuntimeRevision then

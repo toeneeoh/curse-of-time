@@ -62,6 +62,11 @@ OnInit.final('NPCInteractions', function(Require)
         if not IsUnitInRange(hero, npc, session.definition.range) then return false, 'Move closer to interact.' end
         return true
     end
+    function N.canInteract(pid)
+        local session = N.sessions[pid]
+        if not session then return false end
+        return baseAvailable(pid, session)
+    end
     function N.rows(pid)
         local session = N.sessions[pid]
         if not session then return {} end
@@ -73,6 +78,7 @@ OnInit.final('NPCInteractions', function(Require)
                 if available and action.available then available, status = action.available(pid, session.npc) end
                 rows[#rows + 1] = {key = action.key, name = value(action.name, pid, session.npc),
                     icon = value(action.icon, pid, session.npc), available = available ~= false,
+                    detail = value(action.detail, pid, session.npc) or '',
                     status = (available == false and status or value(action.detail, pid, session.npc)) or ''}
             end
         end

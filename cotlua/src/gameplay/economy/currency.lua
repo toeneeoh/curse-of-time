@@ -134,6 +134,7 @@ OnInit.final("Currency", function(Require)
 
     -- Exchanges are named actions; the former crystal purchase charged 3 lumber/platinum.
     NPCInteractions.add(FourCC('n0A2'), {key = 'exchange_crystal_gold', name = 'Crystal to Gold', keep_open = true,
+        icon = 'ReplaceableTextures\\CommandButtons\\BTNPebble.blp',
         detail = '1 Crystal → 500,000 Gold',
         available = function(pid) return GetCurrency(pid, CRYSTAL) >= 1, 'Requires 1 Crystal.' end,
         run = function(pid)
@@ -142,6 +143,7 @@ OnInit.final("Currency", function(Require)
             ConversionEffect(pid)
         end})
     NPCInteractions.add(FourCC('n0A2'), {key = 'exchange_platinum_crystal', name = 'Platinum to Crystal', keep_open = true,
+        icon = 'ReplaceableTextures\\CommandButtons\\BTNEnchantedGemstone.blp',
         detail = '3 Platinum → 1 Crystal',
         available = function(pid) return GetCurrency(pid, PLATINUM) >= 3, 'Requires 3 Platinum.' end,
         run = function(pid)

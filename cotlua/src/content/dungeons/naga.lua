@@ -32,6 +32,7 @@ OnInit.final('NagaDungeon', function(Require)
         thistype.chest = nil
 
         NPCInteractions.add(FourCC('n01K'), {key = 'assemble_naga', name = 'Ancient Naga Dungeon',
+            icon = 'ReplaceableTextures\\CommandButtons\\BTNNagaSeaWitch.blp',
             detail = 'Assemble an expedition.',
             available = function(pid)
                 if thistype.started then return false, 'In progress.' end
@@ -119,6 +120,7 @@ OnInit.final('NagaDungeon', function(Require)
         end
 
         NPCInteractions.add(FourCC('h002'), {key = 'open_naga_chest', name = 'Open Chest',
+            icon = 'ReplaceableTextures\\CommandButtons\\BTNChestOfGold.blp',
             available = function(pid, npc)
                 return npc == thistype.chest and TableHas(thistype.players, pid), 'Expedition members only.'
             end,

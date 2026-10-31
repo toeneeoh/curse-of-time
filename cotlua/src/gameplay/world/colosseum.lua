@@ -2518,6 +2518,7 @@ OnInit.final("Colosseum", function(Require)
     --#endregion
 
     NPCInteractions.add(FourCC('h059'), {key = 'enter_colosseum', name = 'Colosseum',
+        icon = 'ReplaceableTextures\\CommandButtons\\BTNHeroPaladin.blp',
         detail = 'Open entry with a Colosseum Ticket, or join an open gate.',
         available = function(pid)
             if colo_active then return false, 'Already in progress.' end
