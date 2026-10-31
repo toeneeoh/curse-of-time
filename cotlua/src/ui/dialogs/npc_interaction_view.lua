@@ -10,14 +10,15 @@ OnInit.final('NPCInteractionView', function(Require)
     local frame = BlzCreateFrameByType('FRAME', 'NPCCommandCard', root, '', 0)
     BlzFrameSetLevel(frame, 10)
     BlzFrameSetVisible(frame, false)
-    -- The engine may re-show individual native buttons. A wrapper keeps them
-    -- hidden while this card owns the area, and restores them together.
+    -- Reforged has outer CommandButton_N mouse listeners around the origin
+    -- buttons. Hiding/reparenting only the inner buttons leaves those listeners
+    -- intercepting hover and clicks. Gate the whole named command bar, including
+    -- its wrappers, without changing the native buttons' own hierarchy.
     local native = {}
     for index = 0, 11 do native[index] = BlzGetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON, index) end
-    local parent = BlzFrameGetParent(native[0])
-    local gate = BlzCreateFrameByType('SIMPLEFRAME', 'NPCNativeCommandGate', parent, '', 0)
-    BlzFrameSetAllPoints(gate, parent)
-    for index = 0, 11 do BlzFrameSetParent(native[index], gate) end
+    local commandBar = BlzGetFrameByName('CommandBarFrame', 0)
+    local gate = BlzCreateFrameByType('SIMPLEFRAME', 'NPCNativeCommandGate', BlzGetFrameByName('ConsoleUI', 0), '', 0)
+    BlzFrameSetParent(commandBar, gate)
     local buttons = {}
     local sound = CreateSound('Sound\\Interface\\MouseClick1.wav', false, false, false, 0, 0, '')
     local function click() if not GetSoundIsPlaying(sound) then StartSound(sound) end end

@@ -10,10 +10,13 @@ automatically. Ordinary merchandise shops still open directly.
 
 The card hides when the hero leaves interaction range and returns on re-entry
 while that NPC remains selected. It uses the controller's explicit range checks;
-the frames do not inherit native shop purchase behavior. A native-button wrapper
-hides the underlying command buttons while the custom card is visible and
-restores them on close, range loss or selection changes. Spell View excludes
-these NPCs so its inspection overlay cannot cover their actions.
+the frames do not inherit native shop purchase behavior. A visibility wrapper
+gates the entire named `CommandBarFrame` while the custom card is visible, then
+restores it on close, range loss or selection changes. Reforged's origin buttons
+sit inside outer `CommandButton_N` mouse listeners; hiding just the inner buttons
+leaves those listeners intercepting hover and clicks. The native hierarchy stays
+intact inside the gated bar. See the author's [frame hierarchy notes](https://www.hiveworkshop.com/threads/ui-originframes.316034/page-3).
+Spell View excludes these NPCs so its inspection overlay cannot cover their actions.
 
 ## Converted interactions
 

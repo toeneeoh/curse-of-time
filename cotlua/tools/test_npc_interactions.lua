@@ -62,9 +62,16 @@ local function frame(kind, parent, name)
     local f = {kind = kind, parent = parent, name = name, visible = true, enabled = true}; frames[#frames + 1] = f; return f
 end
 ORIGIN_FRAME_COMMAND_BUTTON = 'command'
-local commandParent, native = frame('NativeCommandParent'), {}
-for index = 0, 11 do native[index] = frame('NativeCommand', commandParent) end
-BlzGetOriginFrame = function(kind, index) return kind == ORIGIN_FRAME_COMMAND_BUTTON and native[index] or commandParent end
+local gameUI = frame('GameUI')
+local console = frame('ConsoleUI', gameUI)
+local commandParent, native, wrappers = frame('NativeCommandParent', console), {}, {}
+-- Reforged's outer command buttons retain mouse ownership when only the inner
+-- origin buttons are hidden. Model the actual hierarchy rather than flat slots.
+for index = 0, 11 do
+    wrappers[index] = frame('NativeCommandMouseListener', commandParent)
+    native[index] = frame('NativeCommand', wrappers[index])
+end
+BlzGetOriginFrame = function(kind, index) return kind == ORIGIN_FRAME_COMMAND_BUTTON and native[index] or gameUI end
 BlzFrameGetParent, BlzFrameSetParent = function(f) return f.parent end, function(f, p) f.parent = p end
 BlzCreateFrame = function(kind, parent) return frame(kind, parent) end
 BlzCreateFrameByType = function(kind, name, parent) return frame(kind, parent, name) end
@@ -78,6 +85,8 @@ BlzFrameSetTexture = function(f, v) f.texture = v end
 BlzFrameSetVertexColor = function(f, v) f.color = v end
 local names, context = {}, 0
 BlzGetFrameByName = function(name, index)
+    if name == 'CommandBarFrame' then return commandParent end
+    if name == 'ConsoleUI' then return console end
     local key = name .. index
     if not names[key] then names[key] = frame(name) end
     return names[key]
@@ -89,7 +98,10 @@ DestroyTrigger = function() end
 Condition = function(fn) return fn end
 BlzTriggerRegisterFrameEvent = function(t, f) f.trigger = t end
 TriggerAddCondition = function(t, callback) t.callback = callback end
-FrameAddSimpleTooltip = function() return {tooltip = frame('TEXT'), nameFrame = frame('TEXT')} end
+FrameAddSimpleTooltip = function(button)
+    button.tooltip = {tooltip = frame('TEXT'), nameFrame = frame('TEXT')}
+    return button.tooltip
+end
 AddToEsc = function(callback) esc = callback end
 BlzSendSyncData = function(prefix, data) packet = data; assert(prefix == 'npc_action') end
 BlzGetTriggerSyncData = function() return packet end
@@ -97,19 +109,48 @@ OnInit.global = OnInit.final
 assert(loadfile('cotlua/src/framework/ui/simple_button.lua', 't', env))()
 assert(loadfile('cotlua/src/ui/dialogs/npc_interaction_view.lua', 't', env))()
 events.select(); local count, before, unitMutations = #frames, claimed, mutations
-local buttons, card, gate = {}, nil, native[0].parent
+local buttons, card, gate = {}, nil, nil
 for _, f in ipairs(frames) do
     if f.kind == 'ContextFrameButton' then buttons[#buttons + 1] = f end
     if f.name == 'NPCCommandCard' then card = f end
+    if f.name == 'NPCNativeCommandGate' then gate = f end
 end
 assert(#buttons == 12 and card.visible and not gate.visible)
 for index, button in ipairs(buttons) do assert(button.anchor == native[index - 1], 'Button did not use its native command slot') end
+local function visible(f)
+    while f do
+        if not f.visible then return false end
+        f = f.parent
+    end
+    return true
+end
+local function mouseTarget(slot)
+    -- Native SIMPLEBUTTON listeners take mouse priority over regular buttons,
+    -- even when the regular button is drawn above them.
+    if visible(wrappers[slot - 1]) then return wrappers[slot - 1] end
+    if visible(buttons[slot]) then return buttons[slot] end
+end
+for index, button in ipairs(buttons) do
+    assert(native[index - 1].parent == wrappers[index - 1], 'Native button hierarchy was changed')
+    assert(not visible(wrappers[index - 1]), 'Native mouse listener still covers the custom card')
+    if visible(button) then assert(mouseTarget(index) == button and button.tooltip, 'NPC button cannot be hovered') end
+end
+-- Selection updates may re-show the native bar and buttons; the gate must keep
+-- every outer listener hidden until the custom card releases the area.
+commandParent.visible = true
+for index = 0, 11 do wrappers[index].visible, native[index].visible = true, true end
 local function click(button)
+    if visible(button) then
+        local index
+        for slot, candidate in ipairs(buttons) do if candidate == button then index = slot; break end end
+        assert(mouseTarget(index) == button, 'Pointer click was intercepted by the native command bar')
+    end
     triggerFrame = button; button.trigger.callback()
 end
 click(buttons[1]); assert(packet and claimed == before and mutations == unitMutations and buttons[1].toggles >= 2)
 local savedPacket = packet
 sync.npc_action(); assert(claimed == before + 1 and not N.sessions[1] and gate.visible and not card.visible)
+assert(visible(wrappers[0]) and mouseTarget(1) == wrappers[0], 'Native mouse input was not restored')
 sync.npc_action(); assert(claimed == before + 1, 'Duplicate packet repeated reward')
 for i = 1, 9 do N.add('guide', {key = 'extra_' .. i, name = 'Extra ' .. i, run = function() end}) end
 events.select()
@@ -130,4 +171,4 @@ events.select(); click(buttons[12]); sync.npc_action(); assert(not N.sessions[1]
 events.select(); localPlayer = 1; packet = nil; click(buttons[1]); assert(not packet, 'Foreign client sent a click')
 localPlayer = 0; selected = {id = 'ordinary_shop'}; events.select(); assert(not N.sessions[1] and gate.visible)
 packet = savedPacket; sync.npc_action(); assert(claimed == before + 1, 'Stale menu packet survived reselection')
-print('PASS: NPC range/state/identity checks, replay rejection, player isolation, twelve native command positions, pooled icon buttons, 11-action/paged layouts, range visibility, native-card restoration, focus reset, Close/Esc and synchronized-only rewards.')
+print('PASS: NPC range/state/identity checks, replay rejection, player isolation, twelve native command positions, pooled icon buttons, outer native listener hover/click isolation, 11-action/paged layouts, range visibility, native-card restoration, focus reset, Close/Esc and synchronized-only rewards.')

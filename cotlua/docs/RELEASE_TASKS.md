@@ -11,6 +11,8 @@ requirements/cost tooltips, click sounds, focus release, Close/Escape, selecting
 another unit, native button restoration, range exit/re-entry, and opening the
 existing service dialogs/ready checks. Native shop buttons must not appear for
 these service NPCs. Verify actual merchandise shops still open normally.
+Hover and click every occupied slot after repeatedly switching between a hero
+and NPC; the native outer command-button listeners must not intercept input.
 
 In multiplayer, test simultaneous Naga chest claims, Colosseum ticket opening,
 Chaos confirmation, boss votes and Anvil purchases. Move away, die or repick
