@@ -43,8 +43,9 @@ local hero = Hero[1]; Hero[1] = {alive = true, near = true}
 assert(not request(1, 'claim'), 'Replacement hero inherited a menu')
 Hero[1] = hero; npc.hidden = true
 assert(not request(1, 'claim')); npc.hidden = false
-assert(request(1, 'claim') and claimed == 2 and not N.sessions[1])
-assert(not N.execute(1, old.serial, old.revision, 'claim'))
+local claimed_revision = old.revision
+assert(request(1, 'claim') and claimed == 2 and N.sessions[1] == old)
+assert(not N.execute(1, old.serial, claimed_revision, 'claim'))
 assert(N.select(1, npc)); assert(not request(1, 'claim', old.serial, 0), 'Previous opening remained valid')
 local current = N.sessions[1]; N.close(1, old.serial); assert(N.sessions[1] == current)
 N.close(1, current.serial); assert(not N.sessions[1])
@@ -149,26 +150,46 @@ local function click(button)
 end
 click(buttons[1]); assert(packet and claimed == before and mutations == unitMutations and buttons[1].toggles >= 2)
 local savedPacket = packet
-sync.npc_action(); assert(claimed == before + 1 and not N.sessions[1] and gate.visible and not card.visible)
-assert(visible(wrappers[0]) and mouseTarget(1) == wrappers[0], 'Native mouse input was not restored')
+sync.npc_action(); assert(claimed == before + 1 and N.sessions[1] and not gate.visible and card.visible)
+assert(not visible(wrappers[0]), 'Completing an action exposed native shop input')
 sync.npc_action(); assert(claimed == before + 1, 'Duplicate packet repeated reward')
 for i = 1, 9 do N.add('guide', {key = 'extra_' .. i, name = 'Extra ' .. i, run = function() end}) end
 events.select()
 assert(buttons[11].visible, 'Eleven actions must fit without pagination')
 click(buttons[11]); assert(packet:match('extra_9$'), 'Eleventh command slot dispatched the wrong action')
--- Add another action: nine content slots, Previous/Next, Close.
+-- All twelve actions fit without a Close button.
 N.add('guide', {key = 'extra_10', name = 'Extra 10', run = function() end})
-events.select(); click(buttons[11]); click(buttons[1]); assert(packet:match('extra_8$'), 'Second page dispatched wrong action')
+events.select(); click(buttons[12]); assert(packet:match('extra_10$'), 'Twelfth slot was reserved for closing')
+-- Thirteen actions use ten content slots and Previous/Next.
+N.add('guide', {key = 'extra_11', name = 'Extra 11', run = function() end})
+events.select(); click(buttons[12]); click(buttons[1]); assert(packet:match('extra_9$'), 'Second page dispatched wrong action')
 assert(#frames == count, 'Reopening/paging allocated new frames')
 Hero[1].near = false; timers[.25]()
-assert(gate.visible and not card.visible, 'Faraway NPC exposed actions')
-packet = nil; click(buttons[1]); assert(not packet, 'Hidden out-of-range action sent a request')
+assert(not gate.visible and card.visible, 'Leaving range exposed the native shop')
+packet = nil; click(buttons[1]); assert(not packet and buttons[1].tooltip.tooltip.text:find('Move closer to interact.', 1, true), 'Out-of-range action remained usable or lost its requirement')
 Hero[1].near = true; timers[.25](); assert(not gate.visible and card.visible)
-esc(1); assert(N.sessions[1] and packet:match(':close$'), 'Local Esc changed synchronized state')
-assert(gate.visible and not card.visible)
-sync.npc_action(); assert(not N.sessions[1])
-events.select(); click(buttons[12]); sync.npc_action(); assert(not N.sessions[1], 'Close slot failed')
+assert(not esc and N.sessions[1] and not gate.visible and card.visible, 'Escape can dismiss the selected NPC card')
+-- Old close packets have no effect. Only selection changes or loss of the NPC
+-- release command-card ownership; replacing a hero issues a new request token.
+packet = N.sessions[1].serial .. ':' .. N.sessions[1].revision .. ':close'
+sync.npc_action(); assert(N.sessions[1] and card.visible and not gate.visible)
+Hero[1].alive = false; timers[.25](); assert(card.visible and not gate.visible)
+Hero[1].alive = true
+local oldSerial = N.sessions[1].serial
+Hero[1] = {alive = true, near = true}; timers[.25]()
+assert(card.visible and not gate.visible and N.sessions[1].serial ~= oldSerial)
+assert(not N.execute(1, oldSerial, 0, 'claim'), 'Rebound hero accepted an old request')
+-- A matching requirement in the body is highlighted rather than appended twice.
+N.add('requirements', {key = 'locked', name = 'Locked hunt', detail = 'Flavor text.\nRequires level 25.',
+    available = function() return false, 'Requires level 25.' end, run = function() error('locked action ran') end})
+selected = {id = 'requirements', alive = true}; events.select()
+local tooltip = buttons[1].tooltip.tooltip.text
+local _, mentions = tooltip:gsub('Requires level 25%.', '')
+assert(mentions == 1 and tooltip:find('|cffff5555Requires level 25.|r', 1, true))
+packet = nil; click(buttons[1]); assert(not packet)
+selected = npc
 events.select(); localPlayer = 1; packet = nil; click(buttons[1]); assert(not packet, 'Foreign client sent a click')
-localPlayer = 0; selected = {id = 'ordinary_shop'}; events.select(); assert(not N.sessions[1] and gate.visible)
+localPlayer = 0; selected = {id = 'ordinary_shop'}; events.select(); assert(not N.sessions[1] and gate.visible and not card.visible)
+assert(visible(wrappers[0]) and mouseTarget(1) == wrappers[0], 'Selecting another unit did not restore native input')
 packet = savedPacket; sync.npc_action(); assert(claimed == before + 1, 'Stale menu packet survived reselection')
-print('PASS: NPC range/state/identity checks, replay rejection, player isolation, twelve native command positions, pooled icon buttons, outer native listener hover/click isolation, 11-action/paged layouts, range visibility, native-card restoration, focus reset, Close/Esc and synchronized-only rewards.')
+print('PASS: NPC range/state/identity checks, replay rejection, player isolation, twelve native command positions, pooled icon buttons, outer native listener hover/click isolation, 12-action/paged layouts, persistent disabled range/death states, duplicate requirement suppression, selection-only native-card restoration, focus reset and synchronized-only rewards.')

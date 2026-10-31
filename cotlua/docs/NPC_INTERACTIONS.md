@@ -3,20 +3,29 @@
 NPC quests, entrances and services use `NPCInteractions`, with a single pooled
 `NPCInteractionView`. Selecting a nearby NPC shows custom icon buttons anchored
 to the twelve native command-card slots. Names, requirements and costs appear
-in hover tooltips. Eleven actions fit on one card, with Close in the final slot.
-Larger lists use nine action slots plus Previous, Next and Close. Escape also
-closes the card. Opening a service dialog or dungeon ready check dismisses it
-automatically. Ordinary merchandise shops still open directly.
+in hover tooltips. All twelve actions fit on one card; larger lists use ten
+action slots plus Previous and Next. The card stays open while that NPC remains
+selected, including after an action or while a service dialog/ready check is
+open. There is no Close button or Escape dismissal. Ordinary merchandise shops
+still open directly.
 
-The card hides when the hero leaves interaction range and returns on re-entry
-while that NPC remains selected. It uses the controller's explicit range checks;
-the frames do not inherit native shop purchase behavior. A visibility wrapper
-gates the entire named `CommandBarFrame` while the custom card is visible, then
-restores it on close, range loss or selection changes. Reforged's origin buttons
-sit inside outer `CommandButton_N` mouse listeners; hiding just the inner buttons
-leaves those listeners intercepting hover and clicks. The native hierarchy stays
-intact inside the gated bar. See the author's [frame hierarchy notes](https://www.hiveworkshop.com/threads/ui-originframes.316034/page-3).
+Leaving interaction range or dying greys out the actions and explains the
+requirement in their tooltips; the card keeps covering the native shop. It uses
+the controller's explicit range checks, including revalidation when a request
+arrives. A replacement hero gets a new session token so earlier requests remain
+invalid. Selecting something else, or losing the NPC itself, releases the card.
+A visibility wrapper gates the entire named `CommandBarFrame` until then.
+Reforged's origin buttons sit inside outer `CommandButton_N` mouse listeners;
+hiding just the inner buttons leaves those listeners intercepting hover and
+clicks. The native hierarchy stays intact inside the gated bar. See the author's
+[frame hierarchy notes](https://www.hiveworkshop.com/threads/ui-originframes.316034/page-3).
 Spell View excludes these NPCs so its inspection overlay cannot cover their actions.
+
+Hunt tooltips retain all 23 original quest descriptions alongside the current
+kill goal and level requirement. If the unavailable reason already appears in
+the description, it is highlighted in place rather than repeated. The five
+headhunter bounties use their original head-item icons directly, without waiting
+for an item to drop or reading an uninitialized item-data icon field.
 
 ## Converted interactions
 
@@ -67,13 +76,13 @@ NPCInteractions.add(FourCC('n02Q'), {
 `available` returns a boolean and a reason when unavailable. These callbacks
 must be read-only: the local view evaluates them. The default range is 1,000.
 `NPCInteractions.bind(unit, actions, range)` overrides type actions for one unit.
-Set `keep_open = true` for repeatable controls or progress enquiries.
+All actions retain the card until selection changes; no per-action flag is needed.
 
 Each synchronized selection captures the NPC, hero, definition and a per-player
 serial. Clicks send only `serial:revision:action_key`; they never serialize unit
 handle IDs or execute gameplay locally. The controller rechecks identity, life,
 visibility, range and availability, then consumes the revision before execution.
-Reselecting, closing or replacing the hero invalidates stale requests. Shared
+Reselecting, deselecting or replacing the hero invalidates stale requests. Shared
 rewards still need a shared claim guard, as used by Naga chests. Later dialogs
 retain their own final-state validation. The Anvil reuses ShopQuote and
 ShopTransaction, including authoritative currency checks and existing prices.
@@ -82,9 +91,11 @@ ShopTransaction, including authoritative currency checks and existing prices.
 
 `test_npc_interactions.lua` exercises the actual controller/view with mocked
 natives: replay rejection, range/identity/state checks, player isolation,
-instance overrides, all twelve native anchors, eleven-action and paged layouts,
-fixed frame allocation, local-only clicks, range visibility, native-button
-restoration, focus release, selection changes and Close/Escape behavior.
+instance overrides, all twelve native anchors, twelve-action and paged layouts,
+fixed frame allocation, local-only clicks, persistent disabled range/death states,
+requirement highlighting, native-button restoration and focus release.
+`test_hunt_presentation.lua` checks all 23 descriptions and live progress text;
+`test_headhunter_quests.lua` also checks all five bounty icons.
 `test_npc_content.lua` exercises actual currency, Naga chest, trainer and Horde
 actions and audits the converted modules for leftover fake-item handlers.
 Existing dungeon, Scarab, headhunter, key-quest, PvP and socket suites use the

@@ -6,13 +6,17 @@ Status: **Source implementation complete; native acceptance pending**.
 
 The legacy NPC fake-item actions have been converted, including the pre-Chaos
 Horde quest. Test every entry in [NPC_INTERACTIONS.md](NPC_INTERACTIONS.md) in
-Warcraft. Check the 4×3 command-card icon grid, eleven-action and paged layouts,
-requirements/cost tooltips, click sounds, focus release, Close/Escape, selecting
-another unit, native button restoration, range exit/re-entry, and opening the
+Warcraft. Check the 4×3 command-card icon grid, twelve-action and paged layouts,
+requirements/cost tooltips, original hunt flavor text, click sounds, focus release,
+selection changes, native button restoration, disabled range/death states, and opening the
 existing service dialogs/ready checks. Native shop buttons must not appear for
 these service NPCs. Verify actual merchandise shops still open normally.
 Hover and click every occupied slot after repeatedly switching between a hero
 and NPC; the native outer command-button listeners must not intercept input.
+Actions, range loss and Escape must leave the selected NPC card visible; check
+all five headhunter bounty icons and one requirement line per locked hunt.
+The old object-editor NPC catalog lists still need cleanup; they must remain
+suppressed by the card until that data cleanup is complete.
 
 In multiplayer, test simultaneous Naga chest claims, Colosseum ticket opening,
 Chaos confirmation, boss votes and Anvil purchases. Move away, die or repick
@@ -42,6 +46,9 @@ Status: **Open**. Required before the first public release.
   size and verification results. The owner controls release packaging.
 
 ## RSAVE — First-release persistence acceptance
+
+Owner reported that saving works in a cursory test on 2026-10-31. Full repeat-save,
+client restart/load and multiplayer acceptance below still needs recorded results.
 
 Status: **Source implementation complete; native acceptance pending**.
 

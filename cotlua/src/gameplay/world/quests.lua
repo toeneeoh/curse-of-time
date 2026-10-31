@@ -318,6 +318,7 @@ OnInit.final("Quests", function(Require)
             --spider armors
             [NERUBIAN_QUEST] = {
                 Head = FourCC('I01E'),
+                Icon = 'ReplaceableTextures\\CommandButtons\\BTNnerubianSpiderLord.blp',
                 Reward = {
                     FourCC('I0B8'),
                     FourCC('I0BA'),
@@ -330,6 +331,7 @@ OnInit.final("Quests", function(Require)
             --polar bear items
             [POLARBEAR_QUEST] = {
                 Head = FourCC('I04A'),
+                Icon = 'ReplaceableTextures\\CommandButtons\\BTNFrostBear.blp',
                 Reward = {
                     FourCC('I0MC'),
                     FourCC('I0MD'),
@@ -342,6 +344,7 @@ OnInit.final("Quests", function(Require)
             --Hydra Head
             ['hydra_bounty'] = {
                 Head = FourCC('I044'),
+                Icon = 'ReplaceableTextures\\CommandButtons\\BTNGreenHydra.blp',
                 Reward = FourCC('I0F8'),
                 Level = 50,
                 XP = 7500
@@ -349,6 +352,7 @@ OnInit.final("Quests", function(Require)
             --King of Ogres Head
             ['ogre_bounty'] = {
                 Head = FourCC('I02M'),
+                Icon = 'ReplaceableTextures\\CommandButtons\\BTNBerserk.tga',
                 Reward = FourCC('I04C'),
                 Level = 50,
                 XP = 10000
@@ -356,6 +360,7 @@ OnInit.final("Quests", function(Require)
             --Yeti Head
             ['yeti_bounty'] = {
                 Head = FourCC('I05R'),
+                Icon = 'ReplaceableTextures\\CommandButtons\\BTNSasquatch.tga',
                 Reward = FourCC('I03O'),
                 Level = 60,
                 XP = 10000
@@ -425,7 +430,7 @@ OnInit.final("Quests", function(Require)
         for _, quest_id in ipairs({'nerubian_bounty', 'polar_bear_bounty', 'hydra_bounty', 'ogre_bounty', 'yeti_bounty'}) do
             local definition = REWARDS[quest_id]
             NPCInteractions.add(FourCC('h03A'), {key = quest_id, name = names[quest_id],
-                icon = function() return ItemData[definition.Head].icon end,
+                icon = definition.Icon,
                 detail = 'Turn in a head for a reward.',
                 available = function(pid)
                     if GetHeroLevel(Hero[pid]) < definition.Level then return false, 'Requires level ' .. definition.Level .. '.' end
@@ -561,7 +566,7 @@ OnInit.final("Quests", function(Require)
             end
         end
 
-        local function setup_kill_quest(id, key, goal, min, name, region, chaos)
+        local function setup_kill_quest(id, key, goal, min, name, region, chaos, flavor)
             KillQuest[chaos][count] = id
             local kq = {
                 id = id,
@@ -583,7 +588,7 @@ OnInit.final("Quests", function(Require)
             local npc = chaos == CHAOS and 'h009' or (key == 'hunt_devourers' and 'h03A' or 'h036')
             NPCInteractions.add(FourCC(npc), {key = key, keep_open = true,
                 icon = function() return BlzGetAbilityIcon(id) end,
-                detail = function() return 'Kill ' .. kq.goal .. ' ' .. name .. '.\nRequires level ' .. min .. '.' end,
+                detail = function() return flavor .. '\nKill ' .. kq.goal .. ' ' .. name .. '.\nRequires level ' .. min .. '.' end,
                 name = function()
                     local prefix = kq.status == 'NOT_STARTED' and 'Hunt: ' or kq.status == 'COMPLETE' and 'Claim: ' or ''
                     return prefix .. name .. (kq.status == 'IN_PROGRESS' and (' (' .. kq.count .. '/' .. kq.goal .. ')') or '')
@@ -592,30 +597,53 @@ OnInit.final("Quests", function(Require)
                 run = function(pid) kill_quest_handler(pid, kq) end})
         end
 
-        setup_kill_quest(FourCC('n0tb'), 'hunt_trolls', 15, 1, "Trolls", gg_rct_Troll_Demon_1, PRECHAOS)
-        setup_kill_quest(FourCC('n0ts'), 'hunt_tuskarr', 20, 3, "Tuskarr", gg_rct_Tuskar_Horror_1, PRECHAOS)
-        setup_kill_quest(FourCC('n0ss'), 'hunt_spiders', 20, 5, "Spiders", gg_rct_Spider_Horror_3, PRECHAOS)
-        setup_kill_quest(FourCC('n0uw'), 'hunt_ursae', 25, 8, "Ursae", gg_rct_Ursa_Abyssal_2, PRECHAOS)
-        setup_kill_quest(FourCC('n0dm'), 'hunt_bears', 20, 12, "Polar Bears & Mammoths", gg_rct_Bear_2, PRECHAOS)
-        setup_kill_quest(FourCC('n01G'), 'hunt_taurens', 25, 20, "Taurens & Ogres", gg_rct_OgreTauren_Void_5, PRECHAOS)
-        setup_kill_quest(FourCC('n0ud'), 'hunt_unbroken', 25, 29, "Unbroken", gg_rct_Unbroken_Dimensional_2, PRECHAOS)
-        setup_kill_quest(FourCC('n0hs'), 'hunt_hellspawn', 20, 44, "Hellspawn", gg_rct_Hell_4, PRECHAOS)
-        setup_kill_quest(FourCC('n024'), 'hunt_centaurs', 20, 56, "Centaurs", gg_rct_Centaur_Nightmare_5, PRECHAOS)
-        setup_kill_quest(FourCC('n01M'), 'hunt_magnataurs', 20, 70, "Magnataurs", gg_rct_Magnataur_Despair_1, PRECHAOS)
-        setup_kill_quest(FourCC('n02P'), 'hunt_dragons', 20, 92, "Dragons", gg_rct_Dragon_Astral_8, PRECHAOS)
-        setup_kill_quest(FourCC('n02L'), 'hunt_devourers', 20, 110, "Devourers", gg_rct_Devourer_entry, PRECHAOS)
+        setup_kill_quest(FourCC('n0tb'), 'hunt_trolls', 15, 1, "Trolls", gg_rct_Troll_Demon_1, PRECHAOS,
+            "Kill some trolls to the south to train yourself for stronger foes. Slay them and return to the Huntsman for your reward. Kills required increases each time the quest is completed.")
+        setup_kill_quest(FourCC('n0ts'), 'hunt_tuskarr', 20, 3, "Tuskarr", gg_rct_Tuskar_Horror_1, PRECHAOS,
+            "Tuskarrs are settled to the north of town. Slay some of them and return to the Huntsman for your reward. Kills required increases each time the quest is completed.")
+        setup_kill_quest(FourCC('n0ss'), 'hunt_spiders', 20, 5, "Spiders", gg_rct_Spider_Horror_3, PRECHAOS,
+            "There are some aggressive giant spiders to the south-east of town. Slay some of them and return to the Huntsman for your reward. Kills required increases each time the quest is completed.")
+        setup_kill_quest(FourCC('n0uw'), 'hunt_ursae', 25, 8, "Ursae", gg_rct_Ursa_Abyssal_2, PRECHAOS,
+            "Ursa have a huge chunk of territory to the north of town, and are a threat to villagers. Slay some of them and return to the Huntsman for your reward. Kills required increases each time the quest is completed.")
+        setup_kill_quest(FourCC('n0dm'), 'hunt_bears', 20, 12, "Polar Bears & Mammoths", gg_rct_Bear_2, PRECHAOS,
+            "Polar Bears have overrun the plains to the northeast of town. Slay some of them and return to the Huntsman for your reward. Kills required increases each time the quest is completed.")
+        setup_kill_quest(FourCC('n01G'), 'hunt_taurens', 25, 20, "Taurens & Ogres", gg_rct_OgreTauren_Void_5, PRECHAOS,
+            "Taurens and Ogres are a threat in the woods to the southwest of town. Slay some of them and return to the Huntsman for your reward. Kills required increases each time the quest is completed.")
+        setup_kill_quest(FourCC('n0ud'), 'hunt_unbroken', 25, 29, "Unbroken", gg_rct_Unbroken_Dimensional_2, PRECHAOS,
+            "Unbroken creatures plague the lands to the northeast. Slay some of them and return to the Huntsman for your reward. Kills required increases each time the quest is completed.")
+        setup_kill_quest(FourCC('n0hs'), 'hunt_hellspawn', 20, 44, "Hellspawn", gg_rct_Hell_4, PRECHAOS,
+            "Hellhounds sometimes attack travelers that wander too far into northwest. Slay some of them and return to the Huntsman for your reward. Kills required increases each time the quest is completed.")
+        setup_kill_quest(FourCC('n024'), 'hunt_centaurs', 20, 56, "Centaurs", gg_rct_Centaur_Nightmare_5, PRECHAOS,
+            "Centaurs are causing havoc in the forest southwest. Slay some of them and return to the Huntsman for your reward. Kills required increases each time the quest is completed.")
+        setup_kill_quest(FourCC('n01M'), 'hunt_magnataurs', 20, 70, "Magnataurs", gg_rct_Magnataur_Despair_1, PRECHAOS,
+            "Magnataur Destroyers rule over the cold desolate hills of the east and they attack anyone on sight. Slay some of them and return to the Huntsman for your reward. Kills required increases each time the quest is completed.")
+        setup_kill_quest(FourCC('n02P'), 'hunt_dragons', 20, 92, "Dragons", gg_rct_Dragon_Astral_8, PRECHAOS,
+            "Frost Dragons and Drakes are nesting in a valley in northeast. Slay some of them and return to the Huntsman for your reward. Kills required increases each time the quest is completed.")
+        setup_kill_quest(FourCC('n02L'), 'hunt_devourers', 20, 110, "Devourers", gg_rct_Devourer_entry, PRECHAOS,
+            "The most dangerous beasts of Medea are feared even by the gods, and dwell deep within a cave in the southwest.. Slay some of them and return to the Huntsman for your reward. Kills required increases each time the quest is completed.")
         count = 0
-        setup_kill_quest(FourCC('n034'), 'hunt_demons', 20, 166, "Demons", gg_rct_Troll_Demon_1, CHAOS)
-        setup_kill_quest(FourCC('n03A'), 'hunt_horrors', 20, 190, "Horror Beasts", gg_rct_Tuskar_Horror_1, CHAOS)
-        setup_kill_quest(FourCC('n03F'), 'hunt_despairs', 20, 210, "Despairs", gg_rct_Magnataur_Despair_1, CHAOS)
-        setup_kill_quest(FourCC('n08N'), 'hunt_abyssals', 20, 229, "Abyssals", gg_rct_Ursa_Abyssal_2, CHAOS)
-        setup_kill_quest(FourCC('n031'), 'hunt_voids', 20, 250, "Voids", gg_rct_OgreTauren_Void_5, CHAOS)
-        setup_kill_quest(FourCC('n020'), 'hunt_nightmares', 20, 270, "Nightmares", gg_rct_Centaur_Nightmare_5, CHAOS)
-        setup_kill_quest(FourCC('n03D'), 'hunt_chaos_hellspawn', 20, 290, "Hellspawn", gg_rct_Hell_4, CHAOS)
-        setup_kill_quest(FourCC('n03J'), 'hunt_existences', 30, 310, "Existences", gg_rct_Devourer_entry, CHAOS)
-        setup_kill_quest(FourCC('n03M'), 'hunt_astrals', 20, 330, "Astrals", gg_rct_Dragon_Astral_8, CHAOS)
-        setup_kill_quest(FourCC('n026'), 'hunt_dimensionals', 20, 350, "Dimensionals", gg_rct_Unbroken_Dimensional_2, CHAOS)
-        setup_kill_quest(FourCC('n0EC'), 'hunt_eclipse', 20, 390, "Eclipse Ravagers", gg_rct_Eclipse_Reach, CHAOS)
+        setup_kill_quest(FourCC('n034'), 'hunt_demons', 20, 166, "Demons", gg_rct_Troll_Demon_1, CHAOS,
+            "There are some demons creating mayhem to the east of town. Slay some of them and return to the Huntsman for your reward. Kills required increases each time the quest is completed.")
+        setup_kill_quest(FourCC('n03A'), 'hunt_horrors', 20, 190, "Horror Beasts", gg_rct_Tuskar_Horror_1, CHAOS,
+            "Beasts of Horror are threatening the town from the north. Slay some of them and return to the Huntsman for your reward. Kills required increases each time the quest is completed.")
+        setup_kill_quest(FourCC('n03F'), 'hunt_despairs', 20, 210, "Despairs", gg_rct_Magnataur_Despair_1, CHAOS,
+            "Bringers of Despair are assembling on the eastern hills. Slay some of them and return to the Huntsman for your reward. Kills required increases each time the quest is completed.")
+        setup_kill_quest(FourCC('n08N'), 'hunt_abyssals', 20, 229, "Abyssals", gg_rct_Ursa_Abyssal_2, CHAOS,
+            "Abyssal Naga have established their territory northwest. Slay some of them and return to the Huntsman for your reward. Kills required increases each time the quest is completed.")
+        setup_kill_quest(FourCC('n031'), 'hunt_voids', 20, 250, "Voids", gg_rct_OgreTauren_Void_5, CHAOS,
+            "Voidlings have run over the forest to the southwest. Slay some of them and return to the Huntsman for your reward. Kills required increases each time the quest is completed.")
+        setup_kill_quest(FourCC('n020'), 'hunt_nightmares', 20, 270, "Nightmares", gg_rct_Centaur_Nightmare_5, CHAOS,
+            "Nightmarish creatures have overrun the depths of the forest to the southwest. Slay some of them and return to the Huntsman for your reward. Kills required increases each time the quest is completed.")
+        setup_kill_quest(FourCC('n03D'), 'hunt_chaos_hellspawn', 20, 290, "Hellspawn", gg_rct_Hell_4, CHAOS,
+            "Hell is pouring monsters into our world from the northwest. Slay some of them and return to the Huntsman for your reward. Kills required increases each time the quest is completed.")
+        setup_kill_quest(FourCC('n03J'), 'hunt_existences', 30, 310, "Existences", gg_rct_Devourer_entry, CHAOS,
+            "Dwelling in a cave to the southwest are dangerous entities of Existence. Slay some of them and return to the Huntsman for your reward. Kills required increases each time the quest is completed.")
+        setup_kill_quest(FourCC('n03M'), 'hunt_astrals', 20, 330, "Astrals", gg_rct_Dragon_Astral_8, CHAOS,
+            "Astral beings roam the valley to the northeast. Slay some of them and return to the Huntsman for your reward. Kills required increases each time the quest is completed.")
+        setup_kill_quest(FourCC('n026'), 'hunt_dimensionals', 20, 350, "Dimensionals", gg_rct_Unbroken_Dimensional_2, CHAOS,
+            "Fearsome opponents from another dimension have infilitrated our world. Slay some of them and return to the Huntsman for your reward. Kills required increases each time the quest is completed.")
+        setup_kill_quest(FourCC('n0EC'), 'hunt_eclipse', 20, 390, "Eclipse Ravagers", gg_rct_Eclipse_Reach, CHAOS,
+            "Hunt Eclipse Ravagers in the Eclipse Reach and return to the Huntsman.")
 
         local function on_death(pid, killed, killer)
             local uid      = GetUnitTypeId(killed)

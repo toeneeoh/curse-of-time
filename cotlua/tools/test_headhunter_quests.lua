@@ -21,6 +21,7 @@ env.ItemRuntime = {create = function() end}
 assert(load(source:sub(first, last - 1), 'headhunter quests', 't', env))()
 for _, id in ipairs({'ogre_bounty', 'hydra_bounty', 'yeti_bounty', 'nerubian_bounty', 'polar_bear_bounty'}) do
     assert(type(actions[id].run) == 'function', 'Missing turn-in: ' .. id)
+    assert(type(actions[id].icon) == 'string' and actions[id].icon:match('^ReplaceableTextures\\CommandButtons\\BTN.+%.[bt][lg][pa]$'), 'Missing head icon: ' .. id)
 end
 local function give_head(pid, id)
     heads[pid] = heads[pid] or {}

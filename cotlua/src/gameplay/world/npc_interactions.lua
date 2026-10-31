@@ -95,7 +95,6 @@ OnInit.final('NPCInteractions', function(Require)
                 if ok == false then return false, reason end
                 -- Consume this request before invoking any rewards, dialogs or transitions.
                 session.revision = session.revision + 1
-                if not action.keep_open then N.close(pid) end
                 action.run(pid, session.npc)
                 if view and N.sessions[pid] then view.refresh(pid) end
                 return true
@@ -107,7 +106,6 @@ OnInit.final('NPCInteractions', function(Require)
         local pid = GetPlayerId(GetTriggerPlayer()) + 1
         local serial, revision, key = BlzGetTriggerSyncData():match('^(%d+):(%d+):([%w_]+)$')
         if not serial then return end
-        if key == 'close' then N.close(pid, tonumber(serial)); return end
         local ok, reason = N.execute(pid, tonumber(serial), tonumber(revision), key)
         if not ok and reason then DisplayTextToPlayer(Player(pid - 1), 0, 0, reason) end
     end)
@@ -121,7 +119,8 @@ OnInit.final('NPCInteractions', function(Require)
     end)
     local function refresh()
         for pid, session in pairs(N.sessions) do
-            if Hero[pid] ~= session.hero or not UnitAlive(session.npc) or IsUnitHidden(session.npc) then N.close(pid)
+            if not UnitAlive(session.npc) or IsUnitHidden(session.npc) then N.close(pid)
+            elseif Hero[pid] ~= session.hero then N.select(pid, session.npc)
             elseif view then view.refresh(pid) end
         end
         TimerQueue:callDelayed(.25, refresh)
