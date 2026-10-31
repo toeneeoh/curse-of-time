@@ -238,14 +238,16 @@ GetItem = function(id) return id end
 source('gameplay/shops/offers.lua'); source('gameplay/shops/registry.lua')
 SetItemPrice = function() end
 PotionService = {getChaosDonorPresentation = function() return 'Flask', 'icon', 'Flask description' end}
-ITEM_LOOKUP = {[FourCC('I100')] = function() upgrade_calls = (upgrade_calls or 0) + 1 end}
+Town = {openUpgrade = function() upgrade_calls = (upgrade_calls or 0) + 1 end}
+local npc_actions = {}
+NPCInteractions = {add = function(_, action) npc_actions[action.key] = action end}
 GetUnitX, GetUnitY = function() return 1 end, function() return 2 end
 PlayerAddItem = function(pid, item) granted = item; carry(item, 9) end
 PlayerAddItemById = function(_, id) granted = id; return {} end
 CHAOS_MODE = false
 source('content/shops/evil_shopkeeper.lua'); source('content/shops/socket_workshop.lua')
 local evil, anvil = ShopRegistry.get(FourCC('n01F')), ShopRegistry.get(FourCC('n006'))
-assert(#evil.offers == 23 and #anvil.offers == 5)
+assert(#evil.offers == 23 and #anvil.offers == 5 and npc_actions.anvil_upgrade and npc_actions.anvil_refine)
 for index = 1, 22 do
     local offer = evil.offers[index]
     assert(offer.price.platinum == 50 and offer.price.crystal == 5)
@@ -343,11 +345,11 @@ Town = {isPlayerInServiceArea = function() return in_range end}
 DisplayTimedTextToPlayer = function() end
 extract('gameplay/world/town.lua', '    --#region upgrade item anvil', '    --#endregion')
 Profile[1].hero.items = {}; carry(gear, 1)
-ITEM_LOOKUP[FourCC('I100')](0,1); click(1)
+Town.openUpgrade(1); click(1)
 balance[2] = 0; click(1); assert(gear.level == 0, 'Upgrade spent stale funds')
 balance[2] = 50
-ITEM_LOOKUP[FourCC('I100')](0,1); click(1); click(1)
+Town.openUpgrade(1); click(1); click(1)
 assert(gear.level == 1 and balance[2] == 49, 'Original upgrade route lost')
-ITEM_LOOKUP[FourCC('I100')](0,1); click(1); Hero[1] = {}; click(1)
+Town.openUpgrade(1); click(1); Hero[1] = {}; click(1)
 assert(gear.level == 1 and balance[2] == 49, 'Repick accepted an upgrade prompt')
 print('PASS: 275 gem identities, fixed vendors, weighted rolls/pairs, real tooltips/codec, saved refinement state, payment, stale quotes, unsocket capacity/rollback and stat application.')

@@ -125,17 +125,16 @@ failure, boss_failure = nil, 2; start(); id = d:view(1).id
 assert(not d:act(1, 'nest', id)); advance(0)
 assert(not d.started and not next(nest) and not next(members) and not Unit[Hero[2]].busy and not teleports[2])
 boss_failure = nil
-local merchant, catalog, offer
+local merchant, offer, range
 local merchant_count = 0
-CreateUnit = function(owner, unit_id, x, y) merchant_count = merchant_count + 1; merchant = {owner = owner, id = unit_id, x = x, y = y, removed_abilities = {}}; return merchant end
+CreateUnit = function(owner, unit_id, x, y) merchant_count = merchant_count + 1; merchant = {owner = owner, id = unit_id, x = x, y = y}; return merchant end
 BlzSetUnitName, UnitAddAbility = function(u, name) u.name = name end, function(u, ability) u.ability = ability end
-UnitRemoveAbility = function(u, ability) u.removed_abilities[ability] = true end
-CreateShop, ShopAddOffer = function(unit_id, range) catalog = {unit_id, range} end, function(_, value) offer = value end
+NPCInteractions = {bind = function(unit, actions, distance) assert(unit == merchant); offer, range = actions[1], distance end}
 CHAOS_MODE = false; source('content/shops/scarab_entrance.lua')
-assert(not merchant and not offer.availability(1)); ScarabEntrance.activate(); assert(not merchant)
+assert(not merchant and not offer); ScarabEntrance.activate(); assert(not merchant)
 CHAOS_MODE = true; ScarabEntrance.activate(); ScarabEntrance.activate()
-assert(merchant_count == 1 and merchant.id == 'nmrk' and merchant.x == 16000 and merchant.y == 6311)
-assert(merchant.removed_abilities.Asid and merchant.removed_abilities.Asud)
-assert(catalog[2] == 750 and offer.key == 'scarab_dungeon_entrance' and offer.price == 0)
-assert(not offer.availability(2) and offer.purchase(1) and d.queued == 1)
+assert(merchant_count == 1 and merchant.id == 'nmed' and merchant.x == 16000 and merchant.y == 6311)
+assert(range == 750 and offer.key == 'assemble_scarab')
+assert(not offer.available(2)); offer.run(1); assert(d.queued == 1)
+CHAOS_MODE = false; assert(not offer.available(1))
 print('PASS: public Scarab access, full party handoff, phase/stale/outsider guards, rewards once, revival lock, grave/leave/disconnect cleanup, partial entry rollback and old timer isolation.')

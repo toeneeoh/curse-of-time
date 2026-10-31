@@ -10,6 +10,8 @@ local function read(path)
 end
 do
     local env = environment(); local _ENV = env
+    local actions = {}
+    NPCInteractions = {add = function(_, action) actions[action.key] = action end}
     ITEM_LOOKUP, ON_BUY_LOOKUP, Hero = {}, {}, {[1] = {}}
     CreateQuestBJ = function() return {} end
     IsQuestCompleted, IsQuestDiscovered = function(q) return q.completed == true end, function(q) return q.discovered == true end
@@ -26,10 +28,10 @@ do
     local last = assert(source:find('    -- the horde',first,true))
     assert(load(source:sub(first,last-1),'actual key quest','t',env))()
     for _=1,3 do ITEM_LOOKUP.I040() end
-    ON_BUY_LOOKUP.I00Y(nil,nil,1); assert(opened==0 and acquired==1)
-    ITEM_LOOKUP.I041(); ON_BUY_LOOKUP.I00Y(nil,nil,1); assert(opened==0)
-    ITEM_LOOKUP.I042(); ON_BUY_LOOKUP.I00Y(nil,nil,1); assert(opened==1 and acquired==3)
-    ITEM_LOOKUP.I042(); ON_BUY_LOOKUP.I00Y(nil,nil,1); assert(opened==1)
+    actions.goddess_keys.run(1); assert(opened==0 and acquired==1)
+    ITEM_LOOKUP.I041(); actions.goddess_keys.run(1); assert(opened==0)
+    ITEM_LOOKUP.I042(); actions.goddess_keys.run(1); assert(opened==1 and acquired==3)
+    ITEM_LOOKUP.I042(); actions.goddess_keys.run(1); assert(opened==1)
 end
 do
     local env = environment(); local _ENV = env

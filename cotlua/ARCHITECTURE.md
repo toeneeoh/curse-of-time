@@ -117,6 +117,16 @@ empty slots, so sparse profiles preserve checksum positions.
 
 ## Development verification
 
+NPC quests, entrances and services register string-keyed actions with the
+synchronized `NPCInteractions` controller. `NPCInteractionView` owns one pooled
+menu and submits serial/revision requests; it never executes gameplay locally.
+Read-only availability callbacks must not create handles or mutate gameplay.
+The controller validates NPC/hero identity, life, visibility, range and current
+availability before consuming the request revision. Subsequent confirmation
+dialogs validate their own final state. See
+[NPC_INTERACTIONS.md](docs/NPC_INTERACTIONS.md) for registrations and the complete
+fake-item interaction migration.
+
 When `DEV_ENABLED` is true, `ArchitectureTests` runs safe checks after
 initialization. Additional in-engine scenarios can register with
 `ArchitectureTests.register(name, callback)`; callbacks return `true` on

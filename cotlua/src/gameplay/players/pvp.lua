@@ -3,6 +3,7 @@ OnInit.final("PVP", function(Require)
     Require('Users')
     Require('Events')
     Require('ItemEventRegistry')
+    Require('NPCInteractions')
     Require('SimpleButton')
     Require('TimerQueue')
     Require('Profile')
@@ -234,7 +235,7 @@ OnInit.final("PVP", function(Require)
         end
         PVP.leave(pid)
     end)
-    ITEM_LOOKUP[FourCC('PVPA')] = function(_, pid)
+    NPCInteractions.add(FourCC('H03B'), {key = 'enter_pvp', name = 'PvP Arenas', run = function(pid)
         local dw = DialogWindow.create(pid, 'Choose an arena.', function(dialog, index)
             if index ~= -1 then
                 local ok, reason = PVP.queue(pid, index)
@@ -247,7 +248,7 @@ OnInit.final("PVP", function(Require)
         dw:addButton('Pandaren Forest [Duel]')
         dw:addButton('Ice Cavern [Duel]')
         dw:display()
-    end
+    end})
     local user = User.first
     while user do
         EVENT_ON_CLEANUP:register_action(user.id, PVP.leave)

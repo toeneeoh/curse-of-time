@@ -9,6 +9,8 @@ OnInit.final("Chaos", function(Require)
     Require('Units')
     Require('Boss')
     Require('ItemEventRegistry')
+    Require('NPCInteractions')
+    Require('DialogWindow')
     Require('FactionMining')
     Require('FactionEvents')
     Require('ScarabEntranceShop')
@@ -237,7 +239,6 @@ OnInit.final("Chaos", function(Require)
 
         RemoveUnit(god_portal)
         god_portal = CreateUnit(Player(PLAYER_NEUTRAL_PASSIVE), FourCC('n00N'), -1409., -15255., 270)
-        AddItemToStock(god_portal, FourCC('I08T'), 1, 1)
 
         DisplayTimedTextToForce(FORCE_PLAYING, 100, "|cff800807Without the Goddess of Life, unspeakable chaos walks the land and wreaks havoc on all life. Chaos spreads across the land and thus the chaotic world is born.")
         SoundHandler("Sound\\Interface\\GlueScreenEarthquake1.flac", false, nil, nil)
@@ -279,7 +280,26 @@ OnInit.final("Chaos", function(Require)
         end
     end
 
-    ITEM_LOOKUP[FourCC('I0JO')] = start_god_fight
-    ITEM_LOOKUP[FourCC('I0NO')] = rescind_to_darkness
+    NPCInteractions.add(FourCC('n01O'), {key = 'enter_gods', name = 'Enter the Portal',
+        available = function() return not CHAOS_MODE, 'Unavailable in Chaos.' end,
+        run = function(pid) start_god_fight(Player(pid - 1), pid) end})
+    NPCInteractions.add(FourCC('n01O'), {key = 'begin_chaos', name = 'Rescind to Darkness',
+        detail = 'Changes the world to Chaos for everyone.',
+        available = function(pid)
+            return not GodsEnterFlag and not CHAOS_MODE and GetHeroLevel(Hero[pid]) >= 300,
+                'Requires level 300 before entering the portal.'
+        end,
+        run = function(pid, npc)
+            local hero = Hero[pid]
+            local dialog = DialogWindow.create(pid, 'Unleash Chaos for all players?', function(dw, index)
+                dw:destroy()
+                if index ~= -1 and Hero[pid] == hero and UnitAlive(hero) and IsUnitInRange(hero, npc, 1000.) then
+                    rescind_to_darkness(Player(pid - 1), pid)
+                end
+                return false
+            end)
+            dialog:addButton('Unleash Chaos')
+            dialog:display()
+        end})
 
 end, Debug and Debug.getLine())

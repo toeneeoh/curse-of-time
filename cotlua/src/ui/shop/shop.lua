@@ -18,6 +18,7 @@ OnInit.final("Shop", function(Require)
     Require('ShopOffers')
     Require('ShopActions')
     Require('ShopRegistry')
+    Require('NPCInteractions')
     Require('Currency')
     Require('PlayerSync')
 
@@ -1818,12 +1819,12 @@ OnInit.final("Shop", function(Require)
                 local p = GetTriggerPlayer()
                 local pid = GetPlayerId(p) + 1 ---@type integer 
                 local selected = GetTriggerEventId() == EVENT_PLAYER_UNIT_SELECTED
-                local visible = selected and self.definition:canOpen(pid)
+                local visible = selected and not NPCInteractions.definition(GetTriggerUnit()) and self.definition:canOpen(pid)
 
                 -- Commit the active shop before visible() refreshes the detail UI.
                 -- Otherwise the affordability check sees a nil current shop and
                 -- leaves the purchase icon in its disabled state.
-                self.current[pid] = visible and GetTriggerUnit() or nil
+                self.current[pid] = selected and self.definition:canOpen(pid) and GetTriggerUnit() or nil
                 self.definition:setCurrent(pid, self.current[pid])
 
                 if GetLocalPlayer() == p then

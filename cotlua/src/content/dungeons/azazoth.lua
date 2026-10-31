@@ -1,11 +1,12 @@
 -- Dungeon-specific content; the shared queue/lifecycle lives in gameplay/dungeons/dungeon.lua.
 OnInit.final('AzazothDungeon', function(Require)
     Require('Dungeons')
+    Require('NPCInteractions')
     Require('BossSchema')
     Require('Boss')
     Require('WorldTransitions')
 
-    DUNGEON_AZAZOTH = Dungeon.define('I08T')
+    DUNGEON_AZAZOTH = Dungeon.define('azazoth_lair')
     do
         local thistype = DUNGEON_AZAZOTH
 
@@ -17,6 +18,19 @@ OnInit.final('AzazothDungeon', function(Require)
         thistype.entrance_y = -28236.
         thistype.exit_x = -250.
         thistype.exit_y = 60.
+
+        function thistype:canStart()
+            return UnitAlive(Boss[BOSS_AZAZOTH].unit), 'Waiting for Azazoth to respawn.'
+        end
+        NPCInteractions.add(FourCC('n00N'), {key = 'assemble_azazoth', name = "Azazoth's Lair",
+            detail = 'Assemble an expedition. Requires level 360.',
+            available = function(pid)
+                if not CHAOS_MODE or CHAOS_LOADING then return false, 'Requires Chaos.' end
+                if thistype.started then return false, 'In progress.' end
+                if not thistype:isEligible(pid) then return false, 'Requires level 360 and a nearby hero.' end
+                return thistype:canStart()
+            end,
+            run = function(pid) thistype:queue(pid) end})
 
         thistype.playerDeath = function(u)
             local pid = GetPlayerId(GetOwningPlayer(u)) + 1
@@ -41,8 +55,6 @@ OnInit.final('AzazothDungeon', function(Require)
         local function onComplete()
             StartSound(bj_questCompletedSound)
 
-            -- wait for azazoth to respawn before able to enter again
-            RemoveItemFromStock(god_portal, FourCC('I08T'))
 
             thistype:endDungeon()
         end

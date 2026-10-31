@@ -2,6 +2,7 @@ OnInit.final("Colosseum", function(Require)
     Require('MainMap')
     Require('BossSchema')
     Require('ItemEventRegistry')
+    Require('NPCInteractions')
     Require('ALICE')
     Require('SpellTools')
     Require('Currency')
@@ -2516,32 +2517,41 @@ OnInit.final("Colosseum", function(Require)
     end
     --#endregion
 
-    ITEM_LOOKUP[FourCC('I0ER')] = function(p, pid)
-        -- if colo is already active
-        if colo_active then
-            DisplayTextToPlayer(p, 0., 0., "Colosseum is already active!")
-            return
-        end
+    NPCInteractions.add(FourCC('h059'), {key = 'enter_colosseum', name = 'Colosseum',
+        detail = 'Open entry with a Colosseum Ticket, or join an open gate.',
+        available = function(pid)
+            if colo_active then return false, 'Already in progress.' end
+            if TableHas(players, pid) then return false, 'Already entered.' end
+            if is_entry_open then return true, 'The gate is open.' end
+            return GetItemFromPlayer(pid, ticket_id) ~= nil, 'Requires a Colosseum Ticket.'
+        end,
+        run = function(pid)
+            local p = Player(pid - 1)
+            -- if colo is already active
+            if colo_active then
+                DisplayTextToPlayer(p, 0., 0., "Colosseum is already active!")
+                return
+            end
 
-        if is_entry_open and not TableHas(players, pid) then
-            enter_colosseum(pid)
-        else
-            -- check for ticket
-            local itm = GetItemFromPlayer(pid, ticket_id)
-            if itm then
-                players = {} -- reset players table
-                rewarded = {}
-                bonus_coins = __jarray(0)
-                bonus_drop_chance = __jarray(0)
-                base_coins = 0
-                DisplayTextToForce(FORCE_PLAYING, User[pid - 1].nameColored .. " has opened the Colosseum for all players to enter. The gate will close in 60 seconds.")
-                is_entry_open = true
-                itm:destroy()
-                start_timer = TimerQueue:callDelayed(60., begin_colosseum)
+            if is_entry_open and not TableHas(players, pid) then
                 enter_colosseum(pid)
             else
-                DisplayTextToPlayer(p, 0, 0, "|cffff0000You do not have a Colosseum ticket!")
+                -- check for ticket
+                local itm = GetItemFromPlayer(pid, ticket_id)
+                if itm then
+                    players = {} -- reset players table
+                    rewarded = {}
+                    bonus_coins = __jarray(0)
+                    bonus_drop_chance = __jarray(0)
+                    base_coins = 0
+                    DisplayTextToForce(FORCE_PLAYING, User[pid - 1].nameColored .. " has opened the Colosseum for all players to enter. The gate will close in 60 seconds.")
+                    is_entry_open = true
+                    itm:destroy()
+                    start_timer = TimerQueue:callDelayed(60., begin_colosseum)
+                    enter_colosseum(pid)
+                else
+                    DisplayTextToPlayer(p, 0, 0, "|cffff0000You do not have a Colosseum ticket!")
+                end
             end
-        end
-    end
+        end})
 end, Debug and Debug.getLine())

@@ -1,6 +1,7 @@
 -- Dungeon-specific content; the shared queue/lifecycle lives in gameplay/dungeons/dungeon.lua.
 OnInit.final('NagaDungeon', function(Require)
     Require('Dungeons')
+    Require('NPCInteractions')
     Require('Perks')
     Require('WorldTransitions')
 
@@ -17,7 +18,7 @@ OnInit.final('NagaDungeon', function(Require)
         TimerQueue:callDelayed(delay, dungeon_move_expire, tbl, x, y)
     end
 
-    DUNGEON_NAGA = Dungeon.define('I0JU')
+    DUNGEON_NAGA = Dungeon.define('naga_dungeon')
     do
         local thistype = DUNGEON_NAGA
         thistype.level = 400
@@ -29,6 +30,14 @@ OnInit.final('NagaDungeon', function(Require)
         thistype.exit_x = -250.
         thistype.exit_y = 60.
         thistype.chest = nil
+
+        NPCInteractions.add(FourCC('n01K'), {key = 'assemble_naga', name = 'Ancient Naga Dungeon',
+            detail = 'Assemble an expedition.',
+            available = function(pid)
+                if thistype.started then return false, 'In progress.' end
+                return thistype:isEligible(pid), 'Requires level ' .. thistype.level .. ' and a nearby hero.'
+            end,
+            run = function(pid) thistype:queue(pid) end})
 
         thistype.playerDeath = function(u)
             local pid = GetPlayerId(GetOwningPlayer(u)) + 1
@@ -109,37 +118,43 @@ OnInit.final('NagaDungeon', function(Require)
             end
         end
 
-        ON_BUY_LOOKUP[FourCC('I0NM')] = function(u, p, pid, itm)
-            TimerQueue:callDelayed(2.5, RemoveUnit, u)
-            DestroyEffect(AddSpecialEffectTarget("UI\\Feedback\\GoldCredit\\GoldCredit.mdl", u, "origin"))
-            Fade(u, 2., true)
+        NPCInteractions.add(FourCC('h002'), {key = 'open_naga_chest', name = 'Open Chest',
+            available = function(pid, npc)
+                return npc == thistype.chest and TableHas(thistype.players, pid), 'Expedition members only.'
+            end,
+            run = function(pid, u)
+                -- Claim before rewarding the party; another player's queued click is rejected.
+                thistype.chest = nil
+                TimerQueue:callDelayed(2.5, RemoveUnit, u)
+                DestroyEffect(AddSpecialEffectTarget("UI\\Feedback\\GoldCredit\\GoldCredit.mdl", u, "origin"))
+                Fade(u, 2., true)
 
-            if thistype.floor == 1 then
-                BlackMask(thistype.players, 2, 2)
-                dungeon_move(thistype.players, -20000, -4600, 2)
-                spawn_floor()
-            elseif thistype.floor == 2 then
-                BlackMask(thistype.players, 2, 2)
-                dungeon_move(thistype.players, -24192, -10500, 2)
-                spawn_floor()
-            elseif thistype.floor == 3 then
-                if thistype.token_flag then
-                    -- TODO: Replace with special reward
+                if thistype.floor == 1 then
+                    BlackMask(thistype.players, 2, 2)
+                    dungeon_move(thistype.players, -20000, -4600, 2)
+                    spawn_floor()
+                elseif thistype.floor == 2 then
+                    BlackMask(thistype.players, 2, 2)
+                    dungeon_move(thistype.players, -24192, -10500, 2)
+                    spawn_floor()
+                elseif thistype.floor == 3 then
+                    if thistype.token_flag then
+                        -- TODO: Replace with special reward
+                    end
                 end
-            end
 
-            local pcount  = #thistype.players ---@type integer
-            local plat    = 130 + pcount * 10 ---@type integer
-            local crystal = 40 + pcount * 5 ---@type integer
+                local pcount  = #thistype.players ---@type integer
+                local plat    = 130 + pcount * 10 ---@type integer
+                local crystal = 40 + pcount * 5 ---@type integer
 
-            DisplayTimedTextToTable(thistype.players, 7.5, "|cffffcc00You have been rewarded:|r \n|cffe3e2e2" .. (plat) .. " Platinum|r \n|cff6969FF" .. (crystal) .. " Crystals|r")
+                DisplayTimedTextToTable(thistype.players, 7.5, "|cffffcc00You have been rewarded:|r \n|cffe3e2e2" .. (plat) .. " Platinum|r \n|cff6969FF" .. (crystal) .. " Crystals|r")
 
-            for _, v in ipairs(thistype.players) do
-                AddCurrency(v, PLATINUM, plat)
-                AddCurrency(v, CRYSTAL, crystal)
-                DestroyEffect(AddSpecialEffect("Abilities\\Spells\\Items\\ResourceItems\\ResourceEffectTarget.mdl", GetUnitX(Hero[v]), GetUnitY(Hero[v])))
-            end
-        end
+                for _, v in ipairs(thistype.players) do
+                    AddCurrency(v, PLATINUM, plat)
+                    AddCurrency(v, CRYSTAL, crystal)
+                    DestroyEffect(AddSpecialEffect("Abilities\\Spells\\Items\\ResourceItems\\ResourceEffectTarget.mdl", GetUnitX(Hero[v]), GetUnitY(Hero[v])))
+                end
+            end})
 
         local function timer_expire()
             thistype.token_flag = false

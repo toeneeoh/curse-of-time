@@ -55,16 +55,11 @@ OnInit.final("Dungeons", function(Require)
         local thistype = Dungeon
         local mt = { __index = thistype }
 
-        local function onBuy(p, pid, u, itm)
-            local ok, reason = thistype[itm.id]:queue(pid)
-            if not ok then DisplayTextToPlayer(Player(pid - 1), 0, 0, reason or 'Dungeon unavailable.') end
-        end
-
         ---@param id string
         ---@return Dungeon
         function thistype.define(id)
             local self = {
-                id = #id == 4 and FourCC(id) or id,
+                id = id,
                 players = {},
                 enemies = {},
                 floor = 0,
@@ -72,8 +67,6 @@ OnInit.final("Dungeons", function(Require)
 
             setmetatable(self, mt)
 
-            -- setup item onbuy event
-            if type(self.id) == 'number' then ITEM_LOOKUP[self.id] = onBuy end
             thistype[self.id] = self
 
             return self

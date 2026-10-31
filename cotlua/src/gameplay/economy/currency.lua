@@ -6,6 +6,7 @@
 OnInit.final("Currency", function(Require)
     Require('Users')
     Require('ItemEventRegistry')
+    Require('NPCInteractions')
     Require('EconomyEffects')
     Require('RewardNotifications')
 
@@ -131,21 +132,23 @@ OnInit.final("Currency", function(Require)
         notify_converter_changed(pid)
     end
 
-    -- crystal to gold
-    ITEM_LOOKUP[FourCC('I0ME')] = function(p, pid)
-        if GetCurrency(pid, CRYSTAL) >= 1 then
+    -- Exchanges are named actions; the former crystal purchase charged 3 lumber/platinum.
+    NPCInteractions.add(FourCC('n0A2'), {key = 'exchange_crystal_gold', name = 'Crystal to Gold', keep_open = true,
+        detail = '1 Crystal → 500,000 Gold',
+        available = function(pid) return GetCurrency(pid, CRYSTAL) >= 1, 'Requires 1 Crystal.' end,
+        run = function(pid)
             AddCurrency(pid, CRYSTAL, -1)
             AddCurrency(pid, GOLD, 500000)
-        else
-            DisplayTimedTextToPlayer(p, 0, 0, 20, "You need at least 1 crystal to buy this.")
-        end
-    end
-
-    -- platinum to crystal
-    ITEM_LOOKUP[FourCC('I0MF')] = function(p, pid)
-        AddCurrency(pid, CRYSTAL, 1)
-        DisplayTimedTextToPlayer(p, 0, 0, 20, CRYSTAL_TAG .. (GetCurrency(pid, CRYSTAL)))
-    end
+            ConversionEffect(pid)
+        end})
+    NPCInteractions.add(FourCC('n0A2'), {key = 'exchange_platinum_crystal', name = 'Platinum to Crystal', keep_open = true,
+        detail = '3 Platinum → 1 Crystal',
+        available = function(pid) return GetCurrency(pid, PLATINUM) >= 3, 'Requires 3 Platinum.' end,
+        run = function(pid)
+            AddCurrency(pid, PLATINUM, -3)
+            AddCurrency(pid, CRYSTAL, 1)
+            ConversionEffect(pid)
+        end})
 
     -- buy platinum
     ITEM_LOOKUP[FourCC('I04G')] = function(p, pid)

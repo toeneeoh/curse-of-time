@@ -58,14 +58,15 @@ SimpleButton={create=function()
 end}
 BlzGetOriginFrame,BlzFrameClearAllPoints,BlzFrameSetPoint,BlzFrameSetVisible,BlzFrameSetEnable=function() return {} end,function() end,function() end,function() end,function() end
 GetLocalPlayer,GetTriggerPlayer,BlzGetTriggerFrame=function() return 0 end,function() return 0 end,function() return {} end
-ITEM_LOOKUP={}
+local actions = {}
+NPCInteractions={add=function(_, action) actions[action.key]=action end}
 local menu
 DialogWindow={create=function(pid,_,cb)
     menu={pid=pid,callback=cb,addButton=function() end,display=function() end,destroy=function() end};return menu
 end}
 assert(loadfile('cotlua/src/gameplay/players/pvp.lua','t',env))()
 -- Native first-row menu index must choose FFA, not the next arena.
-ITEM_LOOKUP.PVPA(nil,1); menu.callback(menu,1); assert(PVP.getArena(1)==1)
+actions.enter_pvp.run(1); menu.callback(menu,1); assert(PVP.getArena(1)==1)
 assert(PVP.queue(2,1) and alliances['0:1']=='enemy' and alliances['0:2']=='ally')
 local damage={value=999};fatal[Hero[1]](Hero[1],Hero[2],damage);assert(damage.value==0)
 PVP.leave(1); local old=Hero[1]; Hero[1]={owner=0,alive=true,abilities={},near=true};Unit[Hero[1]]={}

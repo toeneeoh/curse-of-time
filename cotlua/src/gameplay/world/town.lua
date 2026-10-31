@@ -131,7 +131,7 @@ OnInit.final("Town", function(Require)
         return false
     end
 
-    ITEM_LOOKUP[FourCC('I100')] = function(p, pid, u, itm)
+    function Town.openUpgrade(pid)
         local dw = DialogWindow.create(pid, "Choose an item to upgrade", upgrade_item) ---@type DialogWindow
 
         for index = 1, MAX_INVENTORY_SLOTS do

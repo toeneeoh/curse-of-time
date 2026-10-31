@@ -9,6 +9,7 @@ OnInit.final("Boss", function(Require)
     Require('BossSchema')
     Require('Variables')
     Require('ItemEventRegistry')
+    Require('NPCInteractions')
     Require('TimerQueue')
     Require('Users')
     Require('DropTable')
@@ -204,8 +205,6 @@ OnInit.final("Boss", function(Require)
                             not IsProtectedArea(x, y)
                         boss.loc_x = x
                         boss.loc_y = y
-                    elseif boss.index == BOSS_AZAZOTH then
-                        AddItemToStock(god_portal, FourCC('I08T'), 1, 1)
                     end
 
                     boss:revive()
@@ -307,15 +306,12 @@ OnInit.final("Boss", function(Require)
             end
         end
 
-        ON_BUY_LOOKUP[FourCC('I05V')] = function(u, b, pid, itm)
-            Unit[u].boss:vote(pid, 1, u)
-        end
-
-        ON_BUY_LOOKUP[FourCC('I05W')] = function(u, b, pid, itm)
-            Unit[u].boss:vote(pid, 2, u)
-        end
-        ON_BUY_LOOKUP[FourCC('I1IM')] = function(u, b, pid, itm)
-            Unit[u].boss:vote(pid, 3, u)
+        for difficulty, name in ipairs({'Normal', 'Hard', 'Impossible'}) do
+            NPCInteractions.add(FourCC('n00B'), {key = 'boss_difficulty_' .. difficulty, name = name,
+                keep_open = true,
+                detail = difficulty == 3 and 'Double Hard stats and stronger skills.' or 'Vote for the next respawn.',
+                available = function(_, npc) return Unit[npc].boss ~= nil, 'Boss unavailable.' end,
+                run = function(pid, npc) Unit[npc].boss:vote(pid, difficulty, npc) end})
         end
 
         local function boss_safe_zone(u)

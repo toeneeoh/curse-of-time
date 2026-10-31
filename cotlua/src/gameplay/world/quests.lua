@@ -9,6 +9,7 @@ OnInit.final("Quests", function(Require)
     Require('Progression')
     Require('Perks')
     Require('ItemEventRegistry')
+    Require('NPCInteractions')
     Require('Units')
     Require('RewardNotifications')
 
@@ -55,23 +56,25 @@ OnInit.final("Quests", function(Require)
             collect_key(FourCC('I042'), 'Retrieve the Key of Devotion')
         end
 
-        ON_BUY_LOOKUP[FourCC('I00Y')] = function(u, b, pid, itm)
-            if IsQuestCompleted(Key_Quest) == false then
-                if (PlayerHasItemType(pid, FourCC('I04J')) or PlayerHasItemType(pid, FourCC('I0NJ')) or GetHeroLevel(Hero[pid]) >= 240) or keys == 3 then
-                    DisplayTextToForce(FORCE_PLAYING, "|cffffcc00The portal to the gods has opened.|r")
-                    QuestSetDiscovered(Key_Quest, true)
-                    QuestSetCompleted(Key_Quest, true)
-                    QuestMessageBJ(FORCE_PLAYING, bj_QUESTMESSAGE_UPDATED, "|cffffcc00QUEST COMPLETED:|r\nThe Goddesses' Keys")
-                    DestroyEffect(GODS_QUEST_MARKER)
-                    TimerQueue:callDelayed(1., OpenGodsPortal)
+        NPCInteractions.add(FourCC('n0A1'), {key = 'goddess_keys', name = 'The Goddesses’ Keys', keep_open = true,
+            detail = function() return 'Collected keys: ' .. keys .. '/3' end,
+            run = function(pid)
+                if IsQuestCompleted(Key_Quest) == false then
+                    if (PlayerHasItemType(pid, FourCC('I04J')) or PlayerHasItemType(pid, FourCC('I0NJ')) or GetHeroLevel(Hero[pid]) >= 240) or keys == 3 then
+                        DisplayTextToForce(FORCE_PLAYING, "|cffffcc00The portal to the gods has opened.|r")
+                        QuestSetDiscovered(Key_Quest, true)
+                        QuestSetCompleted(Key_Quest, true)
+                        QuestMessageBJ(FORCE_PLAYING, bj_QUESTMESSAGE_UPDATED, "|cffffcc00QUEST COMPLETED:|r\nThe Goddesses' Keys")
+                        DestroyEffect(GODS_QUEST_MARKER)
+                        TimerQueue:callDelayed(1., OpenGodsPortal)
+                    end
+                    if IsQuestDiscovered(Key_Quest) == false then
+                        DestroyEffect(GODS_QUEST_MARKER)
+                        QuestSetDiscovered(Key_Quest, true)
+                        QuestMessageBJ(FORCE_PLAYING, bj_QUESTMESSAGE_DISCOVERED, "|cff322ce1REQUIRED QUEST|r\nThe Goddesses' Keys\n   - Retrieve the three keys")
+                    end
                 end
-                if IsQuestDiscovered(Key_Quest) == false then
-                    DestroyEffect(GODS_QUEST_MARKER)
-                    QuestSetDiscovered(Key_Quest, true)
-                    QuestMessageBJ(FORCE_PLAYING, bj_QUESTMESSAGE_DISCOVERED, "|cff322ce1REQUIRED QUEST|r\nThe Goddesses' Keys\n   - Retrieve the three keys")
-                end
-            end
-        end
+            end})
     end
 
     -- the horde
@@ -158,132 +161,153 @@ OnInit.final("Quests", function(Require)
             end
         end
 
-        ITEM_LOOKUP[FourCC('I00L')] = function(p, pid, u, itm)
-            if GetUnitLevel(Hero[pid]) >= 100 then
-                if IsQuestDiscovered(Defeat_The_Horde_Quest) == false then
-                    DestroyEffect(HORDE_QUEST_MARKER)
-                    QuestSetDiscovered(Defeat_The_Horde_Quest, true)
-                    QuestMessageBJ(FORCE_PLAYING, bj_QUESTMESSAGE_DISCOVERED, "|cff322ce1OPTIONAL QUEST|r\nThe Horde")
-                    PingMinimap(12577, -15801, 4)
-                    PingMinimap(15645, -12309, 4)
+        NPCInteractions.add(FourCC('n02Q'), {key = 'horde_quest', name = 'The Horde', keep_open = true,
+            detail = function()
+                return IsQuestCompleted(Defeat_The_Horde_Quest) and 'Claim the Key of Valor.'
+                    or IsQuestDiscovered(Defeat_The_Horde_Quest) and 'Defeat the Orcs and Kroresh.' or 'Investigate the Horde.'
+            end,
+            available = function(pid)
+                if horde_complete then return false, 'Completed.' end
+                return GetHeroLevel(Hero[pid]) >= 100, 'Requires level 100.'
+            end,
+            run = function(pid)
+                local p = Player(pid - 1)
+                if GetUnitLevel(Hero[pid]) >= 100 then
+                    if IsQuestDiscovered(Defeat_The_Horde_Quest) == false then
+                        DestroyEffect(HORDE_QUEST_MARKER)
+                        QuestSetDiscovered(Defeat_The_Horde_Quest, true)
+                        QuestMessageBJ(FORCE_PLAYING, bj_QUESTMESSAGE_DISCOVERED, "|cff322ce1OPTIONAL QUEST|r\nThe Horde")
+                        PingMinimap(12577, -15801, 4)
+                        PingMinimap(15645, -12309, 4)
 
-                    -- orc setup
-                    SetUnitPosition(kroresh, 16100, -16050)
-                    BlzSetUnitFacingEx(kroresh, 135.)
-                    UnitAddAbility(kroresh, ABIL_AVUL)
+                        -- orc setup
+                        SetUnitPosition(kroresh, 16100, -16050)
+                        BlzSetUnitFacingEx(kroresh, 135.)
+                        UnitAddAbility(kroresh, ABIL_AVUL)
 
-                    spawn_orcs()
-                elseif IsQuestCompleted(Defeat_The_Horde_Quest) == false then
-                    DisplayTextToPlayer(p, 0, 0, "Militia: The Orcs are still alive!")
-                elseif IsQuestCompleted(Defeat_The_Horde_Quest) == true and not horde_complete then
-                    DisplayTextToPlayer(p, 0, 0, "Militia: As promised, the Key of Valor.")
-                    PlayerAddItemById(pid, FourCC('I041'))
-                    horde_complete = true
-                    DestroyEffect(HORDE_QUEST_MARKER)
+                        spawn_orcs()
+                    elseif IsQuestCompleted(Defeat_The_Horde_Quest) == false then
+                        DisplayTextToPlayer(p, 0, 0, "Militia: The Orcs are still alive!")
+                    elseif IsQuestCompleted(Defeat_The_Horde_Quest) == true and not horde_complete then
+                        DisplayTextToPlayer(p, 0, 0, "Militia: As promised, the Key of Valor.")
+                        PlayerAddItemById(pid, FourCC('I041'))
+                        horde_complete = true
+                        DestroyEffect(HORDE_QUEST_MARKER)
+                    end
+                else
+                    DisplayTextToPlayer(p, 0, 0, "You must be level |cffffcc00" .. 100 .. "|r to begin this quest.")
                 end
-            else
-                DisplayTextToPlayer(p, 0, 0, "You must be level |cffffcc00" .. 100 .. "|r to begin this quest.")
-            end
-        end
+            end})
     end
 
     -- evil shopkeeper necklace quest
     do
         register_quest_reward('I03E')
 
-        ITEM_LOOKUP[FourCC('I08L')] = function(p, pid, u, itm)
-            if IsQuestDiscovered(Evil_Shopkeeper_Quest_1) == false then
-                if GetUnitLevel(Hero[pid]) >= 50 then
-                    QuestSetDiscovered(Evil_Shopkeeper_Quest_1, true)
-                    QuestMessageBJ(FORCE_PLAYING, bj_QUESTMESSAGE_DISCOVERED, "|cff322ce1OPTIONAL QUEST|r\nThe Evil Shopkeeper")
+        NPCInteractions.add(FourCC('n02S'), {key = 'shopkeeper_bounty', name = 'The Evil Shopkeeper', keep_open = true,
+            detail = 'Bring back his Bloodstained Cloak.',
+            available = function(pid) return GetHeroLevel(Hero[pid]) >= 50, 'Requires level 50.' end,
+            run = function(pid)
+                local p = Player(pid - 1)
+                local itm
+                if IsQuestDiscovered(Evil_Shopkeeper_Quest_1) == false then
+                    if GetUnitLevel(Hero[pid]) >= 50 then
+                        QuestSetDiscovered(Evil_Shopkeeper_Quest_1, true)
+                        QuestMessageBJ(FORCE_PLAYING, bj_QUESTMESSAGE_DISCOVERED, "|cff322ce1OPTIONAL QUEST|r\nThe Evil Shopkeeper")
+                    else
+                        DisplayTextToPlayer(p, 0, 0, "You must be level |cffffcc00" .. 50 .. "|r to begin this quest.")
+                    end
                 else
-                    DisplayTextToPlayer(p, 0, 0, "You must be level |cffffcc00" .. 50 .. "|r to begin this quest.")
-                end
-            else
-                itm = GetItemFromPlayer(pid, 'I045')
+                    itm = GetItemFromPlayer(pid, 'I045')
 
-                if itm then
-                    itm:destroy()
-                    PlayerAddItemById(pid, 'I03E')
-                    QuestSetCompleted(Evil_Shopkeeper_Quest_1, true)
-                    QuestMessageBJ(FORCE_PLAYING, bj_QUESTMESSAGE_COMPLETED, "|cffffcc00OPTIONAL QUEST COMPLETE|r\nThe Evil Shopkeeper")
+                    if itm then
+                        itm:destroy()
+                        PlayerAddItemById(pid, 'I03E')
+                        QuestSetCompleted(Evil_Shopkeeper_Quest_1, true)
+                        QuestMessageBJ(FORCE_PLAYING, bj_QUESTMESSAGE_COMPLETED, "|cffffcc00OPTIONAL QUEST COMPLETE|r\nThe Evil Shopkeeper")
+                    end
                 end
-            end
-        end
+            end})
     end
 
     -- omega pick quest
     do
         register_quest_reward('I043')
 
-        ITEM_LOOKUP[FourCC('I09H')] = function(p, pid, u, itm)
-            if IsQuestDiscovered(Evil_Shopkeeper_Quest_2) == false then
-                if GetUnitLevel(Hero[pid]) >= 75 then
-                    QuestSetDiscovered(Evil_Shopkeeper_Quest_2, true)
-                    QuestMessageBJ(FORCE_PLAYING, bj_QUESTMESSAGE_DISCOVERED, "|cff322ce1OPTIONAL QUEST|r\nOmega P's Pick")
+        NPCInteractions.add(FourCC('n02S'), {key = 'omega_pick', name = 'Omega P’s Pick', keep_open = true,
+            detail = 'Bring back both leaders’ picks.',
+            available = function(pid) return GetHeroLevel(Hero[pid]) >= 75, 'Requires level 75.' end,
+            run = function(pid)
+                local p = Player(pid - 1)
+                local itm
+                if IsQuestDiscovered(Evil_Shopkeeper_Quest_2) == false then
+                    if GetUnitLevel(Hero[pid]) >= 75 then
+                        QuestSetDiscovered(Evil_Shopkeeper_Quest_2, true)
+                        QuestMessageBJ(FORCE_PLAYING, bj_QUESTMESSAGE_DISCOVERED, "|cff322ce1OPTIONAL QUEST|r\nOmega P's Pick")
+                    else
+                        DisplayTextToPlayer(p, 0, 0, "You must be level |cffffcc00" .. 75 .. "|r to begin this quest.")
+                    end
                 else
-                    DisplayTextToPlayer(p, 0, 0, "You must be level |cffffcc00" .. 75 .. "|r to begin this quest.")
-                end
-            else
-                itm = GetItemFromPlayer(pid, 'I02Y')
-                local itm2 = GetItemFromPlayer(pid, 'I02X')
+                    itm = GetItemFromPlayer(pid, 'I02Y')
+                    local itm2 = GetItemFromPlayer(pid, 'I02X')
 
-                if itm and itm2 then
-                    itm:destroy()
-                    itm2:destroy()
-                    PlayerAddItemById(pid, 'I043')
-                    QuestSetCompleted(Evil_Shopkeeper_Quest_2, true)
-                    QuestMessageBJ(FORCE_PLAYING, bj_QUESTMESSAGE_COMPLETED, "|cffffcc00OPTIONAL QUEST COMPLETE|r\nOmega P's Pick")
+                    if itm and itm2 then
+                        itm:destroy()
+                        itm2:destroy()
+                        PlayerAddItemById(pid, 'I043')
+                        QuestSetCompleted(Evil_Shopkeeper_Quest_2, true)
+                        QuestMessageBJ(FORCE_PLAYING, bj_QUESTMESSAGE_COMPLETED, "|cffffcc00OPTIONAL QUEST COMPLETE|r\nOmega P's Pick")
+                    end
                 end
-            end
-        end
+            end})
     end
 
     -- shopkeeper gossip
     do
-        ITEM_LOOKUP[FourCC('I0OV')] = function()
-            local x, y = GetUnitX(evilshopkeeper), GetUnitY(evilshopkeeper)
-            local direction = {}
+        NPCInteractions.add(FourCC('n02S'), {key = 'shopkeeper_gossip', name = 'Where is your brother?', keep_open = true,
+            run = function()
+                local x, y = GetUnitX(evilshopkeeper), GetUnitY(evilshopkeeper)
+                local direction = {}
 
-            if x > MAIN_MAP.maxX then -- in tavern
-                DisplayTextToForce(FORCE_PLAYING, "|cffffcc00Evil Shopkeeper's Brother:|r I don't know where he is.")
-            else
-                if x < MAIN_MAP.centerX and y > MAIN_MAP.centerY then
-                    direction[0] = "|cffffcc00North West|r"
-                elseif x > MAIN_MAP.centerX and y > MAIN_MAP.centerY then
-                    direction[0] = "|cffffcc00North East|r"
-                elseif x < MAIN_MAP.centerX and y < MAIN_MAP.centerY then
-                    direction[0] = "|cffffcc00South West|r"
+                if x > MAIN_MAP.maxX then -- in tavern
+                    DisplayTextToForce(FORCE_PLAYING, "|cffffcc00Evil Shopkeeper's Brother:|r I don't know where he is.")
                 else
-                    direction[0] = "|cffffcc00South East|r"
+                    if x < MAIN_MAP.centerX and y > MAIN_MAP.centerY then
+                        direction[0] = "|cffffcc00North West|r"
+                    elseif x > MAIN_MAP.centerX and y > MAIN_MAP.centerY then
+                        direction[0] = "|cffffcc00North East|r"
+                    elseif x < MAIN_MAP.centerX and y < MAIN_MAP.centerY then
+                        direction[0] = "|cffffcc00South West|r"
+                    else
+                        direction[0] = "|cffffcc00South East|r"
+                    end
+
+                    direction[1] = "|cffffcc00Evil Shopkeeper's Brother:|r My brother is currently heading " .. direction[0] .. " to expand his business."
+                    direction[2] = "|cffffcc00Evil Shopkeeper's Brother:|r I last heard that he was spotted traveling " .. direction[0] .. " to negotiate with some suppliers."
+                    direction[3] = "|cffffcc00Evil Shopkeeper's Brother:|r My brother is rumored to have traveled " .. direction[0] .. " to seek new markets for his products."
+                    direction[4] = "|cffffcc00Evil Shopkeeper's Brother:|r I haven't seen him for a while, but I suspect he might be up " .. direction[0] .. " hunting for rare items to sell."
+                    direction[5] = "|cffffcc00Evil Shopkeeper's Brother:|r He is never in one place for too long. He's probably moved " .. direction[0] .. " by now."
+                    direction[6] = "|cffffcc00Evil Shopkeeper's Brother:|r If I had to guess, I'd say he is currently located in the " .. direction[0] .. " part of the city."
+                    direction[7] = "|cffffcc00Evil Shopkeeper's Brother:|r I'm not sure where he is, but he usually heads " .. direction[0] .. " when he wants to avoid trouble."
+                    direction[8] = "|cffffcc00Evil Shopkeeper's Brother:|r I heard that my brother is hiding to the " .. direction[0] .. " of town."
+                    direction[9] = "|cffffcc00Evil Shopkeeper's Brother:|r He often travels to the " .. direction[0] .. ", looking for new opportunities to make a profit."
+                    direction[10] = "|cffffcc00Evil Shopkeeper's Brother:|r He is always on the move. He could be anywhere, but my guess is he's headed due " .. direction[0] .. "."
+
+                    DisplayTextToForce(FORCE_PLAYING, direction[math.random(1, 10)])
                 end
 
-                direction[1] = "|cffffcc00Evil Shopkeeper's Brother:|r My brother is currently heading " .. direction[0] .. " to expand his business."
-                direction[2] = "|cffffcc00Evil Shopkeeper's Brother:|r I last heard that he was spotted traveling " .. direction[0] .. " to negotiate with some suppliers."
-                direction[3] = "|cffffcc00Evil Shopkeeper's Brother:|r My brother is rumored to have traveled " .. direction[0] .. " to seek new markets for his products."
-                direction[4] = "|cffffcc00Evil Shopkeeper's Brother:|r I haven't seen him for a while, but I suspect he might be up " .. direction[0] .. " hunting for rare items to sell."
-                direction[5] = "|cffffcc00Evil Shopkeeper's Brother:|r He is never in one place for too long. He's probably moved " .. direction[0] .. " by now."
-                direction[6] = "|cffffcc00Evil Shopkeeper's Brother:|r If I had to guess, I'd say he is currently located in the " .. direction[0] .. " part of the city."
-                direction[7] = "|cffffcc00Evil Shopkeeper's Brother:|r I'm not sure where he is, but he usually heads " .. direction[0] .. " when he wants to avoid trouble."
-                direction[8] = "|cffffcc00Evil Shopkeeper's Brother:|r I heard that my brother is hiding to the " .. direction[0] .. " of town."
-                direction[9] = "|cffffcc00Evil Shopkeeper's Brother:|r He often travels to the " .. direction[0] .. ", looking for new opportunities to make a profit."
-                direction[10] = "|cffffcc00Evil Shopkeeper's Brother:|r He is always on the move. He could be anywhere, but my guess is he's headed due " .. direction[0] .. "."
-
-                DisplayTextToForce(FORCE_PLAYING, direction[math.random(1, 10)])
-            end
-
-            if SHOPKEEPER_CALLBACK then
-                TimerQueue:disableCallback(SHOPKEEPER_CALLBACK)
-                SHOPKEEPER_CALLBACK = TimerQueue:callDelayed(420., MoveShopkeeper)
-                BlzStartUnitAbilityCooldown(evilshopkeeper, FourCC('A017'), 420.)
-            end
-        end
+                if SHOPKEEPER_CALLBACK then
+                    TimerQueue:disableCallback(SHOPKEEPER_CALLBACK)
+                    SHOPKEEPER_CALLBACK = TimerQueue:callDelayed(420., MoveShopkeeper)
+                    BlzStartUnitAbilityCooldown(evilshopkeeper, FourCC('A017'), 420.)
+                end
+            end})
     end
 
     -- headhunter
     do
-        local NERUBIAN_QUEST = FourCC('I04M')
-        local POLARBEAR_QUEST = FourCC('I092')
+        local NERUBIAN_QUEST = 'nerubian_bounty'
+        local POLARBEAR_QUEST = 'polar_bear_bounty'
 
         local REWARDS = {
             --spider armors
@@ -311,21 +335,21 @@ OnInit.final("Quests", function(Require)
                 XP = 5000,
             },
             --Hydra Head
-            [FourCC('I03G')] = {
+            ['hydra_bounty'] = {
                 Head = FourCC('I044'),
                 Reward = FourCC('I0F8'),
                 Level = 50,
                 XP = 7500
             },
             --King of Ogres Head
-            [FourCC('I049')] = {
+            ['ogre_bounty'] = {
                 Head = FourCC('I02M'),
                 Reward = FourCC('I04C'),
                 Level = 50,
                 XP = 10000
             },
             --Yeti Head
-            [FourCC('I05N')] = {
+            ['yeti_bounty'] = {
                 Head = FourCC('I05R'),
                 Reward = FourCC('I03O'),
                 Level = 60,
@@ -391,12 +415,17 @@ OnInit.final("Quests", function(Require)
             end
         end
 
-        -- Every headhunter offer needs a pickup handler, including the fixed
-        -- Ogre, Hydra, and Yeti rewards (not only the reward-choice quests).
-        for quest_id in pairs(REWARDS) do
-            ITEM_LOOKUP[quest_id] = function(p, pid, u, itm)
-                turn_in(pid, quest_id)
-            end
+        local names = {nerubian_bounty = 'Nerubian Head', polar_bear_bounty = 'Polar Bear Head',
+            hydra_bounty = 'Hydra Head', ogre_bounty = 'King of Ogres Head', yeti_bounty = 'Yeti Head'}
+        for _, quest_id in ipairs({'nerubian_bounty', 'polar_bear_bounty', 'hydra_bounty', 'ogre_bounty', 'yeti_bounty'}) do
+            local definition = REWARDS[quest_id]
+            NPCInteractions.add(FourCC('h03A'), {key = quest_id, name = names[quest_id],
+                detail = 'Turn in a head for a reward.',
+                available = function(pid)
+                    if GetHeroLevel(Hero[pid]) < definition.Level then return false, 'Requires level ' .. definition.Level .. '.' end
+                    return GetItemFromPlayer(pid, definition.Head) ~= nil, 'Bring ' .. names[quest_id] .. '.'
+                end,
+                run = function(pid) turn_in(pid, quest_id) end})
         end
 
         -- item preload
@@ -503,8 +532,8 @@ OnInit.final("Quests", function(Require)
             return true
         end
 
-        local function kill_quest_handler(p, pid, _, itm)
-            local kq  = KillQuest[itm.id] ---@type table
+        local function kill_quest_handler(pid, kq)
+            local p = Player(pid - 1)
             local min = kq.min ---@type integer
             local goal = kq.goal ---@type integer
 
@@ -526,7 +555,7 @@ OnInit.final("Quests", function(Require)
             end
         end
 
-        local function setup_kill_quest(id, itemid, goal, min, name, region, chaos)
+        local function setup_kill_quest(id, key, goal, min, name, region, chaos)
             KillQuest[chaos][count] = id
             local kq = {
                 id = id,
@@ -545,34 +574,40 @@ OnInit.final("Quests", function(Require)
 
             count = count + 1
             KillQuest[id] = kq
-            KillQuest[itemid] = kq
-            ITEM_LOOKUP[itemid] = kill_quest_handler
+            local npc = chaos == CHAOS and 'h009' or (key == 'hunt_devourers' and 'h03A' or 'h036')
+            NPCInteractions.add(FourCC(npc), {key = key, keep_open = true,
+                name = function()
+                    local prefix = kq.status == 'NOT_STARTED' and 'Hunt: ' or kq.status == 'COMPLETE' and 'Claim: ' or ''
+                    return prefix .. name .. (kq.status == 'IN_PROGRESS' and (' (' .. kq.count .. '/' .. kq.goal .. ')') or '')
+                end,
+                available = function(pid) return GetHeroLevel(Hero[pid]) >= min, 'Requires level ' .. min .. '.' end,
+                run = function(pid) kill_quest_handler(pid, kq) end})
         end
 
-        setup_kill_quest(FourCC('n0tb'), FourCC('I07D'), 15, 1, "Trolls", gg_rct_Troll_Demon_1, PRECHAOS)
-        setup_kill_quest(FourCC('n0ts'), FourCC('I058'), 20, 3, "Tuskarr", gg_rct_Tuskar_Horror_1, PRECHAOS)
-        setup_kill_quest(FourCC('n0ss'), FourCC('I05F'), 20, 5, "Spiders", gg_rct_Spider_Horror_3, PRECHAOS)
-        setup_kill_quest(FourCC('n0uw'), FourCC('I04U'), 25, 8, "Ursae", gg_rct_Ursa_Abyssal_2, PRECHAOS)
-        setup_kill_quest(FourCC('n0dm'), FourCC('I04V'), 20, 12, "Polar Bears & Mammoths", gg_rct_Bear_2, PRECHAOS)
-        setup_kill_quest(FourCC('n01G'), FourCC('I05B'), 25, 20, "Taurens & Ogres", gg_rct_OgreTauren_Void_5, PRECHAOS)
-        setup_kill_quest(FourCC('n0ud'), FourCC('I05L'), 25, 29, "Unbroken", gg_rct_Unbroken_Dimensional_2, PRECHAOS)
-        setup_kill_quest(FourCC('n0hs'), FourCC('I05E'), 20, 44, "Hellspawn", gg_rct_Hell_4, PRECHAOS)
-        setup_kill_quest(FourCC('n024'), FourCC('I0GD'), 20, 56, "Centaurs", gg_rct_Centaur_Nightmare_5, PRECHAOS)
-        setup_kill_quest(FourCC('n01M'), FourCC('I05K'), 20, 70, "Magnataurs", gg_rct_Magnataur_Despair_1, PRECHAOS)
-        setup_kill_quest(FourCC('n02P'), FourCC('I05M'), 20, 92, "Dragons", gg_rct_Dragon_Astral_8, PRECHAOS)
-        setup_kill_quest(FourCC('n02L'), FourCC('I022'), 20, 110, "Devourers", gg_rct_Devourer_entry, PRECHAOS)
+        setup_kill_quest(FourCC('n0tb'), 'hunt_trolls', 15, 1, "Trolls", gg_rct_Troll_Demon_1, PRECHAOS)
+        setup_kill_quest(FourCC('n0ts'), 'hunt_tuskarr', 20, 3, "Tuskarr", gg_rct_Tuskar_Horror_1, PRECHAOS)
+        setup_kill_quest(FourCC('n0ss'), 'hunt_spiders', 20, 5, "Spiders", gg_rct_Spider_Horror_3, PRECHAOS)
+        setup_kill_quest(FourCC('n0uw'), 'hunt_ursae', 25, 8, "Ursae", gg_rct_Ursa_Abyssal_2, PRECHAOS)
+        setup_kill_quest(FourCC('n0dm'), 'hunt_bears', 20, 12, "Polar Bears & Mammoths", gg_rct_Bear_2, PRECHAOS)
+        setup_kill_quest(FourCC('n01G'), 'hunt_taurens', 25, 20, "Taurens & Ogres", gg_rct_OgreTauren_Void_5, PRECHAOS)
+        setup_kill_quest(FourCC('n0ud'), 'hunt_unbroken', 25, 29, "Unbroken", gg_rct_Unbroken_Dimensional_2, PRECHAOS)
+        setup_kill_quest(FourCC('n0hs'), 'hunt_hellspawn', 20, 44, "Hellspawn", gg_rct_Hell_4, PRECHAOS)
+        setup_kill_quest(FourCC('n024'), 'hunt_centaurs', 20, 56, "Centaurs", gg_rct_Centaur_Nightmare_5, PRECHAOS)
+        setup_kill_quest(FourCC('n01M'), 'hunt_magnataurs', 20, 70, "Magnataurs", gg_rct_Magnataur_Despair_1, PRECHAOS)
+        setup_kill_quest(FourCC('n02P'), 'hunt_dragons', 20, 92, "Dragons", gg_rct_Dragon_Astral_8, PRECHAOS)
+        setup_kill_quest(FourCC('n02L'), 'hunt_devourers', 20, 110, "Devourers", gg_rct_Devourer_entry, PRECHAOS)
         count = 0
-        setup_kill_quest(FourCC('n034'), FourCC('I03H'), 20, 166, "Demons", gg_rct_Troll_Demon_1, CHAOS)
-        setup_kill_quest(FourCC('n03A'), FourCC('I09J'), 20, 190, "Horror Beasts", gg_rct_Tuskar_Horror_1, CHAOS)
-        setup_kill_quest(FourCC('n03F'), FourCC('I03C'), 20, 210, "Despairs", gg_rct_Magnataur_Despair_1, CHAOS)
-        setup_kill_quest(FourCC('n08N'), FourCC('I02A'), 20, 229, "Abyssals", gg_rct_Ursa_Abyssal_2, CHAOS)
-        setup_kill_quest(FourCC('n031'), FourCC('I03I'), 20, 250, "Voids", gg_rct_OgreTauren_Void_5, CHAOS)
-        setup_kill_quest(FourCC('n020'), FourCC('I0GE'), 20, 270, "Nightmares", gg_rct_Centaur_Nightmare_5, CHAOS)
-        setup_kill_quest(FourCC('n03D'), FourCC('I03J'), 20, 290, "Hellspawn", gg_rct_Hell_4, CHAOS)
-        setup_kill_quest(FourCC('n03J'), FourCC('I02G'), 30, 310, "Existences", gg_rct_Devourer_entry, CHAOS)
-        setup_kill_quest(FourCC('n03M'), FourCC('I039'), 20, 330, "Astrals", gg_rct_Dragon_Astral_8, CHAOS)
-        setup_kill_quest(FourCC('n026'), FourCC('I0Q1'), 20, 350, "Dimensionals", gg_rct_Unbroken_Dimensional_2, CHAOS)
-        setup_kill_quest(FourCC('n0EC'), FourCC('I1EQ'), 20, 390, "Eclipse Ravagers", gg_rct_Eclipse_Reach, CHAOS)
+        setup_kill_quest(FourCC('n034'), 'hunt_demons', 20, 166, "Demons", gg_rct_Troll_Demon_1, CHAOS)
+        setup_kill_quest(FourCC('n03A'), 'hunt_horrors', 20, 190, "Horror Beasts", gg_rct_Tuskar_Horror_1, CHAOS)
+        setup_kill_quest(FourCC('n03F'), 'hunt_despairs', 20, 210, "Despairs", gg_rct_Magnataur_Despair_1, CHAOS)
+        setup_kill_quest(FourCC('n08N'), 'hunt_abyssals', 20, 229, "Abyssals", gg_rct_Ursa_Abyssal_2, CHAOS)
+        setup_kill_quest(FourCC('n031'), 'hunt_voids', 20, 250, "Voids", gg_rct_OgreTauren_Void_5, CHAOS)
+        setup_kill_quest(FourCC('n020'), 'hunt_nightmares', 20, 270, "Nightmares", gg_rct_Centaur_Nightmare_5, CHAOS)
+        setup_kill_quest(FourCC('n03D'), 'hunt_chaos_hellspawn', 20, 290, "Hellspawn", gg_rct_Hell_4, CHAOS)
+        setup_kill_quest(FourCC('n03J'), 'hunt_existences', 30, 310, "Existences", gg_rct_Devourer_entry, CHAOS)
+        setup_kill_quest(FourCC('n03M'), 'hunt_astrals', 20, 330, "Astrals", gg_rct_Dragon_Astral_8, CHAOS)
+        setup_kill_quest(FourCC('n026'), 'hunt_dimensionals', 20, 350, "Dimensionals", gg_rct_Unbroken_Dimensional_2, CHAOS)
+        setup_kill_quest(FourCC('n0EC'), 'hunt_eclipse', 20, 390, "Eclipse Ravagers", gg_rct_Eclipse_Reach, CHAOS)
 
         local function on_death(pid, killed, killer)
             local uid      = GetUnitTypeId(killed)

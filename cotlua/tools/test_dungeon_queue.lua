@@ -35,8 +35,8 @@ TimerQueue = {
 }
 local f = assert(io.open('cotlua/src/gameplay/dungeons/dungeon.lua', 'rb'))
 assert(load(f:read('*a'), 'dungeon.lua', 't', env))(); f:close()
-local native = Dungeon.define('I0JU')
-assert(ITEM_LOOKUP[FourCC('I0JU')])
+local native = Dungeon.define('naga_dungeon')
+assert(native.id == 'naga_dungeon' and not next(ITEM_LOOKUP), 'Dungeons must not create fake-item handlers')
 local d = Dungeon.define('test_crawl')
 d.level, d.queue_x, d.queue_y = 400, 0, 0
 native.level, native.queue_x, native.queue_y = 400, 0, 0

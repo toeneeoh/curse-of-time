@@ -31,6 +31,7 @@ OnInit.final("Struggle", function(Require)
     Require('SimpleButton')
     Require('DialogWindow')
     Require('ItemEventRegistry')
+    Require('NPCInteractions')
     Require('PlayerLifecycle')
     Require('Profile')
     Require('BuffsWorldStruggle')
@@ -40,7 +41,7 @@ OnInit.final("Struggle", function(Require)
     ---@class StruggleService
     Struggle = {}
 
-    local ENTRY_ACTION_ITEM = FourCC('I0EW')
+
     local ENTRY_DURATION = 45.
     local ENTRY_LEVEL_RANGE = 50
     local FIRST_WAVE_DELAY = 5.
@@ -744,34 +745,33 @@ OnInit.final("Struggle", function(Require)
     )
     exit_button:visible(false)
 
-    ITEM_LOOKUP[ENTRY_ACTION_ITEM] = function(player, pid, _, item)
-        if item and item.alive then
-            item:destroy()
-        end
+    NPCInteractions.add(FourCC('h059'), {key = 'enter_struggle', name = 'Infinite Struggle',
+        available = function() return not active, 'Already in progress.' end,
+        run = function(pid)
+            local player = Player(pid - 1)
+            if active then
+                DisplayTextToPlayer(player, 0., 0., "The Infinite Struggle is already active.")
+                return
+            end
+            if entry_open then
+                enter(pid)
+                return
+            end
 
-        if active then
-            DisplayTextToPlayer(player, 0., 0., "The Infinite Struggle is already active.")
-            return
-        end
-        if entry_open then
+            wave = 0
+            completed_wave = 0
+            players = {}
+            if not Hero[pid] or not UnitAlive(Hero[pid]) then
+                DisplayTextToPlayer(player, 0., 0., "A living hero is required to challenge the Infinite Struggle.")
+                return
+            end
+            challenger_pid = pid
+            challenger_level = GetUnitLevel(Hero[pid])
+            entry_open = true
+            DisplayTextToForce(FORCE_PLAYING, User[pid - 1].nameColored .. " has opened the Infinite Struggle for 45 seconds.")
+            entry_callback = TimerQueue:callDelayed(ENTRY_DURATION, begin_run)
             enter(pid)
-            return
-        end
-
-        wave = 0
-        completed_wave = 0
-        players = {}
-        if not Hero[pid] or not UnitAlive(Hero[pid]) then
-            DisplayTextToPlayer(player, 0., 0., "A living hero is required to challenge the Infinite Struggle.")
-            return
-        end
-        challenger_pid = pid
-        challenger_level = GetUnitLevel(Hero[pid])
-        entry_open = true
-        DisplayTextToForce(FORCE_PLAYING, User[pid - 1].nameColored .. " has opened the Infinite Struggle for 45 seconds.")
-        entry_callback = TimerQueue:callDelayed(ENTRY_DURATION, begin_run)
-        enter(pid)
-    end
+        end})
 
     function Struggle.isActive()
         return active

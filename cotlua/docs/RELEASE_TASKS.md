@@ -1,5 +1,22 @@
 # Release tasks
 
+## RNPC — Shared NPC interaction acceptance
+
+Status: **Source implementation complete; native acceptance pending**.
+
+The legacy NPC fake-item actions have been converted, including the pre-Chaos
+Horde quest. Test every entry in [NPC_INTERACTIONS.md](NPC_INTERACTIONS.md) in
+Warcraft. Check compact layouts, paging, requirements/costs, hover descriptions,
+click sounds, focus release, X/Escape, selecting another unit, and opening the
+existing service dialogs/ready checks. Native shop buttons must not appear for
+these service NPCs. Verify actual merchandise shops still open normally.
+
+In multiplayer, test simultaneous Naga chest claims, Colosseum ticket opening,
+Chaos confirmation, boss votes and Anvil purchases. Move away, die or repick
+while a menu/dialog is open and confirm the old request cannot grant anything.
+Check the Scarab guide model and both world phases, plus the complete Horde
+quest through the Key of Valor reward.
+
 ## RBUILD — Create and verify a production release build
 
 Status: **Open**. Required before the first public release.
