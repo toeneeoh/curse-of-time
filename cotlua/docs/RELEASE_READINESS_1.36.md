@@ -17,7 +17,7 @@ opportunities. Its host checks do not close the native gates below.
 
 | Check | Result | Limit |
 | --- | --- | --- |
-| Standalone Lua regressions | **82 / 82 pass on both number layouts** | Native APIs are mocked; includes NPC interactions and migration, socket gems/services, economy, quests, PvP and commands alongside public-format persistence, migrations, corruption and recovery. |
+| Standalone Lua regressions | **83 / 83 pass on both number layouts** | Native APIs are mocked; includes cached FileIO readback/rollback, NPC interactions and migration, socket gems/services, economy, quests, PvP and commands alongside public-format persistence, migrations, corruption and recovery. |
 | Persistence number-layout checks | **10 / 10 suites on both 32-bit and 64-bit Lua** | Checks signed bitfields and float layout; does not execute Warcraft natives. |
 | JavaScript regression/asset suites | **9 / 9 pass** | Includes native-region preservation, new release objects, waypoint imports and Scarab render chunks; no engine rendering. |
 | LuaLS error diagnostics | **320 modules, no errors** | Static diagnostics do not execute Warcraft. |

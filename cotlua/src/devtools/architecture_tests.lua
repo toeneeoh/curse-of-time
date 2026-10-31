@@ -161,7 +161,8 @@ OnInit.final("ArchitectureTests", function(Require)
             COOLDOWN_ACCELERATION ~= 49 or DROP_RATE ~= 50 or BOSS_DROP_RATE ~= 51 then
             return false, "serialized item stat indexes changed"
         end
-        if #LIMIT_STRING ~= 28 or TIER_NAME[25] ~= "|cff999999Devourer|r" then
+        if #LIMIT_STRING ~= 29 or TIER_NAME[25] ~= "|cff999999Devourer|r" or
+            TIER_NAME[26] ~= 'Eclipse' or LIMIT_STRING[29] ~= 'You can only wear one Eclipse Set' then
             return false, "item metadata changed"
         end
         if SPRITE_RARITY[0] ~= "war3mapImported\\CommonBorder.dds" or
@@ -191,7 +192,8 @@ OnInit.final("ArchitectureTests", function(Require)
             (MAIN_MAP.minY + MAIN_MAP.maxY) / 2. then
             return false, "main map geometry changed"
         end
-        if #INFO_STRING ~= 6 or #HINT_TOOLTIP ~= 16 or not FORCE_HINT then
+        if #INFO_STRING ~= 13 or type(GetHelpText) ~= 'function' or
+            GetHelpText('sockets') ~= INFO_STRING[13] or #HINT_TOOLTIP ~= 16 or not FORCE_HINT then
             return false, "help, hint, or progression compatibility changed"
         end
         return true

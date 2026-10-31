@@ -8,10 +8,17 @@ OnInit.final("SaveStorage", function(Require)
     SaveStorage = {}
     local pending, sequence, blocked = {}, {}, {}
     local function verified(path, contents)
-        local ok, success = pcall(FileIO.SaveAsserted, path, contents)
+        local actual
+        local ok, success = pcall(FileIO.SaveAsserted, path, contents, function(_, _, readback) actual = readback end)
+        if (not ok or success ~= true) and DevLog and DevLog.write then
+            DevLog.write('SAVE_IO', 'verification failed file=' .. path .. ' expected_bytes=' .. #contents
+                .. ' actual_bytes=' .. (type(actual) == 'string' and #actual or -1)
+                .. ' mode=' .. tostring(FileIO.read_mode) .. ' error=' .. (ok and 'mismatch' or tostring(success)))
+        end
         return ok and success == true
     end
     local function perform(pid, id, writes)
+        if FileIO.enabled == false then return 'io' end
         local base = MAP_NAME .. '\\BACKUP\\' .. User[pid - 1].name .. '\\'
             .. os.date('%Y%m%d_%H%M%S') .. '_' .. id
         local originals = {}
@@ -38,6 +45,7 @@ OnInit.final("SaveStorage", function(Require)
         return 'ok'
     end
     local reasons = {
+        io = 'Saving is unavailable: Warcraft could not verify fresh file reads. Files were not changed. Please report the runtime log.',
         backup = 'Save cancelled: the safety backup could not be verified. Existing saves were not changed.',
         write = 'Save failed during write verification. Previous files were restored; your progress was not saved.',
         recovery = 'Save failed and restoration could not be verified. Stop saving and restore a complete matching BACKUP folder.',

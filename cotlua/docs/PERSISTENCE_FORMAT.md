@@ -98,6 +98,30 @@ silently dropping missing items or sockets.
 
 ## Verified writes and recovery
 
+Warcraft's Preloader can return cached script contents after a file is
+overwritten. Reading the original for backup and then calling the former
+`SaveAsserted` could therefore reject a valid first save as an old-file
+mismatch. This behavior is also documented by the
+[FileIO author](https://www.hiveworkshop.com/threads/fileio-lua-optimized.347049/).
+
+FileIO now probes consecutive different writes to one scratch file. If ordinary reads
+are cached, it tests a fresh Preloader key using redundant current-directory
+segments that resolve to the same disk file. Only a successful read of the
+second value, then a third write through another fresh key, enables this mode;
+there is no in-memory substitute for disk
+verification. Reads use new keys throughout the session, including backup,
+save, reload and rollback. A client that cannot verify fresh reads rejects saves
+before changing active files. Development logs record `FILE_IO` mode and
+`SAVE_IO` mismatch lengths/path without logging character payloads.
+
+`test_file_io` executes the actual generated preload Lua with cached-reader
+mocks and the real storage transaction, including old beta originals, repeated
+writes, genuine write failures, rollback and unsupported-client rejection.
+Native acceptance must confirm the probe selects `direct` or `fresh`, followed
+by an initial save, a changed second save, restart/reload and a host/guest run.
+The path-alias capability is checked on the running client, not assumed from
+the offline fixture. Scratch probe files live under `CustomMapData/CoTFileIO`.
+
 Normal saves, migration and deletion use `SaveStorage`. A transaction first
 reads and backs up the existing profile plus every existing slot into one
 timestamped transaction folder under `BACKUP/<player>/`. Every backup write is
@@ -152,7 +176,7 @@ remains the native save/load acceptance route.
 
 Run `tools/check_persistence_runtimes.py --lua32 <lua32.exe> --lua64 <lua64.exe>`
 from the repository root. The runner verifies both integer and float layouts
-before running ten persistence suites on each, and writes scratch logs under
+before running eleven persistence suites on each, and writes scratch logs under
 `output/persistence-number-runtimes/`. It supports the LuaLS executable as the
 desktop script runner. Desktop-only checks cannot detect Warcraft's signed-word
 and single-precision differences.

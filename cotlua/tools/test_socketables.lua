@@ -252,13 +252,39 @@ assert(#evil.offers == 23 and #anvil.offers == 5 and npc_actions.anvil_upgrade a
 -- Run the exact in-engine contracts that previously reported false failures.
 local architecture = read('devtools/architecture_tests.lua')
 local first = assert(architecture:find('        if ITEM_LEVEL ~=', 1, true))
-local last = assert(architecture:find('        if #LIMIT_STRING', first, true))
+local last = assert(architecture:find('        if SPRITE_RARITY', first, true))
 local schema_check = assert(load('return function()\n' .. architecture:sub(first, last - 1)
     .. '\nreturn true end', 'actual architecture schema contract', 't', env))()
 assert(schema_check())
 local drop_stat = ITEM_DROP_CHANCE; ITEM_DROP_CHANCE = 47
 assert(not schema_check(), 'Schema check accepted a shifted serialized index')
 ITEM_DROP_CHANCE = drop_stat
+local eclipse_limit = table.remove(LIMIT_STRING)
+assert(not schema_check(), 'Schema check accepted missing Eclipse metadata')
+LIMIT_STRING[#LIMIT_STRING + 1] = eclipse_limit
+-- Exercise the rest of the same callback too, so one stale expectation cannot
+-- conceal another until the next Warcraft run.
+local contract = setmetatable({Unit = {}, gg_rct_Main_Map = {}, CreateForce = function() return {} end,
+    CreateRegion = function() return {} end, RegionAddRect = function() end,
+    GetRectMinX = function() return -100 end, GetRectMaxX = function() return 200 end,
+    GetRectMinY = function() return -50 end, GetRectMaxY = function() return 150 end}, {__index = env})
+for _, path in ipairs({'config/rawcodes.lua', 'config/hero_definitions.lua', 'config/boss_schema.lua',
+    'config/stat_schema.lua', 'gameplay/world/main_map.lua', 'gameplay/players/help_text.lua',
+    'ui/hud/hint_config.lua', 'ui/hud/stat_values.lua'}) do
+    assert(load(read(path), path, 't', contract))()
+end
+local units = read('gameplay/world/unit_table.lua')
+local ua = assert(units:find('        thistype.MAX_STATUS_RESISTANCE =', 1, true))
+local ub = assert(units:find('        ---Registers a subsystem', ua, true))
+contract.thistype = contract.Unit
+assert(load(units:sub(ua, ub - 1), 'actual status duration formula', 't', contract))()
+first = assert(architecture:find('    ArchitectureTests.register("configuration schemas preserve compatibility",', 1, true))
+last = assert(architecture:find('    ArchitectureTests.register("spell power, area and duration are independent",', first, true))
+local complete_schema_check
+contract.ArchitectureTests = {register = function(_, callback) complete_schema_check = callback end}
+assert(load(architecture:sub(first, last - 1), 'complete runtime schema contract', 't', contract))()
+local valid_schema, schema_reason = complete_schema_check()
+assert(valid_schema, schema_reason)
 first = assert(architecture:find("                if values[1] == 'n01F' then", 1, true))
 last = assert(architecture:find('            end\n\n            local potion_master', first, true))
 local evil_check = assert(load('return function(definition) local values = {"n01F"}\n'

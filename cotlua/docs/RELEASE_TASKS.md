@@ -68,6 +68,10 @@ Record these native results for the candidate revision:
 - First save with no profile, second save with backups, exit/rejoin, all forty
   slots and a maximally filled socketed inventory/stash. Verify production and
   beta directories stay separate, and beta/previous-map codes fail cleanly.
+- Check the runtime `FILE_IO` probe reports `direct` or `fresh`; reproduce a
+  fresh level-one save over old beta files and a changed second save during the
+  same game. Confirm both survive a client restart. Cached reads must not be
+  accepted as write verification or cause a valid overwrite to roll back.
 - Edit/truncate a disposable profile, then one disposable character: profile
   corruption must load nothing; character corruption must show a reserved slot
   and leave other characters/perk credit available. Try wrong-owner and mixed

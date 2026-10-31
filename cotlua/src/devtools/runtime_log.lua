@@ -6,7 +6,7 @@ OnInit.global("DevRuntimeLog", function(Require)
     Require('TimerQueue')
 
     DevLog = {
-        enabled = DEV_LOG_ENABLED and FileIO.enabled,
+        enabled = DEV_LOG_ENABLED and (FileIO.enabled or FileIO.write_enabled),
         path = MAP_NAME .. "\\dev\\runtime-player-" .. (GetPlayerId(GetLocalPlayer()) + 1) .. ".pld",
         entries = {},
         -- Enable only for focused desync reproduction: each inventory move
@@ -103,6 +103,8 @@ OnInit.global("DevRuntimeLog", function(Require)
     DevLog.entries[1] = "[" .. timestamp() .. "] [RUN] start player="
         .. (GetPlayerId(GetLocalPlayer()) + 1) .. " name=" .. GetPlayerName(GetLocalPlayer())
     DevLog.flush()
+
+    DevLog.write('FILE_IO', 'enabled=' .. tostring(FileIO.enabled) .. ' read_mode=' .. tostring(FileIO.read_mode))
 
     print = function(...)
         original_print(...)

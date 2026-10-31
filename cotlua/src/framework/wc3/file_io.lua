@@ -36,6 +36,27 @@ OnInit.global("FileIO", function()
     local RAW_SIZE = 256 - #RAW_PREFIX - #RAW_SUFFIX
     local LOAD_ABILITY = FourCC('ANdc')
     local LOAD_EMPTY_KEY = '!@#$, empty data'
+    local name
+    local read_mode, read_serial = 'direct', 0
+    -- Local-only cache keys; never use these values for synchronized gameplay.
+    local nonce = tonumber(os.date('%H%M%S'))
+    local function fresh_path(filename)
+        read_serial = read_serial + 1
+        assert(read_serial < 65536, 'FileIO fresh-read limit reached')
+        local parts = {'.\\'}
+        -- Redundant current-directory segments resolve to the same Windows file,
+        -- while giving Preloader a new script-cache key. The probe below checks
+        -- this on the running client before allowing any asserted save.
+        for _, word in ipairs({nonce, read_serial}) do
+            for bit = 19, 0, -1 do
+                parts[#parts + 1] = ((word >> bit) & 1) == 0 and '.\\' or '.\\\\'
+            end
+        end
+        parts[#parts + 1] = filename
+        local path = table.concat(parts)
+        assert(#path < 260, 'FileIO fresh-read path is too long')
+        return path
+    end
 
     local function open(filename)
         name = filename
@@ -66,7 +87,7 @@ OnInit.global("FileIO", function()
 
     ---@param filename string
     ---@return string?
-    local function loadfile(filename)
+    local function readfile(filename)
         local s = BlzGetAbilityTooltip(LOAD_ABILITY, 0)
         BlzSetAbilityTooltip(LOAD_ABILITY, LOAD_EMPTY_KEY, 0)
         Preloader(filename)
@@ -78,11 +99,16 @@ OnInit.global("FileIO", function()
         return loaded
     end
 
+    local function loadfile(filename)
+        return readfile(read_mode == 'fresh' and fresh_path(filename) or filename)
+    end
+
     ---@param filename string
     ---@param data string
     ---@param onFail function?
     ---@return boolean
     local function saveAsserted(filename, data, onFail)
+        if read_mode == 'unsupported' then return false end
         savefile(filename, data)
         local res = loadfile(filename)
         if res == data then
@@ -94,12 +120,32 @@ OnInit.global("FileIO", function()
         return false
     end
 
-    local fileIO_enabled = saveAsserted('TestFileIO.pld', 'FileIO is Enabled')
+    -- A constant one-write probe cannot detect cached reads of overwritten files.
+    local probe = 'CoTFileIO\\probe-' .. os.date('%Y%m%d_%H%M%S') .. '-'
+        .. math.floor(os.clock() * 1000.) .. '.pld'
+    savefile(probe, 'FileIO first write')
+    local first = readfile(probe)
+    savefile(probe, 'FileIO second write')
+    local second = readfile(probe)
+    local fileIO_enabled = first == 'FileIO first write' and second == 'FileIO second write'
+    if not fileIO_enabled and first == 'FileIO first write' then
+        local ok, fresh = pcall(function() return readfile(fresh_path(probe)) end)
+        if ok and fresh == 'FileIO second write' then
+            savefile(probe, 'FileIO third write')
+            ok, fresh = pcall(function() return readfile(fresh_path(probe)) end)
+            if ok and fresh == 'FileIO third write' then
+                read_mode, fileIO_enabled = 'fresh', true
+            end
+        end
+    end
+    if not fileIO_enabled then read_mode = 'unsupported' end
 
     FileIO = {
         Save = savefile,
         Load = loadfile,
         SaveAsserted = saveAsserted,
         enabled = fileIO_enabled,
+        write_enabled = first == 'FileIO first write',
+        read_mode = read_mode,
     }
 end, Debug and Debug.getLine())
