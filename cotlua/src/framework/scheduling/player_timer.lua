@@ -12,54 +12,31 @@ OnInit.global("PlayerTimer", function(Require)
 
     local TQ = TimerQueue
 
-    ---@param pt PlayerTimer
-    local function PT_loopTick(pt)
-        -- this is called by TQ with `pt` as arg
-        if pt._destroyed then
-            pt.cb = nil
-            return
-        end
-
-        local fn = pt.loopFn
-        if not fn then
-            pt.cb = nil
-            if pt.autoDestroy then
-                pt:destroy()
-            end
-            return
-        end
-
-        -- fn should return false to stop
-        local keep = fn(pt)
-        if keep == false then
-            pt.cb = nil
-            if pt.autoDestroy then
-                pt:destroy()
-            end
-            return
-        end
-
-        -- reschedule next tick
-        local period = pt.period or 0.
-        pt.cb = TQ:callDelayed(period, PT_loopTick, pt)
+    -- A callback may destroy or replace its own timer. The generation binds
+    -- each queued task to the schedule that created it, including its epilogue.
+    local function is_current(pt, generation)
+        return not pt._destroyed and pt._generation == generation
     end
 
-    ---@param pt PlayerTimer
-    local function PT_onceTick(pt)
-        -- one-shot dispatch
+    local function loop_tick(pt, generation)
+        if not is_current(pt, generation) then return end
         pt.cb = nil
-        if pt._destroyed then
+        local fn = pt.loopFn
+        local keep = fn and fn(pt)
+        if not is_current(pt, generation) then return end
+        if not fn or keep == false then
+            if pt.autoDestroy then pt:destroy() end
             return
         end
+        pt.cb = TQ:callDelayed(pt.period or 0., loop_tick, pt, generation)
+    end
 
+    local function once_tick(pt, generation)
+        if not is_current(pt, generation) then return end
+        pt.cb = nil
         local fn = pt.onceFn
-        if fn then
-            fn(pt)
-        end
-
-        if pt.autoDestroy then
-            pt:destroy()
-        end
+        if fn then fn(pt) end
+        if is_current(pt, generation) and pt.autoDestroy then pt:destroy() end
     end
 
     ----------------------------------------------------------------
@@ -111,6 +88,9 @@ OnInit.global("PlayerTimer", function(Require)
     ---@field onceFn fun(pt: PlayerTimer)|nil
     ---@field period number|nil
     ---@field _destroyed boolean
+    ---@field _generation integer
+    ---@field _list TimerList?
+    ---@field _list_index integer?
     PlayerTimer = {}
     do
         local thistype = PlayerTimer
@@ -129,6 +109,7 @@ OnInit.global("PlayerTimer", function(Require)
                 period = nil,
                 autoDestroy = true,
                 _destroyed = false,
+                _generation = 0,
             }
 
             setmetatable(self, mt)
@@ -138,6 +119,7 @@ OnInit.global("PlayerTimer", function(Require)
         ---internal: cancel the outstanding callback (if any)
         ---@param self PlayerTimer
         function thistype:_cancelCallback()
+            self._generation = self._generation + 1
             if self.cb then
                 TQ:disableCallback(self.cb)
                 self.cb = nil
@@ -159,9 +141,12 @@ OnInit.global("PlayerTimer", function(Require)
             self.onceFn = nil
             self.period = nil
 
-            if self.onRemove then
-                self:onRemove()
-            end
+            -- Detach first: onRemove may recursively stop the player's other
+            -- timers. Leaving this destroyed entry in the list would stall it.
+            if self._list then self._list:removeTimer(self) end
+            local on_remove = self.onRemove
+            self.onRemove = nil
+            if on_remove then on_remove(self) end
 
             if self.ug then
                 DestroyGroup(self.ug)
@@ -187,14 +172,8 @@ OnInit.global("PlayerTimer", function(Require)
                 self.curve = nil
             end
 
-            if self.pid then
-                local list = TimerList[self.pid]
-                if list then
-                    list:removeTimer(self)
-                end
-            end
-
-            setmetatable(self, nil)
+            -- Keep the shared methods available so repeated destroy()/cancel
+            -- calls are harmless; the destroyed flag prevents new schedules.
         end
 
         ---schedule a one-shot callback after `delay` seconds
@@ -215,7 +194,7 @@ OnInit.global("PlayerTimer", function(Require)
             self.loopFn = nil
             self.period = nil
 
-            self.cb = TQ:callDelayed(delay, PT_onceTick, self)
+            self.cb = TQ:callDelayed(delay, once_tick, self, self._generation)
         end
 
         ---start a repeating loop every `period` seconds.
@@ -236,7 +215,7 @@ OnInit.global("PlayerTimer", function(Require)
             self.onceFn = nil
             self.period = period
 
-            self.cb = TQ:callDelayed(period, PT_loopTick, self)
+            self.cb = TQ:callDelayed(period, loop_tick, self, self._generation)
         end
     end
 
@@ -274,14 +253,13 @@ OnInit.global("PlayerTimer", function(Require)
         ---@param self TimerList
         ---@param pt PlayerTimer
         function thistype:removeTimer(pt)
-            local timers = self.timers
-            for i = 1, #timers do
-                if timers[i] == pt then
-                    timers[i] = timers[#timers]
-                    timers[#timers] = nil
-                    break
-                end
-            end
+            if pt._list ~= self then return end
+            local timers, index = self.timers, pt._list_index
+            local last = timers[#timers]
+            timers[index] = last
+            timers[#timers] = nil
+            if last ~= pt then last._list_index = index end
+            pt._list, pt._list_index = nil, nil
         end
 
         --[[
@@ -350,6 +328,7 @@ OnInit.global("PlayerTimer", function(Require)
 
             local timers = self.timers
             timers[#timers + 1] = pt
+            pt._list, pt._list_index = self, #timers
 
             return pt
         end
