@@ -13,6 +13,7 @@ env.BlzGetUnitArmor = function(unit) return unit.armor end
 env.SetWidgetLife = function(unit, hp) unit.life = hp end
 env.__jarray = function(value) return setmetatable({}, {__index = function() return value end}) end
 env.Boss = {setup_range_event = function() end}
+env.BossThreat = {stop = function() end}
 env.thistype, env.mt = env.Boss, {__index = env.Boss}
 env.User, env.PLAYER_BOSS, env.FORCE_PLAYING = {}, 12, {}
 env.SetUnitCreepGuard, env.DisplayTimedTextToForce = function() end, function() end

@@ -16,6 +16,7 @@ OnInit.final("Multiboard", function(Require)
     Require("Users")
     Require("DropTable")
     Require("TextHelpers")
+    Require('BossThreat')
 
     ---@class MULTIBOARD
     ---@field lookingAt integer[]
@@ -735,25 +736,11 @@ OnInit.final("Multiboard", function(Require)
                     end
                 end
             end
-            -- updates hp and threat (0.1 sec)
-            boss.threat = function(self, b)
-                b.threat = b.threat - 1
-                b.time = b.time + 0.1
-                if boss.viewing[GetPlayerId(GetLocalPlayer()) + 1] == b then
-                    update_bars(b)
-                end
-
-                if b.threat <= 0 then
-                    b:switch_target(nil, 1.)
-                    b.threat = 100
-                end
-
-                if UnitAlive(b.unit) and b.target then
-                    TimerQueue:callDelayed(0.1, self.threat, self, b)
-                else
-                    b.threat = 100
-                end
-            end
+            -- Observe gameplay-owned threat ticks; presentation never changes
+            -- encounter time, target selection or shared timer scheduling.
+            BossThreat.onTick(function(b)
+                if boss.viewing[GetPlayerId(GetLocalPlayer()) + 1] == b then update_bars(b) end
+            end)
             -- Keep the bar state synchronized when switching multiboard pages.
             boss.open = function()
                 BlzFrameSetAlpha(hp, 255)

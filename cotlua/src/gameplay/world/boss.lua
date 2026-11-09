@@ -16,6 +16,7 @@ OnInit.final("Boss", function(Require)
     Require('WorldAreas')
     Require('UnitTable')
     Require('BossDifficulty')
+    Require('BossThreat')
 
     local TQ = TimerQueue
     local dead_gods = 0
@@ -145,7 +146,7 @@ OnInit.final("Boss", function(Require)
                 mb.update_items(Player(pid - 1))
                 mb.close_items(Player(pid - 1), true)
                 check_multiboard(boss)
-                mb:threat(boss)
+                BossThreat.start(boss)
             else
                 IssueTargetOrderById(boss.unit, ORDER_ID_SMART, boss.target.unit)
             end
@@ -270,6 +271,7 @@ OnInit.final("Boss", function(Require)
 
         local function on_boss_death(killed, killer)
             local boss = IsBoss(killed)
+            BossThreat.stop(boss)
             local uid = GetType(killed)
             local x, y = GetUnitX(killed), GetUnitY(killed)
 
@@ -695,6 +697,7 @@ OnInit.final("Boss", function(Require)
         end
 
         function thistype:revive()
+            BossThreat.stop(self)
             self.unit = CreateUnit(PLAYER_BOSS, self.id, self.loc_x, self.loc_y, self.facing)
             self.returning = false
             self.target, self.time, self.threat = nil, 0., 100

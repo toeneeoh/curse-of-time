@@ -372,6 +372,7 @@ dofile('ui/dialogs/faction_view.lua')
 dofile('ui/hud/tutorial.lua')
 
 dofile('gameplay/world/boss.lua')
+dofile('gameplay/world/boss_threat.lua')
 dofile('gameplay/world/boss_difficulty.lua')
 dofile('content/abilities/buffs/common.lua')
 dofile('content/abilities/buffs/heroes/phoenix_ranger.lua')
