@@ -135,8 +135,17 @@ local function replay(local_pid)
     env.Hero, env.IS_M2_DOWN = {[2] = tester_hero}, {}
     load_module(mouse_source, 'Mouse')
     trigger_player, trigger_unit = 1, tester_hero
-    triggers.EVENT_PLAYER_UNIT_SELECTED.callback()
+    local before_burst = #trace
+    for _ = 1, 20 do triggers.EVENT_PLAYER_UNIT_SELECTED.callback() end
+    mouse_button = env.MOUSE_BUTTON_TYPE_LEFT
+    triggers.EVENT_PLAYER_MOUSE_UP.callback()
+    assert(#deferred == 1, 'Selection burst queued redundant refresh tasks')
     flush()
+    local notifications = 0
+    for index = before_burst + 1, #trace do
+        if trace[index]:find('unit_select:', 1, true) == 1 then notifications = notifications + 1 end
+    end
+    assert(notifications == 1, 'Selection burst repeated unit subscriber notifications')
     mouse_button = env.MOUSE_BUTTON_TYPE_LEFT
     triggers.EVENT_PLAYER_MOUSE_UP.callback()
     flush()

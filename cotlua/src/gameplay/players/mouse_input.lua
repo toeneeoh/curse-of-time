@@ -14,6 +14,7 @@ OnInit.final("Mouse", function(Require)
 
     local player_selected_unit = PLAYER_SELECTED_UNIT
     local selected_units = {} -- synchronized native selection-event history
+    local refresh_pending = {}
     local event_on_unit_select, event_on_select = EVENT_ON_UNIT_SELECT, EVENT_ON_SELECT
 
     ---@param pid integer
@@ -48,13 +49,26 @@ OnInit.final("Mouse", function(Require)
         end
     end
 
+    -- Group-selection changes and mouse release can arrive in one queue turn.
+    -- Notify subscribers once with the final synchronized selection, without
+    -- querying this client's native UI or allocating one task per selected unit.
+    local function flush_selection(pid)
+        refresh_pending[pid] = nil
+        RefreshPlayerSelection(pid)
+    end
+    function QueuePlayerSelectionRefresh(pid)
+        if refresh_pending[pid] then return end
+        refresh_pending[pid] = true
+        TimerQueue:callDelayed(0., flush_selection, pid)
+    end
+
     ---@return boolean
     local function MouseUp()
         local pid = GetPlayerId(GetTriggerPlayer()) + 1 ---@type integer 
         local mouse = BlzGetTriggerPlayerMouseButton()
 
         if mouse == MOUSE_BUTTON_TYPE_LEFT then
-            TimerQueue:callDelayed(0., RefreshPlayerSelection, pid)
+            QueuePlayerSelectionRefresh(pid)
 
             EVENT_ON_M1_UP:trigger(pid)
             IS_M1_DOWN[pid] = false
@@ -119,7 +133,7 @@ OnInit.final("Mouse", function(Require)
         player_selected_unit[pid] = u
         -- Also covers selection via hotkeys/programmatic selection, without
         -- relying on a mouse release occurring after the native event.
-        TimerQueue:callDelayed(0., RefreshPlayerSelection, pid)
+        QueuePlayerSelectionRefresh(pid)
 
         return false
     end
@@ -133,7 +147,7 @@ OnInit.final("Mouse", function(Require)
         end
         if player_selected_unit[pid] == unit then
             player_selected_unit[pid] = selected[#selected]
-            TimerQueue:callDelayed(0., RefreshPlayerSelection, pid)
+            QueuePlayerSelectionRefresh(pid)
         end
         return false
     end

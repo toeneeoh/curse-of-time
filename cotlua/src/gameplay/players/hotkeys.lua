@@ -91,7 +91,7 @@ OnInit.final("Hotkeys", function(Require)
     end
 
     local function update_ui(pid, _)
-        TimerQueue:callDelayed(0., RefreshPlayerSelection, pid)
+        QueuePlayerSelectionRefresh(pid)
     end
 
     local function on_rebind()
