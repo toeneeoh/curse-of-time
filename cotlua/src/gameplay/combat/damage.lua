@@ -10,6 +10,7 @@ OnInit.final("Damage", function(Require)
     Require('UnitTable')
     Require('Events')
     Require('EnemyAI')
+    Require('Armor')
 
     ATTACK_CHAOS     = 5 ---@type integer 
     ARMOR_CHAOS      = 6 ---@type integer 
@@ -65,53 +66,23 @@ OnInit.final("Damage", function(Require)
 
     ---@type fun(source: unit, target: unit): number
     local function ReduceArmorCalc(source, target)
-        local armor       = BlzGetUnitArmor(target) ---@type number 
-        local amount      = 1.
-        local percent_pen = Unit[source].armor_pen_percent
-        local newarmor    = math.min(armor, armor - armor * percent_pen * 0.01)
-
-        --apply new armor
-        if newarmor > 0 then
-            amount = amount - (amount * (0.05 * newarmor / (1 + 0.05 * newarmor)))
-        else
-            amount = amount * (2 - 0.94 ^ -newarmor)
-        end
-
-        --divide by old armor
-        if armor > 0 then
-            amount = amount / (1 - (0.05 * armor / (1 + 0.05 * armor)))
-        else
-            amount = amount / (2 - 0.94 ^ -armor)
-        end
-
-        return amount
+        return Armor.penetrationMultiplier(BlzGetUnitArmor(target), Unit[source].armor_pen_percent)
     end
 
+    ---Prediction includes native armor rules; the engine applies these after
+    ---OnDamage. Keep it separate from the event's source/target multipliers.
     ---@type fun(source: unit, target: unit, TYPE: damagetype): number
     function ApplyArmorMult(source, target, TYPE)
-        local amount = 1.
-        local armor = BlzGetUnitArmor(target) ---@type number 
-        local dtype = BlzGetUnitIntegerField(target, UNIT_IF_DEFENSE_TYPE) ---@type integer 
-        local atype = BlzGetUnitWeaponIntegerField(source, UNIT_WEAPON_IF_ATTACK_ATTACK_TYPE, 0) ---@type integer 
-
-        if TYPE ~= PURE then
-            if (dtype == ARMOR_CHAOS or dtype == ARMOR_CHAOS_BOSS) then -- chaos armor
-                amount = amount * CHAOS_ARMOR_DAMAGE_MULTIPLIER
+        if TYPE == PURE then return 1. end
+        local defense = BlzGetUnitIntegerField(target, UNIT_IF_DEFENSE_TYPE)
+        local amount = (defense == ARMOR_CHAOS or defense == ARMOR_CHAOS_BOSS)
+            and CHAOS_ARMOR_DAMAGE_MULTIPLIER or 1.
+        if TYPE == PHYSICAL then
+            if BlzGetUnitWeaponIntegerField(source, UNIT_WEAPON_IF_ATTACK_ATTACK_TYPE, 0) == ATTACK_CHAOS then
+                amount = amount * CHAOS_ATTACK_DAMAGE_MULTIPLIER
             end
-
-            if TYPE == PHYSICAL then
-                if atype == ATTACK_CHAOS then
-                    amount = amount * CHAOS_ATTACK_DAMAGE_MULTIPLIER
-                end
-
-                if armor >= 0 then
-                    amount = amount - (amount * (0.05 * armor / (1. + 0.05 * armor)))
-                else
-                    amount = amount * (2. - 0.94 ^ -armor)
-                end
-            end
+            amount = Armor.apply(amount, BlzGetUnitArmor(target))
         end
-
         return amount
     end
 
