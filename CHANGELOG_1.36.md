@@ -302,6 +302,10 @@ Verification notes and remaining editorial checks are kept in
 
 ## Saving and General Improvements
 
+- Fixed effect callbacks being skipped when effects unregister themselves during combat or cleanup.
+- Improved spell-timer cleanup when effects cancel or replace themselves, preventing stale follow-up ticks and repeated cleanup.
+- Reduced redundant work during combat-event dispatch and group selection.
+
 - Profiles load automatically; `-load` replaces `-loadh` for loading heroes.
 - Save/load files now use the “CoT Nevermore” folder.
 - Saves retain the selected backpack skin and configured hotkeys.

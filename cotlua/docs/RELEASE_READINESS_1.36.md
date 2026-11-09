@@ -13,7 +13,29 @@ The subsequent [gameplay review](GAMEPLAY_REVIEW_1.36.md) covers the system
 families, implemented economy/quest/PvP/control improvements and expansion
 opportunities. Its host checks do not close the native gates below.
 
-## Checks performed
+## November 9 source follow-up
+
+The [active legacy-code review](LEGACY_CODE_REVIEW_2026_11_09.md) inventories the
+current manifest and records six completed refactor groups plus a prioritized
+follow-up list. Current verification supersedes the older Lua counts below:
+
+| Check | Current result | Limit |
+| --- | --- | --- |
+| Standalone Lua regressions | **90 / 90 pass on both number layouts** | Warcraft natives are mocked; not native performance or multiplayer acceptance. |
+| LuaLS error diagnostics | **323 modules, no errors** | Static verification. |
+| Architecture | **316 manifest entries / 314 named initializers pass** | Static source/resource checks. |
+| Frozen recipe catalog | **All 569 registration calls unchanged** | Preserves initialization order, prices, categories, offers and components. |
+| Event allocation benchmark | **Under 1 KiB versus 3.4–4.2 MiB before, per 50,000 triggers** | Host registry-only allocation measurement; not in-game FPS. |
+
+A new confirmed follow-up is ordinary crafting/purchase grant-failure handling:
+currency/components/stock can be consumed even when no output item is granted.
+See **RCRAFT** in [RELEASE_TASKS.md](RELEASE_TASKS.md). Production configuration,
+native save/reload, host/guest acceptance and content playtests remain open.
+
+## Earlier checks (October 30)
+
+This historical snapshot is retained for traceability; use the November 9 results
+and the task list above for the current source state.
 
 | Check | Result | Limit |
 | --- | --- | --- |

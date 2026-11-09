@@ -1,5 +1,26 @@
 # Release tasks
 
+The current source review and ordered follow-ups are in
+[LEGACY_CODE_REVIEW_2026_11_09.md](LEGACY_CODE_REVIEW_2026_11_09.md).
+
+## RCRAFT — Atomic ordinary purchases and crafting
+
+Status: **Open; recommended next source task**.
+
+The ordinary path in `gameplay/shops/transaction.lua` consumes currency and
+components before granting the result, then consumes stock without checking the
+returned item. A nil-grant failure injection confirmed lost inputs/stock with a
+successful quote result. This is a failure-path finding, not a claim normal
+purchases always fail.
+
+- Stage/validate output creation or provide rollback preserving exact source
+  items, charges, random rolls, refinements and sockets.
+- Commit currency, components, output placement and stock as one authoritative
+  operation; return an explicit failure without reporting success on grant error.
+- Cover full bags with consumed slots, charged components, creation/placement
+  failure, repeated requests, stock limits and host/guest agreement.
+- Preserve virtual service transactions and their existing final confirmations.
+
 ## RNPC — Shared NPC interaction acceptance
 
 Status: **Source implementation complete; native acceptance pending**.

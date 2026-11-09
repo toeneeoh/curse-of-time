@@ -90,30 +90,49 @@ world-boss hunt timer by `gameplay/world/boss.lua`.
 ## Persistence format
 
 The rawcode/index mapping lives in `src/config/save_schema.lua`. Entries in
-`SAVE_UNIT_TYPE` are serialized indexes and must never be reordered without a
-versioned migration.
+`SAVE_UNIT_TYPE` and released item/schema IDs are stable serialized identities;
+never reorder them without a versioned migration.
 
-Character payloads begin with magic `271828`, then
-`CHARACTER_SAVE_VERSION`. Version 1 stores these scalar fields in order:
+Release 1.36 establishes the first public baseline. Profile and character codes
+use the `COT1:` authenticated envelope inside `COTN SAVE 1` containers, with
+owner/channel/release metadata and bounded, versioned feature sections. Previous
+beta formats are rejected; there is no legacy beta decoder. Profiles bind each
+occupied character to its exact SHA-256 fingerprint.
 
-`id, hardcore, prestige, level, str, agi, int, gold, platinum, crystal,
-honor, faction_points, time, teleport, reveal, skin`.
+`SaveStorage` writes new immutable records and publishes a complete generation
+through a final authenticated `history/commitN.pld`. Existing records are not
+overwritten to work around Warcraft's cached Preloader reads. The live profile
+changes only after the matching synchronized write result. Matching portable
+backups, corruption reporting and migration rules are specified in
+[the authoritative persistence format](docs/PERSISTENCE_FORMAT.md).
 
-Each of the 26 inventory slots follows. A zero item id means an empty slot.
-Otherwise the record is `id, stats, extra, socket_count`, followed by
-`id, stats, extra` for each socket (up to `MAX_SOCKETS`).
+## Dispatch, timer and encounter ownership
 
-Packed item fields are unsigned:
+Unit and player events expose their existing registration APIs. Subscriber lists
+are read-only outside those APIs: membership changes publish a replacement list,
+so an active dispatch retains the callbacks it started with. Adds/removes take
+effect on the next dispatch, including nested dispatch. Unit events suppress
+recursion for the same event/unit pair; player events retain nested dispatch.
+Callbacks are isolated through DebugUtils. Triggering an unchanged event does
+not allocate a callback snapshot or per-unit recursion table.
 
-- item id word: item index bits 0-12, level bits 13-19, quality 1 bits 20-25,
-  quality 2 bits 26-31;
-- stats word: qualities 3-7, six bits each at offsets 0, 6, 12, 18, and 24;
-- extra word: two 16-bit values at offsets 16 and 0.
+`PlayerTimer` binds queued callbacks to a schedule generation. A callback can
+replace or destroy its timer without the previous callback's epilogue cancelling
+or duplicating the replacement. Destroy detaches the timer from its player list
+before `onRemove`, allowing reentrant cleanup; owned group/effect/lightning/curve
+resources are still available to that callback. Timer lists maintain reverse
+positions for constant-time packed removal. Repeated destroy calls are harmless.
 
-Legacy character payloads without the magic prefix continue through the legacy
-decoder. Unknown magic-prefixed versions fail before profile storage is
-committed. Character synchronization uses `physical_slot:payload`, including
-empty slots, so sparse profiles preserve checksum positions.
+`QueuePlayerSelectionRefresh` coalesces selection changes in the same shared
+queue turn. It still dispatches the final synchronized selection history, never
+a client's `GetMainSelectedUnit()` result. Explicit immediate refresh remains
+available for callers that need it.
+
+`BossThreat` owns encounter time, threat decay and retarget scheduling. The
+multiboard registers a read-only tick observer; opening/hiding UI does not own
+or schedule combat. Death/respawn invalidates old encounter tasks. `Armor` owns
+pure mitigation/penetration math; native type/armor queries remain in the damage
+adapter, with legacy floating-point operation order preserved.
 
 ## Development verification
 
