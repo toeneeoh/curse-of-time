@@ -13,9 +13,42 @@ OnInit.final("Recipe", function(Require)
     Require('MiningMaterials')
     Require('BossEquipment')
 
+    -- Category order defines the existing UI filter masks. Both smiths share the
+    -- first eleven entries; only the town smith has a Sets category.
+    local category_specs = {
+        {key = 'sword', icon = "ReplaceableTextures\\CommandButtons\\BTNThoriumMelee.blp", name = "Sword"},
+        {key = 'heavy', icon = "ReplaceableTextures\\CommandButtons\\BTNImprovedStrengthOfTheMoon.tga", name = "Heavy"},
+        {key = 'dagger', icon = "ReplaceableTextures\\CommandButtons\\BTNDaggerOfEscape.blp", name = "Dagger"},
+        {key = 'bow', icon = "ReplaceableTextures\\CommandButtons\\BTNScoutsBow.blp", name = "Bow"},
+        {key = 'staff', icon = "ReplaceableTextures\\CommandButtons\\BTNWitchDoctorAdept.blp", name = "Staff"},
+        {key = 'plate', icon = "ReplaceableTextures\\CommandButtons\\BTNAdvancedMoonArmor.blp", name = "Plate"},
+        {key = 'fullplate', icon = "ReplaceableTextures\\CommandButtons\\BTNArmorGolem.blp", name = "Fullplate"},
+        {key = 'leather', icon = "ReplaceableTextures\\CommandButtons\\BTNLeatherUpgradeOne.blp", name = "Leather"},
+        {key = 'cloth', icon = "ReplaceableTextures\\CommandButtons\\BTNMantleOfIntelligence.blp", name = "Cloth"},
+        {key = 'Shield', icon = "ReplaceableTextures\\CommandButtons\\BTNHumanArmorUpTwo.blp", name = "Shield"},
+        {key = 'misc', icon = "ReplaceableTextures\\CommandButtons\\BTNCrystalBall.blp", name = "Miscellaneous"},
+        {key = 'sets', icon = "ReplaceableTextures\\CommandButtons\\BTNManaShield.blp", name = "Sets"},
+    }
+    local function add_categories(shop, count)
+        local masks = {}
+        for index = 1, count do
+            local category = category_specs[index]
+            masks[category.key] = ShopAddCategory(shop, category.icon, category.name)
+        end
+        return masks
+    end
+
+    -- Keep price -> offer -> components in its original order: creating recipe
+    -- descriptors can preload native item data, so registration order matters.
+    local function add_recipe(shop, row)
+        SetItemPrice(row.item, row.price)
+        ShopAddItem(shop, row.item, row.categories)
+        ItemAddComponents(row.item, row.components)
+    end
+
     local sword, heavy, dagger, bow, staff, plate, fullplate, leather, cloth, Shield, misc, sets
-    local id = FourCC('n02C')  ---@type integer -- town smith
-    local id2 = FourCC('n09D')  ---@type integer -- reclusive blacksmith
+    local town_smith = FourCC('n02C')  ---@type integer -- town smith
+    local reclusive_smith = FourCC('n09D')  ---@type integer -- reclusive blacksmith
 
     -- savior's sword
     SetItemPrice('I02B:0', 20000)
@@ -52,589 +85,503 @@ OnInit.final("Recipe", function(Require)
     -- aura of gods
     SetItemPrice('I04J:0', 400000)
 
-    CreateShop(id, 1000.)
-    CreateShop(id2, 1000.)
+    CreateShop(town_smith, 1000.)
+    CreateShop(reclusive_smith, 1000.)
 
-    -- blacksmith
-    sword = ShopAddCategory(id, "ReplaceableTextures\\CommandButtons\\BTNThoriumMelee.blp", "Sword")
-    heavy = ShopAddCategory(id, "ReplaceableTextures\\CommandButtons\\BTNImprovedStrengthOfTheMoon.tga", "Heavy")
-    dagger = ShopAddCategory(id, "ReplaceableTextures\\CommandButtons\\BTNDaggerOfEscape.blp", "Dagger")
-    bow = ShopAddCategory(id, "ReplaceableTextures\\CommandButtons\\BTNScoutsBow.blp", "Bow")
-    staff = ShopAddCategory(id, "ReplaceableTextures\\CommandButtons\\BTNWitchDoctorAdept.blp", "Staff")
-    plate = ShopAddCategory(id, "ReplaceableTextures\\CommandButtons\\BTNAdvancedMoonArmor.blp", "Plate")
-    fullplate = ShopAddCategory(id, "ReplaceableTextures\\CommandButtons\\BTNArmorGolem.blp", "Fullplate")
-    leather = ShopAddCategory(id, "ReplaceableTextures\\CommandButtons\\BTNLeatherUpgradeOne.blp", "Leather")
-    cloth = ShopAddCategory(id, "ReplaceableTextures\\CommandButtons\\BTNMantleOfIntelligence.blp", "Cloth")
-    Shield = ShopAddCategory(id, "ReplaceableTextures\\CommandButtons\\BTNHumanArmorUpTwo.blp", "Shield")
-    misc = ShopAddCategory(id, "ReplaceableTextures\\CommandButtons\\BTNCrystalBall.blp", "Miscellaneous")
-    sets = ShopAddCategory(id, "ReplaceableTextures\\CommandButtons\\BTNManaShield.blp", "Sets")
-    -- reclusive blacksmith
-    ShopAddCategory(id2, "ReplaceableTextures\\CommandButtons\\BTNThoriumMelee.blp", "Sword")
-    ShopAddCategory(id2, "ReplaceableTextures\\CommandButtons\\BTNImprovedStrengthOfTheMoon.tga", "Heavy")
-    ShopAddCategory(id2, "ReplaceableTextures\\CommandButtons\\BTNDaggerOfEscape.blp", "Dagger")
-    ShopAddCategory(id2, "ReplaceableTextures\\CommandButtons\\BTNScoutsBow.blp", "Bow")
-    ShopAddCategory(id2, "ReplaceableTextures\\CommandButtons\\BTNWitchDoctorAdept.blp", "Staff")
-    ShopAddCategory(id2, "ReplaceableTextures\\CommandButtons\\BTNAdvancedMoonArmor.blp", "Plate")
-    ShopAddCategory(id2, "ReplaceableTextures\\CommandButtons\\BTNArmorGolem.blp", "Fullplate")
-    ShopAddCategory(id2, "ReplaceableTextures\\CommandButtons\\BTNLeatherUpgradeOne.blp", "Leather")
-    ShopAddCategory(id2, "ReplaceableTextures\\CommandButtons\\BTNMantleOfIntelligence.blp", "Cloth")
-    ShopAddCategory(id2, "ReplaceableTextures\\CommandButtons\\BTNHumanArmorUpTwo.blp", "Shield")
-    ShopAddCategory(id2, "ReplaceableTextures\\CommandButtons\\BTNCrystalBall.blp", "Miscellaneous")
+    local masks = add_categories(town_smith, #category_specs)
+    sword = masks.sword
+    heavy = masks.heavy
+    dagger = masks.dagger
+    bow = masks.bow
+    staff = masks.staff
+    plate = masks.plate
+    fullplate = masks.fullplate
+    leather = masks.leather
+    cloth = masks.cloth
+    Shield = masks.Shield
+    misc = masks.misc
+    sets = masks.sets
+    add_categories(reclusive_smith, #category_specs - 1)
+
     -- ursa components
-    ShopAddItem(id, 'I06T:0', sword)
-    ShopAddItem(id, 'I034:0', heavy)
-    ShopAddItem(id, 'I0FG:0', dagger)
-    ShopAddItem(id, 'I06R:0', bow)
-    ShopAddItem(id, 'I0FT:0', staff)
-    ShopAddItem(id, 'I035:0', plate)
-    ShopAddItem(id, 'I0FQ:0', fullplate)
-    ShopAddItem(id, 'I0FO:0', leather)
-    ShopAddItem(id, 'I07O:0', cloth)
+    ShopAddItem(town_smith, 'I06T:0', sword)
+    ShopAddItem(town_smith, 'I034:0', heavy)
+    ShopAddItem(town_smith, 'I0FG:0', dagger)
+    ShopAddItem(town_smith, 'I06R:0', bow)
+    ShopAddItem(town_smith, 'I0FT:0', staff)
+    ShopAddItem(town_smith, 'I035:0', plate)
+    ShopAddItem(town_smith, 'I0FQ:0', fullplate)
+    ShopAddItem(town_smith, 'I0FO:0', leather)
+    ShopAddItem(town_smith, 'I07O:0', cloth)
 
     -- ursa sets
     -- sword
-    SetItemPrice('I0H5:0', 2000)
-    ShopAddItem(id, 'I0H5:0', sets + sword + plate)
-    ItemAddComponents('I0H5:0', "I06T I06T I06T I035 I035 I034")
+    add_recipe(town_smith, {item = 'I0H5:0', price = 2000, categories = sets + sword + plate,
+        components = "I06T I06T I06T I035 I035 I034"})
     -- heavy
-    SetItemPrice('I0H6:0', 2000)
-    ShopAddItem(id, 'I0H6:0', sets + heavy + fullplate)
-    ItemAddComponents('I0H6:0', "I0FQ I0FQ I0FQ I034 I034 I035")
+    add_recipe(town_smith, {item = 'I0H6:0', price = 2000, categories = sets + heavy + fullplate,
+        components = "I0FQ I0FQ I0FQ I034 I034 I035"})
     -- dagger
-    SetItemPrice('I0H7:0', 2000)
-    ShopAddItem(id, 'I0H7:0', sets + dagger + leather)
-    ItemAddComponents('I0H7:0', "I0FG I0FG I0FG I0FO I0FO I0FO")
+    add_recipe(town_smith, {item = 'I0H7:0', price = 2000, categories = sets + dagger + leather,
+        components = "I0FG I0FG I0FG I0FO I0FO I0FO"})
     -- bow
-    SetItemPrice('I0H8:0', 2000)
-    ShopAddItem(id, 'I0H8:0', sets + bow + leather)
-    ItemAddComponents('I0H8:0', "I06R I06R I06R I0FO I0FO I0FO")
+    add_recipe(town_smith, {item = 'I0H8:0', price = 2000, categories = sets + bow + leather,
+        components = "I06R I06R I06R I0FO I0FO I0FO"})
     -- staff
-    SetItemPrice('I0H9:0', 2000)
-    ShopAddItem(id, 'I0H9:0', sets + staff + cloth)
-    ItemAddComponents('I0H9:0', "I0FT I0FT I0FT I07O I07O I07O")
+    add_recipe(town_smith, {item = 'I0H9:0', price = 2000, categories = sets + staff + cloth,
+        components = "I0FT I0FT I0FT I07O I07O I07O"})
 
     -- ogre components
-    ShopAddItem(id, 'I08B:0', sword)
-    ShopAddItem(id, 'I08I:0', heavy)
-    ShopAddItem(id, 'I08F:0', dagger)
-    ShopAddItem(id, 'I08E:0', bow)
-    ShopAddItem(id, 'I0FE:0', staff)
-    ShopAddItem(id, 'I0FD:0', plate)
-    ShopAddItem(id, 'I08R:0', fullplate)
-    ShopAddItem(id, 'I07Y:0', leather)
-    ShopAddItem(id, 'I07W:0', cloth)
+    ShopAddItem(town_smith, 'I08B:0', sword)
+    ShopAddItem(town_smith, 'I08I:0', heavy)
+    ShopAddItem(town_smith, 'I08F:0', dagger)
+    ShopAddItem(town_smith, 'I08E:0', bow)
+    ShopAddItem(town_smith, 'I0FE:0', staff)
+    ShopAddItem(town_smith, 'I0FD:0', plate)
+    ShopAddItem(town_smith, 'I08R:0', fullplate)
+    ShopAddItem(town_smith, 'I07Y:0', leather)
+    ShopAddItem(town_smith, 'I07W:0', cloth)
 
     -- ogre sets
     -- sword
-    SetItemPrice('I0HA:0', 8000)
-    ShopAddItem(id, 'I0HA:0', sets + sword + plate)
-    ItemAddComponents('I0HA:0', "I08B I08B I08B I0FD I0FD I08I")
+    add_recipe(town_smith, {item = 'I0HA:0', price = 8000, categories = sets + sword + plate,
+        components = "I08B I08B I08B I0FD I0FD I08I"})
     -- heavy
-    SetItemPrice('I0HB:0', 8000)
-    ShopAddItem(id, 'I0HB:0', sets + heavy + fullplate)
-    ItemAddComponents('I0HB:0', "I08R I08R I08R I08I I08I I0FD")
+    add_recipe(town_smith, {item = 'I0HB:0', price = 8000, categories = sets + heavy + fullplate,
+        components = "I08R I08R I08R I08I I08I I0FD"})
     -- dagger
-    SetItemPrice('I0HC:0', 8000)
-    ShopAddItem(id, 'I0HC:0', sets + dagger + leather)
-    ItemAddComponents('I0HC:0', "I08F I08F I08F I07Y I07Y I07Y")
+    add_recipe(town_smith, {item = 'I0HC:0', price = 8000, categories = sets + dagger + leather,
+        components = "I08F I08F I08F I07Y I07Y I07Y"})
     -- bow
-    SetItemPrice('I0HD:0', 8000)
-    ShopAddItem(id, 'I0HD:0', sets + bow + leather)
-    ItemAddComponents('I0HD:0', "I08E I08E I08E I07Y I07Y I07Y")
+    add_recipe(town_smith, {item = 'I0HD:0', price = 8000, categories = sets + bow + leather,
+        components = "I08E I08E I08E I07Y I07Y I07Y"})
     -- staff
-    SetItemPrice('I0HE:0', 8000)
-    ShopAddItem(id, 'I0HE:0', sets + staff + cloth)
-    ItemAddComponents('I0HE:0', "I0FE I0FE I0FE I07W I07W I07W")
+    add_recipe(town_smith, {item = 'I0HE:0', price = 8000, categories = sets + staff + cloth,
+        components = "I0FE I0FE I0FE I07W I07W I07W"})
 
     -- unbroken components
-    ShopAddItem(id, 'I02E:0', sword)
-    ShopAddItem(id, 'I023:0', heavy)
-    ShopAddItem(id, 'I011:0', dagger)
-    ShopAddItem(id, 'I00S:0', bow)
-    ShopAddItem(id, 'I00Z:0', staff)
-    ShopAddItem(id, 'I01W:0', plate)
-    ShopAddItem(id, 'I0FS:0', fullplate)
-    ShopAddItem(id, 'I0FY:0', leather)
-    ShopAddItem(id, 'I0FR:0', cloth)
+    ShopAddItem(town_smith, 'I02E:0', sword)
+    ShopAddItem(town_smith, 'I023:0', heavy)
+    ShopAddItem(town_smith, 'I011:0', dagger)
+    ShopAddItem(town_smith, 'I00S:0', bow)
+    ShopAddItem(town_smith, 'I00Z:0', staff)
+    ShopAddItem(town_smith, 'I01W:0', plate)
+    ShopAddItem(town_smith, 'I0FS:0', fullplate)
+    ShopAddItem(town_smith, 'I0FY:0', leather)
+    ShopAddItem(town_smith, 'I0FR:0', cloth)
 
     -- unbroken sets
     -- sword
-    SetItemPrice('I0HF:0', 32000)
-    ShopAddItem(id, 'I0HF:0', sets + sword + plate)
-    ItemAddComponents('I0HF:0', "I02E I02E I02E I01W I01W I023")
+    add_recipe(town_smith, {item = 'I0HF:0', price = 32000, categories = sets + sword + plate,
+        components = "I02E I02E I02E I01W I01W I023"})
     -- heavy
-    SetItemPrice('I0HG:0', 32000)
-    ShopAddItem(id, 'I0HG:0', sets + heavy + fullplate)
-    ItemAddComponents('I0HG:0', "I0FS I0FS I0FS I023 I023 I01W")
+    add_recipe(town_smith, {item = 'I0HG:0', price = 32000, categories = sets + heavy + fullplate,
+        components = "I0FS I0FS I0FS I023 I023 I01W"})
     -- dagger
-    SetItemPrice('I0HH:0', 32000)
-    ShopAddItem(id, 'I0HH:0', sets + dagger + leather)
-    ItemAddComponents('I0HH:0', "I011 I011 I011 I0FY I0FY I0FY")
+    add_recipe(town_smith, {item = 'I0HH:0', price = 32000, categories = sets + dagger + leather,
+        components = "I011 I011 I011 I0FY I0FY I0FY"})
     -- bow
-    SetItemPrice('I0HI:0', 32000)
-    ShopAddItem(id, 'I0HI:0', sets + bow + leather)
-    ItemAddComponents('I0HI:0', "I00S I00S I00S I0FY I0FY I0FY")
+    add_recipe(town_smith, {item = 'I0HI:0', price = 32000, categories = sets + bow + leather,
+        components = "I00S I00S I00S I0FY I0FY I0FY"})
     -- staff
-    SetItemPrice('I0HJ:0', 32000)
-    ShopAddItem(id, 'I0HJ:0', sets + staff + cloth)
-    ItemAddComponents('I0HJ:0', "I00Z I00Z I00Z I0FR I0FR I0FR")
+    add_recipe(town_smith, {item = 'I0HJ:0', price = 32000, categories = sets + staff + cloth,
+        components = "I00Z I00Z I00Z I0FR I0FR I0FR"})
 
     -- magnataur components
-    ShopAddItem(id, 'I06J:0', sword)
-    ShopAddItem(id, 'I06I:0', heavy)
-    ShopAddItem(id, 'I06L:0', dagger)
-    ShopAddItem(id, 'I06K:0', bow)
-    ShopAddItem(id, 'I07H:0', staff)
-    ShopAddItem(id, 'I01Q:0', plate)
-    ShopAddItem(id, 'I01N:0', fullplate)
-    ShopAddItem(id, 'I019:0', leather)
-    ShopAddItem(id, 'I015:0', cloth)
+    ShopAddItem(town_smith, 'I06J:0', sword)
+    ShopAddItem(town_smith, 'I06I:0', heavy)
+    ShopAddItem(town_smith, 'I06L:0', dagger)
+    ShopAddItem(town_smith, 'I06K:0', bow)
+    ShopAddItem(town_smith, 'I07H:0', staff)
+    ShopAddItem(town_smith, 'I01Q:0', plate)
+    ShopAddItem(town_smith, 'I01N:0', fullplate)
+    ShopAddItem(town_smith, 'I019:0', leather)
+    ShopAddItem(town_smith, 'I015:0', cloth)
 
     -- magnataur sets
     -- sword
-    SetItemPrice('I0HK:0', 100000)
-    ShopAddItem(id, 'I0HK:0', sets + sword + plate)
-    ItemAddComponents('I0HK:0', "I06J I06J I06J I01Q I01Q I06I")
+    add_recipe(town_smith, {item = 'I0HK:0', price = 100000, categories = sets + sword + plate,
+        components = "I06J I06J I06J I01Q I01Q I06I"})
     -- heavy
-    SetItemPrice('I0HL:0', 100000)
-    ShopAddItem(id, 'I0HL:0', sets + heavy + fullplate)
-    ItemAddComponents('I0HL:0', "I01N I01N I01N I06I I06I I01Q")
+    add_recipe(town_smith, {item = 'I0HL:0', price = 100000, categories = sets + heavy + fullplate,
+        components = "I01N I01N I01N I06I I06I I01Q"})
     -- dagger
-    SetItemPrice('I0HM:0', 100000)
-    ShopAddItem(id, 'I0HM:0', sets + dagger + leather)
-    ItemAddComponents('I0HM:0', "I06L I06L I06L I019 I019 I019")
+    add_recipe(town_smith, {item = 'I0HM:0', price = 100000, categories = sets + dagger + leather,
+        components = "I06L I06L I06L I019 I019 I019"})
     -- bow
-    SetItemPrice('I0HN:0', 100000)
-    ShopAddItem(id, 'I0HN:0', sets + bow + leather)
-    ItemAddComponents('I0HN:0', "I06K I06K I06K I019 I019 I019")
+    add_recipe(town_smith, {item = 'I0HN:0', price = 100000, categories = sets + bow + leather,
+        components = "I06K I06K I06K I019 I019 I019"})
     -- staff
-    SetItemPrice('I0HO:0', 100000)
-    ShopAddItem(id, 'I0HO:0', sets + staff + cloth)
-    ItemAddComponents('I0HO:0', "I07H I07H I07H I015 I015 I015")
+    add_recipe(town_smith, {item = 'I0HO:0', price = 100000, categories = sets + staff + cloth,
+        components = "I07H I07H I07H I015 I015 I015"})
 
     -- devourer components
-    ShopAddItem(id, 'I009:0', sword)
-    ShopAddItem(id, 'I006:0', heavy)
-    ShopAddItem(id, 'I00W:0', dagger)
-    ShopAddItem(id, 'I02W:0', bow)
-    ShopAddItem(id, 'I02V:0', staff)
-    ShopAddItem(id, 'I013:0', plate)
-    ShopAddItem(id, 'I017:0', fullplate)
-    ShopAddItem(id, 'I01P:0', leather)
-    ShopAddItem(id, 'I02I:0', cloth)
+    ShopAddItem(town_smith, 'I009:0', sword)
+    ShopAddItem(town_smith, 'I006:0', heavy)
+    ShopAddItem(town_smith, 'I00W:0', dagger)
+    ShopAddItem(town_smith, 'I02W:0', bow)
+    ShopAddItem(town_smith, 'I02V:0', staff)
+    ShopAddItem(town_smith, 'I013:0', plate)
+    ShopAddItem(town_smith, 'I017:0', fullplate)
+    ShopAddItem(town_smith, 'I01P:0', leather)
+    ShopAddItem(town_smith, 'I02I:0', cloth)
 
     -- devourer sets
     -- sword
-    SetItemPrice('I04R:0', 200000)
-    ShopAddItem(id, 'I04R:0', sets + sword + plate)
-    ItemAddComponents('I04R:0', "I009 I009 I009 I013 I013 I017")
+    add_recipe(town_smith, {item = 'I04R:0', price = 200000, categories = sets + sword + plate,
+        components = "I009 I009 I009 I013 I013 I017"})
     -- heavy
-    SetItemPrice('I04K:0', 200000)
-    ShopAddItem(id, 'I04K:0', sets + heavy + fullplate)
-    ItemAddComponents('I04K:0', "I006 I006 I006 I017 I017 I013")
+    add_recipe(town_smith, {item = 'I04K:0', price = 200000, categories = sets + heavy + fullplate,
+        components = "I006 I006 I006 I017 I017 I013"})
     -- dagger
-    SetItemPrice('I047:0', 200000)
-    ShopAddItem(id, 'I047:0', sets + dagger + leather)
-    ItemAddComponents('I047:0', "I00W I00W I00W I01P I01P I01P")
+    add_recipe(town_smith, {item = 'I047:0', price = 200000, categories = sets + dagger + leather,
+        components = "I00W I00W I00W I01P I01P I01P"})
     -- bow
-    SetItemPrice('I02J:0', 200000)
-    ShopAddItem(id, 'I02J:0', sets + bow + leather)
-    ItemAddComponents('I02J:0', "I02W I02W I02W I01P I01P I01P")
+    add_recipe(town_smith, {item = 'I02J:0', price = 200000, categories = sets + bow + leather,
+        components = "I02W I02W I02W I01P I01P I01P"})
     -- staff
-    SetItemPrice('I04P:0', 200000)
-    ShopAddItem(id, 'I04P:0', sets + staff + cloth)
-    ItemAddComponents('I04P:0', "I02V I02V I02V I02I I02I I02I")
+    add_recipe(town_smith, {item = 'I04P:0', price = 200000, categories = sets + staff + cloth,
+        components = "I02V I02V I02V I02I I02I I02I"})
 
     -- godslayer set
-    ShopAddItem(id, 'I0JR:0', sets + plate)
+    ShopAddItem(town_smith, 'I0JR:0', sets + plate)
     ItemAddComponents('I0JR:0', "I02B I02C I02O")
 
     -- dwarven set
-    ShopAddItem(id, 'I08K:0', sets + fullplate)
+    ShopAddItem(town_smith, 'I08K:0', sets + fullplate)
     ItemAddComponents('I08K:0', "I079 I0FC I07B")
 
     -- dragoon set
-    ShopAddItem(id, 'I0F4:0', sets + leather)
+    ShopAddItem(town_smith, 'I0F4:0', sets + leather)
     ItemAddComponents('I0F4:0', "I0EY I074 I04N I0EX")
 
     -- forgotten mystic set
-    ShopAddItem(id, 'I0F5:0', sets + cloth)
+    ShopAddItem(town_smith, 'I0F5:0', sets + cloth)
     ItemAddComponents('I0F5:0', "I03U I07F I0F3")
 
     -- paladin set
-    ShopAddItem(id, 'I012:0', sets + Shield)
+    ShopAddItem(town_smith, 'I012:0', sets + Shield)
     ItemAddComponents('I012:0', "I03P I0FX I0C0 I0F9")
 
     -- aura of gods
-    ShopAddItem(id, 'I04J:0', sets + misc)
+    ShopAddItem(town_smith, 'I04J:0', sets + misc)
     ItemAddComponents('I04J:0', "I00A I030 I04I I031 I02Z")
 
     -- demon components
-    ShopAddItem(id, 'I06S:0', sword)
-    ShopAddItem(id, 'I04T:0', heavy)
-    ShopAddItem(id, 'I06U:0', dagger)
-    ShopAddItem(id, 'I06O:0', bow)
-    ShopAddItem(id, 'I06Q:0', staff)
-    ShopAddItem(id, 'I073:0', plate)
-    ShopAddItem(id, 'I075:0', fullplate)
-    ShopAddItem(id, 'I06Z:0', leather)
-    ShopAddItem(id, 'I06W:0', cloth)
+    ShopAddItem(town_smith, 'I06S:0', sword)
+    ShopAddItem(town_smith, 'I04T:0', heavy)
+    ShopAddItem(town_smith, 'I06U:0', dagger)
+    ShopAddItem(town_smith, 'I06O:0', bow)
+    ShopAddItem(town_smith, 'I06Q:0', staff)
+    ShopAddItem(town_smith, 'I073:0', plate)
+    ShopAddItem(town_smith, 'I075:0', fullplate)
+    ShopAddItem(town_smith, 'I06Z:0', leather)
+    ShopAddItem(town_smith, 'I06W:0', cloth)
 
     -- demon sets
     -- sword
-    SetItemPrice('I0CK:0', 250000)
-    ShopAddItem(id, 'I0CK:0', sets + sword + plate)
-    ItemAddComponents('I0CK:0', "I06S I06S I06S I073 I073 I04T")
+    add_recipe(town_smith, {item = 'I0CK:0', price = 250000, categories = sets + sword + plate,
+        components = "I06S I06S I06S I073 I073 I04T"})
     -- heavy
-    SetItemPrice('I0BN:0', 250000)
-    ShopAddItem(id, 'I0BN:0', sets + heavy + fullplate)
-    ItemAddComponents('I0BN:0', "I075 I075 I075 I04T I04T I073")
+    add_recipe(town_smith, {item = 'I0BN:0', price = 250000, categories = sets + heavy + fullplate,
+        components = "I075 I075 I075 I04T I04T I073"})
     -- dagger
-    SetItemPrice('I0BO:0', 250000)
-    ShopAddItem(id, 'I0BO:0', sets + dagger + leather)
-    ItemAddComponents('I0BO:0', "I06U I06U I06U I06Z I06Z I06Z")
+    add_recipe(town_smith, {item = 'I0BO:0', price = 250000, categories = sets + dagger + leather,
+        components = "I06U I06U I06U I06Z I06Z I06Z"})
     -- bow
-    SetItemPrice('I0CU:0', 250000)
-    ShopAddItem(id, 'I0CU:0', sets + bow + leather)
-    ItemAddComponents('I0CU:0', "I06O I06O I06O I06Z I06Z I06Z")
+    add_recipe(town_smith, {item = 'I0CU:0', price = 250000, categories = sets + bow + leather,
+        components = "I06O I06O I06O I06Z I06Z I06Z"})
     -- staff
-    SetItemPrice('I0CT:0', 250000)
-    ShopAddItem(id, 'I0CT:0', sets + staff + cloth)
-    ItemAddComponents('I0CT:0', "I06Q I06Q I06Q I06W I06W I06W")
+    add_recipe(town_smith, {item = 'I0CT:0', price = 250000, categories = sets + staff + cloth,
+        components = "I06Q I06Q I06Q I06W I06W I06W"})
 
     -- horror components
-    ShopAddItem(id, 'I07M:0', sword)
-    ShopAddItem(id, 'I07A:0', heavy)
-    ShopAddItem(id, 'I07L:0', dagger)
-    ShopAddItem(id, 'I07P:0', bow)
-    ShopAddItem(id, 'I077:0', staff)
-    ShopAddItem(id, 'I07E:0', plate)
-    ShopAddItem(id, 'I07I:0', fullplate)
-    ShopAddItem(id, 'I07G:0', leather)
-    ShopAddItem(id, 'I07C:0', cloth)
-    ShopAddItem(id, 'I07K:0', misc)
-    ShopAddItem(id, 'I05D:0', Shield)
+    ShopAddItem(town_smith, 'I07M:0', sword)
+    ShopAddItem(town_smith, 'I07A:0', heavy)
+    ShopAddItem(town_smith, 'I07L:0', dagger)
+    ShopAddItem(town_smith, 'I07P:0', bow)
+    ShopAddItem(town_smith, 'I077:0', staff)
+    ShopAddItem(town_smith, 'I07E:0', plate)
+    ShopAddItem(town_smith, 'I07I:0', fullplate)
+    ShopAddItem(town_smith, 'I07G:0', leather)
+    ShopAddItem(town_smith, 'I07C:0', cloth)
+    ShopAddItem(town_smith, 'I07K:0', misc)
+    ShopAddItem(town_smith, 'I05D:0', Shield)
 
     -- horror sets
     -- sword
-    SetItemPrice('I0CV:0', 500000)
-    ShopAddItem(id, 'I0CV:0', sets + sword + plate)
-    ItemAddComponents('I0CV:0', "I07M I07M I07M I07E I07E I07A I07A")
+    add_recipe(town_smith, {item = 'I0CV:0', price = 500000, categories = sets + sword + plate,
+        components = "I07M I07M I07M I07E I07E I07A I07A"})
     -- heavy
-    SetItemPrice('I0C2:0', 500000)
-    ShopAddItem(id, 'I0C2:0', sets + heavy + fullplate)
-    ItemAddComponents('I0C2:0', "I07I I07I I07I I07A I07A I07E I05D")
+    add_recipe(town_smith, {item = 'I0C2:0', price = 500000, categories = sets + heavy + fullplate,
+        components = "I07I I07I I07I I07A I07A I07E I05D"})
     -- dagger
-    SetItemPrice('I0C1:0', 500000)
-    ShopAddItem(id, 'I0C1:0', sets + dagger + leather)
-    ItemAddComponents('I0C1:0', "I07L I07L I07L I07G I07G I07G I07K")
+    add_recipe(town_smith, {item = 'I0C1:0', price = 500000, categories = sets + dagger + leather,
+        components = "I07L I07L I07L I07G I07G I07G I07K"})
     -- bow
-    SetItemPrice('I0CW:0', 500000)
-    ShopAddItem(id, 'I0CW:0', sets + bow + leather)
-    ItemAddComponents('I0CW:0', "I07P I07P I07P I07G I07G I07G I07K")
+    add_recipe(town_smith, {item = 'I0CW:0', price = 500000, categories = sets + bow + leather,
+        components = "I07P I07P I07P I07G I07G I07G I07K"})
     -- staff
-    SetItemPrice('I0CX:0', 500000)
-    ShopAddItem(id, 'I0CX:0', sets + staff + cloth)
-    ItemAddComponents('I0CX:0', "I077 I077 I077 I07C I07C I07C I07K")
+    add_recipe(town_smith, {item = 'I0CX:0', price = 500000, categories = sets + staff + cloth,
+        components = "I077 I077 I077 I07C I07C I07C I07K"})
 
     -- despair components
-    ShopAddItem(id, 'I07V:0', sword)
-    ShopAddItem(id, 'I07X:0', heavy)
-    ShopAddItem(id, 'I07Z:0', dagger)
-    ShopAddItem(id, 'I07R:0', bow)
-    ShopAddItem(id, 'I07T:0', staff)
-    ShopAddItem(id, 'I087:0', plate)
-    ShopAddItem(id, 'I089:0', fullplate)
-    ShopAddItem(id, 'I083:0', leather)
-    ShopAddItem(id, 'I081:0', cloth)
-    ShopAddItem(id, 'I05P:0', misc)
+    ShopAddItem(town_smith, 'I07V:0', sword)
+    ShopAddItem(town_smith, 'I07X:0', heavy)
+    ShopAddItem(town_smith, 'I07Z:0', dagger)
+    ShopAddItem(town_smith, 'I07R:0', bow)
+    ShopAddItem(town_smith, 'I07T:0', staff)
+    ShopAddItem(town_smith, 'I087:0', plate)
+    ShopAddItem(town_smith, 'I089:0', fullplate)
+    ShopAddItem(town_smith, 'I083:0', leather)
+    ShopAddItem(town_smith, 'I081:0', cloth)
+    ShopAddItem(town_smith, 'I05P:0', misc)
 
     -- despair sets
     -- sword
-    SetItemPrice('I0CY:0', {gold = 500000, platinum = 1, crystal = 1})
-    ShopAddItem(id, 'I0CY:0', sets + sword + plate)
-    ItemAddComponents('I0CY:0', "I07V I07V I07V I087 I087 I07X")
+    add_recipe(town_smith, {item = 'I0CY:0', price = {gold = 500000, platinum = 1, crystal = 1}, categories = sets + sword + plate,
+        components = "I07V I07V I07V I087 I087 I07X"})
     -- heavy
-    SetItemPrice('I0BQ:0', {gold = 500000, platinum = 1, crystal = 1})
-    ShopAddItem(id, 'I0BQ:0', sets + heavy + fullplate)
-    ItemAddComponents('I0BQ:0', "I089 I089 I089 I07X I07X I087")
+    add_recipe(town_smith, {item = 'I0BQ:0', price = {gold = 500000, platinum = 1, crystal = 1}, categories = sets + heavy + fullplate,
+        components = "I089 I089 I089 I07X I07X I087"})
     -- dagger
-    SetItemPrice('I0BP:0', {gold = 500000, platinum = 1, crystal = 1})
-    ShopAddItem(id, 'I0BP:0', sets + dagger + leather)
-    ItemAddComponents('I0BP:0', "I07Z I07Z I07Z I083 I083 I083")
+    add_recipe(town_smith, {item = 'I0BP:0', price = {gold = 500000, platinum = 1, crystal = 1}, categories = sets + dagger + leather,
+        components = "I07Z I07Z I07Z I083 I083 I083"})
     -- bow
-    SetItemPrice('I0CZ:0', {gold = 500000, platinum = 1, crystal = 1})
-    ShopAddItem(id, 'I0CZ:0', sets + bow + leather)
-    ItemAddComponents('I0CZ:0', "I07R I07R I07R I083 I083 I083")
+    add_recipe(town_smith, {item = 'I0CZ:0', price = {gold = 500000, platinum = 1, crystal = 1}, categories = sets + bow + leather,
+        components = "I07R I07R I07R I083 I083 I083"})
     -- staff
-    SetItemPrice('I0D3:0', {gold = 500000, platinum = 1, crystal = 1})
-    ShopAddItem(id, 'I0D3:0', sets + staff + cloth)
-    ItemAddComponents('I0D3:0', "I07T I07T I07T I081 I081 I081")
+    add_recipe(town_smith, {item = 'I0D3:0', price = {gold = 500000, platinum = 1, crystal = 1}, categories = sets + staff + cloth,
+        components = "I07T I07T I07T I081 I081 I081"})
 
     -- abyssal components
-    ShopAddItem(id, 'I06A:0', sword)
-    ShopAddItem(id, 'I06D:0', heavy)
-    ShopAddItem(id, 'I06B:0', dagger)
-    ShopAddItem(id, 'I06C:0', bow)
-    ShopAddItem(id, 'I09N:0', staff)
-    ShopAddItem(id, 'I09X:0', plate)
-    ShopAddItem(id, 'I0A0:0', fullplate)
-    ShopAddItem(id, 'I0A2:0', leather)
-    ShopAddItem(id, 'I0A5:0', cloth)
+    ShopAddItem(town_smith, 'I06A:0', sword)
+    ShopAddItem(town_smith, 'I06D:0', heavy)
+    ShopAddItem(town_smith, 'I06B:0', dagger)
+    ShopAddItem(town_smith, 'I06C:0', bow)
+    ShopAddItem(town_smith, 'I09N:0', staff)
+    ShopAddItem(town_smith, 'I09X:0', plate)
+    ShopAddItem(town_smith, 'I0A0:0', fullplate)
+    ShopAddItem(town_smith, 'I0A2:0', leather)
+    ShopAddItem(town_smith, 'I0A5:0', cloth)
 
     -- abyssal sets
     -- sword
-    SetItemPrice('I0C9:0', {platinum = 4, crystal = 2})
-    ShopAddItem(id, 'I0C9:0', sets + sword + plate)
-    ItemAddComponents('I0C9:0', "I06A I06A I06A I09X I09X I06D")
+    add_recipe(town_smith, {item = 'I0C9:0', price = {platinum = 4, crystal = 2}, categories = sets + sword + plate,
+        components = "I06A I06A I06A I09X I09X I06D"})
     -- heavy
-    SetItemPrice('I0C8:0', {platinum = 4, crystal = 2})
-    ShopAddItem(id, 'I0C8:0', sets + heavy + fullplate)
-    ItemAddComponents('I0C8:0', "I0A0 I0A0 I0A0 I06D I06D I09X")
+    add_recipe(town_smith, {item = 'I0C8:0', price = {platinum = 4, crystal = 2}, categories = sets + heavy + fullplate,
+        components = "I0A0 I0A0 I0A0 I06D I06D I09X"})
     -- dagger
-    SetItemPrice('I0C7:0', {platinum = 4, crystal = 2})
-    ShopAddItem(id, 'I0C7:0', sets + dagger + leather)
-    ItemAddComponents('I0C7:0', "I06B I06B I06B I0A2 I0A2 I0A2")
+    add_recipe(town_smith, {item = 'I0C7:0', price = {platinum = 4, crystal = 2}, categories = sets + dagger + leather,
+        components = "I06B I06B I06B I0A2 I0A2 I0A2"})
     -- bow
-    SetItemPrice('I0C6:0', {platinum = 4, crystal = 2})
-    ShopAddItem(id, 'I0C6:0', sets + bow + leather)
-    ItemAddComponents('I0C6:0', "I06C I06C I06C I0A2 I0A2 I0A2")
+    add_recipe(town_smith, {item = 'I0C6:0', price = {platinum = 4, crystal = 2}, categories = sets + bow + leather,
+        components = "I06C I06C I06C I0A2 I0A2 I0A2"})
     -- staff
-    SetItemPrice('I0C5:0', {platinum = 4, crystal = 2})
-    ShopAddItem(id, 'I0C5:0', sets + staff + cloth)
-    ItemAddComponents('I0C5:0', "I09N I09N I09N I0A5 I0A5 I0A5")
+    add_recipe(town_smith, {item = 'I0C5:0', price = {platinum = 4, crystal = 2}, categories = sets + staff + cloth,
+        components = "I09N I09N I09N I0A5 I0A5 I0A5"})
 
     -- void components
-    ShopAddItem(id, 'I08C:0', sword)
-    ShopAddItem(id, 'I08D:0', heavy)
-    ShopAddItem(id, 'I08J:0', dagger)
-    ShopAddItem(id, 'I08H:0', bow)
-    ShopAddItem(id, 'I08G:0', staff)
-    ShopAddItem(id, 'I08S:0', plate)
-    ShopAddItem(id, 'I08U:0', fullplate)
-    ShopAddItem(id, 'I08O:0', leather)
-    ShopAddItem(id, 'I08M:0', cloth)
-    ShopAddItem(id, 'I055:0', misc)
-    ShopAddItem(id, 'I04Y:0', misc)
-    ShopAddItem(id, 'I08N:0', misc)
-    ShopAddItem(id, 'I04W:0', Shield)
+    ShopAddItem(town_smith, 'I08C:0', sword)
+    ShopAddItem(town_smith, 'I08D:0', heavy)
+    ShopAddItem(town_smith, 'I08J:0', dagger)
+    ShopAddItem(town_smith, 'I08H:0', bow)
+    ShopAddItem(town_smith, 'I08G:0', staff)
+    ShopAddItem(town_smith, 'I08S:0', plate)
+    ShopAddItem(town_smith, 'I08U:0', fullplate)
+    ShopAddItem(town_smith, 'I08O:0', leather)
+    ShopAddItem(town_smith, 'I08M:0', cloth)
+    ShopAddItem(town_smith, 'I055:0', misc)
+    ShopAddItem(town_smith, 'I04Y:0', misc)
+    ShopAddItem(town_smith, 'I08N:0', misc)
+    ShopAddItem(town_smith, 'I04W:0', Shield)
 
     -- void sets
     -- sword
-    SetItemPrice('I0D7:0', {platinum = 9, crystal = 3})
-    ShopAddItem(id, 'I0D7:0', sets + sword + plate)
-    ItemAddComponents('I0D7:0', "I08C I08C I08C I08S I08S I08D I055")
+    add_recipe(town_smith, {item = 'I0D7:0', price = {platinum = 9, crystal = 3}, categories = sets + sword + plate,
+        components = "I08C I08C I08C I08S I08S I08D I055"})
     -- heavy
-    SetItemPrice('I0C4:0', {platinum = 9, crystal = 3})
-    ShopAddItem(id, 'I0C4:0', sets + heavy + fullplate)
-    ItemAddComponents('I0C4:0', "I08U I08U I08U I08D I08D I08S I04W")
+    add_recipe(town_smith, {item = 'I0C4:0', price = {platinum = 9, crystal = 3}, categories = sets + heavy + fullplate,
+        components = "I08U I08U I08U I08D I08D I08S I04W"})
     -- dagger
-    SetItemPrice('I0C3:0', {platinum = 9, crystal = 3})
-    ShopAddItem(id, 'I0C3:0', sets + dagger + leather)
-    ItemAddComponents('I0C3:0', "I08J I08J I08J I08O I08O I08O I055")
+    add_recipe(town_smith, {item = 'I0C3:0', price = {platinum = 9, crystal = 3}, categories = sets + dagger + leather,
+        components = "I08J I08J I08J I08O I08O I08O I055"})
     -- bow
-    SetItemPrice('I0D5:0', {platinum = 9, crystal = 3})
-    ShopAddItem(id, 'I0D5:0', sets + bow + leather)
-    ItemAddComponents('I0D5:0', "I08H I08H I08H I08O I08O I08O I055")
+    add_recipe(town_smith, {item = 'I0D5:0', price = {platinum = 9, crystal = 3}, categories = sets + bow + leather,
+        components = "I08H I08H I08H I08O I08O I08O I055"})
     -- staff
-    SetItemPrice('I0D6:0', {platinum = 9, crystal = 3})
-    ShopAddItem(id, 'I0D6:0', sets + staff + cloth)
-    ItemAddComponents('I0D6:0', "I08G I08G I08G I08M I08M I08M I04Y")
+    add_recipe(town_smith, {item = 'I0D6:0', price = {platinum = 9, crystal = 3}, categories = sets + staff + cloth,
+        components = "I08G I08G I08G I08M I08M I08M I04Y"})
 
     -- nightmare components
-    ShopAddItem(id, 'I09P:0', sword)
-    ShopAddItem(id, 'I09V:0', heavy)
-    ShopAddItem(id, 'I09R:0', dagger)
-    ShopAddItem(id, 'I09S:0', bow)
-    ShopAddItem(id, 'I09T:0', staff)
-    ShopAddItem(id, 'I0A7:0', plate)
-    ShopAddItem(id, 'I0A9:0', fullplate)
-    ShopAddItem(id, 'I0AC:0', leather)
-    ShopAddItem(id, 'I0AB:0', cloth)
+    ShopAddItem(town_smith, 'I09P:0', sword)
+    ShopAddItem(town_smith, 'I09V:0', heavy)
+    ShopAddItem(town_smith, 'I09R:0', dagger)
+    ShopAddItem(town_smith, 'I09S:0', bow)
+    ShopAddItem(town_smith, 'I09T:0', staff)
+    ShopAddItem(town_smith, 'I0A7:0', plate)
+    ShopAddItem(town_smith, 'I0A9:0', fullplate)
+    ShopAddItem(town_smith, 'I0AC:0', leather)
+    ShopAddItem(town_smith, 'I0AB:0', cloth)
 
     -- nightmare sets
     -- sword
-    SetItemPrice('I0CB:0', {platinum = 16, crystal = 6})
-    ShopAddItem(id, 'I0CB:0', sets + sword + plate)
-    ItemAddComponents('I0CB:0', "I09P I09P I09P I09P I0A7 I0A7 I09V")
+    add_recipe(town_smith, {item = 'I0CB:0', price = {platinum = 16, crystal = 6}, categories = sets + sword + plate,
+        components = "I09P I09P I09P I09P I0A7 I0A7 I09V"})
     -- heavy
-    SetItemPrice('I0CA:0', {platinum = 16, crystal = 6})
-    ShopAddItem(id, 'I0CA:0', sets + heavy + fullplate)
-    ItemAddComponents('I0CA:0', "I0A9 I0A9 I0A9 I09V I09V I09V I0A7")
+    add_recipe(town_smith, {item = 'I0CA:0', price = {platinum = 16, crystal = 6}, categories = sets + heavy + fullplate,
+        components = "I0A9 I0A9 I0A9 I09V I09V I09V I0A7"})
     -- dagger
-    SetItemPrice('I0CD:0', {platinum = 16, crystal = 6})
-    ShopAddItem(id, 'I0CD:0', sets + dagger + leather)
-    ItemAddComponents('I0CD:0', "I09R I09R I09R I09R I0AC I0AC I0AC")
+    add_recipe(town_smith, {item = 'I0CD:0', price = {platinum = 16, crystal = 6}, categories = sets + dagger + leather,
+        components = "I09R I09R I09R I09R I0AC I0AC I0AC"})
     -- bow
-    SetItemPrice('I0CE:0', {platinum = 16, crystal = 6})
-    ShopAddItem(id, 'I0CE:0', sets + bow + leather)
-    ItemAddComponents('I0CE:0', "I09S I09S I09S I09S I0AC I0AC I0AC")
+    add_recipe(town_smith, {item = 'I0CE:0', price = {platinum = 16, crystal = 6}, categories = sets + bow + leather,
+        components = "I09S I09S I09S I09S I0AC I0AC I0AC"})
     -- staff
-    SetItemPrice('I0CF:0', {platinum = 16, crystal = 6})
-    ShopAddItem(id, 'I0CF:0', sets + staff + cloth)
-    ItemAddComponents('I0CF:0', "I09T I09T I09T I09T I0AB I0AB I0AB")
+    add_recipe(town_smith, {item = 'I0CF:0', price = {platinum = 16, crystal = 6}, categories = sets + staff + cloth,
+        components = "I09T I09T I09T I09T I0AB I0AB I0AB"})
 
     -- hell components
-    ShopAddItem(id, 'I05G:0', sword)
-    ShopAddItem(id, 'I08W:0', heavy)
-    ShopAddItem(id, 'I08Z:0', dagger)
-    ShopAddItem(id, 'I091:0', bow)
-    ShopAddItem(id, 'I093:0', staff)
-    ShopAddItem(id, 'I097:0', plate)
-    ShopAddItem(id, 'I098:0', leather)
-    ShopAddItem(id, 'I05H:0', fullplate)
-    ShopAddItem(id, 'I095:0', cloth)
-    ShopAddItem(id, 'I05I:0', misc)
+    ShopAddItem(town_smith, 'I05G:0', sword)
+    ShopAddItem(town_smith, 'I08W:0', heavy)
+    ShopAddItem(town_smith, 'I08Z:0', dagger)
+    ShopAddItem(town_smith, 'I091:0', bow)
+    ShopAddItem(town_smith, 'I093:0', staff)
+    ShopAddItem(town_smith, 'I097:0', plate)
+    ShopAddItem(town_smith, 'I098:0', leather)
+    ShopAddItem(town_smith, 'I05H:0', fullplate)
+    ShopAddItem(town_smith, 'I095:0', cloth)
+    ShopAddItem(town_smith, 'I05I:0', misc)
 
     -- hell sets
     -- sword
-    SetItemPrice('I0D8:0', {platinum = 25, crystal = 10})
-    ShopAddItem(id, 'I0D8:0', sets + sword + plate)
-    ItemAddComponents('I0D8:0', "I05G I05G I05G I097 I097 I08W I05I")
+    add_recipe(town_smith, {item = 'I0D8:0', price = {platinum = 25, crystal = 10}, categories = sets + sword + plate,
+        components = "I05G I05G I05G I097 I097 I08W I05I"})
     -- heavy
-    SetItemPrice('I0BW:0', {platinum = 25, crystal = 10})
-    ShopAddItem(id, 'I0BW:0', sets + heavy + fullplate)
-    ItemAddComponents('I0BW:0', "I05H I05H I05H I08W I08W I08W I097")
+    add_recipe(town_smith, {item = 'I0BW:0', price = {platinum = 25, crystal = 10}, categories = sets + heavy + fullplate,
+        components = "I05H I05H I05H I08W I08W I08W I097"})
     -- dagger
-    SetItemPrice('I0BU:0', {platinum = 25, crystal = 10})
-    ShopAddItem(id, 'I0BU:0', sets + dagger + leather)
-    ItemAddComponents('I0BU:0', "I08Z I08Z I08Z I098 I098 I098 I05I")
+    add_recipe(town_smith, {item = 'I0BU:0', price = {platinum = 25, crystal = 10}, categories = sets + dagger + leather,
+        components = "I08Z I08Z I08Z I098 I098 I098 I05I"})
     -- bow
-    SetItemPrice('I0DK:0', {platinum = 25, crystal = 10})
-    ShopAddItem(id, 'I0DK:0', sets + bow + leather)
-    ItemAddComponents('I0DK:0', "I091 I091 I091 I098 I098 I098 I05I")
+    add_recipe(town_smith, {item = 'I0DK:0', price = {platinum = 25, crystal = 10}, categories = sets + bow + leather,
+        components = "I091 I091 I091 I098 I098 I098 I05I"})
     -- staff
-    SetItemPrice('I0DJ:0', {platinum = 25, crystal = 10})
-    ShopAddItem(id, 'I0DJ:0', sets + staff + cloth)
-    ItemAddComponents('I0DJ:0', "I093 I093 I093 I093 I095 I095 I095")
+    add_recipe(town_smith, {item = 'I0DJ:0', price = {platinum = 25, crystal = 10}, categories = sets + staff + cloth,
+        components = "I093 I093 I093 I093 I095 I095 I095"})
 
     -- existence components
-    ShopAddItem(id, 'I09K:0', sword)
-    ShopAddItem(id, 'I09M:0', heavy)
-    ShopAddItem(id, 'I09I:0', dagger)
-    ShopAddItem(id, 'I09G:0', bow)
-    ShopAddItem(id, 'I09E:0', staff)
-    ShopAddItem(id, 'I09U:0', plate)
-    ShopAddItem(id, 'I09W:0', fullplate)
-    ShopAddItem(id, 'I09Q:0', leather)
-    ShopAddItem(id, 'I09O:0', cloth)
+    ShopAddItem(town_smith, 'I09K:0', sword)
+    ShopAddItem(town_smith, 'I09M:0', heavy)
+    ShopAddItem(town_smith, 'I09I:0', dagger)
+    ShopAddItem(town_smith, 'I09G:0', bow)
+    ShopAddItem(town_smith, 'I09E:0', staff)
+    ShopAddItem(town_smith, 'I09U:0', plate)
+    ShopAddItem(town_smith, 'I09W:0', fullplate)
+    ShopAddItem(town_smith, 'I09Q:0', leather)
+    ShopAddItem(town_smith, 'I09O:0', cloth)
 
     -- existence sets
     -- sword
-    SetItemPrice('I0DX:0', {platinum = 40, crystal = 15})
-    ShopAddItem(id, 'I0DX:0', sets + sword + plate)
-    ItemAddComponents('I0DX:0', "I09K I09K I09K I09K I09U I09U I09M")
+    add_recipe(town_smith, {item = 'I0DX:0', price = {platinum = 40, crystal = 15}, categories = sets + sword + plate,
+        components = "I09K I09K I09K I09K I09U I09U I09M"})
     -- heavy
-    SetItemPrice('I0BT:0', {platinum = 40, crystal = 15})
-    ShopAddItem(id, 'I0BT:0', sets + heavy + fullplate)
-    ItemAddComponents('I0BT:0', "I09W I09W I09W I09M I09M I09M I09U")
+    add_recipe(town_smith, {item = 'I0BT:0', price = {platinum = 40, crystal = 15}, categories = sets + heavy + fullplate,
+        components = "I09W I09W I09W I09M I09M I09M I09U"})
     -- dagger
-    SetItemPrice('I0BR:0', {platinum = 40, crystal = 15})
-    ShopAddItem(id, 'I0BR:0', sets + dagger + leather)
-    ItemAddComponents('I0BR:0', "I09I I09I I09I I09I I09Q I09Q I09Q")
+    add_recipe(town_smith, {item = 'I0BR:0', price = {platinum = 40, crystal = 15}, categories = sets + dagger + leather,
+        components = "I09I I09I I09I I09I I09Q I09Q I09Q"})
     -- bow
-    SetItemPrice('I0DL:0', {platinum = 40, crystal = 15})
-    ShopAddItem(id, 'I0DL:0', sets + bow + leather)
-    ItemAddComponents('I0DL:0', "I09G I09G I09G I09G I09Q I09Q I09Q")
+    add_recipe(town_smith, {item = 'I0DL:0', price = {platinum = 40, crystal = 15}, categories = sets + bow + leather,
+        components = "I09G I09G I09G I09G I09Q I09Q I09Q"})
     -- staff
-    SetItemPrice('I0DY:0', {platinum = 40, crystal = 15})
-    ShopAddItem(id, 'I0DY:0', sets + staff + cloth)
-    ItemAddComponents('I0DY:0', "I09E I09E I09E I09E I09O I09O I09O")
+    add_recipe(town_smith, {item = 'I0DY:0', price = {platinum = 40, crystal = 15}, categories = sets + staff + cloth,
+        components = "I09E I09E I09E I09E I09O I09O I09O"})
 
     -- astral components
-    ShopAddItem(id, 'I0A3:0', sword)
-    ShopAddItem(id, 'I0A6:0', heavy)
-    ShopAddItem(id, 'I0A1:0', dagger)
-    ShopAddItem(id, 'I0A4:0', bow)
-    ShopAddItem(id, 'I09Z:0', staff)
-    ShopAddItem(id, 'I0AL:0', plate)
-    ShopAddItem(id, 'I0AN:0', fullplate)
-    ShopAddItem(id, 'I0AA:0', leather)
-    ShopAddItem(id, 'I0A8:0', cloth)
+    ShopAddItem(town_smith, 'I0A3:0', sword)
+    ShopAddItem(town_smith, 'I0A6:0', heavy)
+    ShopAddItem(town_smith, 'I0A1:0', dagger)
+    ShopAddItem(town_smith, 'I0A4:0', bow)
+    ShopAddItem(town_smith, 'I09Z:0', staff)
+    ShopAddItem(town_smith, 'I0AL:0', plate)
+    ShopAddItem(town_smith, 'I0AN:0', fullplate)
+    ShopAddItem(town_smith, 'I0AA:0', leather)
+    ShopAddItem(town_smith, 'I0A8:0', cloth)
 
     -- astral sets
     -- sword
-    SetItemPrice('I0E0:0', {platinum = 75, crystal = 30})
-    ShopAddItem(id, 'I0E0:0', sets + sword + plate)
-    ItemAddComponents('I0E0:0', "I0A3 I0A3 I0A3 I0A3 I0AL I0AL I0A6")
+    add_recipe(town_smith, {item = 'I0E0:0', price = {platinum = 75, crystal = 30}, categories = sets + sword + plate,
+        components = "I0A3 I0A3 I0A3 I0A3 I0AL I0AL I0A6"})
     -- heavy
-    SetItemPrice('I0BM:0', {platinum = 75, crystal = 30})
-    ShopAddItem(id, 'I0BM:0', sets + heavy + fullplate)
-    ItemAddComponents('I0BM:0', "I0AN I0AN I0AN I0A6 I0A6 I0A6 I0AL")
+    add_recipe(town_smith, {item = 'I0BM:0', price = {platinum = 75, crystal = 30}, categories = sets + heavy + fullplate,
+        components = "I0AN I0AN I0AN I0A6 I0A6 I0A6 I0AL"})
     -- dagger
-    SetItemPrice('I0DZ:0', {platinum = 75, crystal = 30})
-    ShopAddItem(id, 'I0DZ:0', sets + dagger + leather)
-    ItemAddComponents('I0DZ:0', "I0A1 I0A1 I0A1 I0A1 I0AA I0AA I0AA")
+    add_recipe(town_smith, {item = 'I0DZ:0', price = {platinum = 75, crystal = 30}, categories = sets + dagger + leather,
+        components = "I0A1 I0A1 I0A1 I0A1 I0AA I0AA I0AA"})
     -- bow
-    SetItemPrice('I059:0', {platinum = 75, crystal = 30})
-    ShopAddItem(id, 'I059:0', sets + bow + leather)
-    ItemAddComponents('I059:0', "I0A4 I0A4 I0A4 I0A4 I0AA I0AA I0AA")
+    add_recipe(town_smith, {item = 'I059:0', price = {platinum = 75, crystal = 30}, categories = sets + bow + leather,
+        components = "I0A4 I0A4 I0A4 I0A4 I0AA I0AA I0AA"})
     -- staff
-    SetItemPrice('I0E1:0', {platinum = 75, crystal = 30})
-    ShopAddItem(id, 'I0E1:0', sets + staff + cloth)
-    ItemAddComponents('I0E1:0', "I09Z I09Z I09Z I09Z I0A8 I0A8 I0A8")
+    add_recipe(town_smith, {item = 'I0E1:0', price = {platinum = 75, crystal = 30}, categories = sets + staff + cloth,
+        components = "I09Z I09Z I09Z I09Z I0A8 I0A8 I0A8"})
 
     -- dimensional components
-    ShopAddItem(id, 'I0AO:0', sword)
-    ShopAddItem(id, 'I0AQ:0', heavy)
-    ShopAddItem(id, 'I0AT:0', dagger)
-    ShopAddItem(id, 'I0AR:0', bow)
-    ShopAddItem(id, 'I0AW:0', staff)
-    ShopAddItem(id, 'I0AY:0', plate)
-    ShopAddItem(id, 'I0B0:0', fullplate)
-    ShopAddItem(id, 'I0B2:0', leather)
-    ShopAddItem(id, 'I0B3:0', cloth)
+    ShopAddItem(town_smith, 'I0AO:0', sword)
+    ShopAddItem(town_smith, 'I0AQ:0', heavy)
+    ShopAddItem(town_smith, 'I0AT:0', dagger)
+    ShopAddItem(town_smith, 'I0AR:0', bow)
+    ShopAddItem(town_smith, 'I0AW:0', staff)
+    ShopAddItem(town_smith, 'I0AY:0', plate)
+    ShopAddItem(town_smith, 'I0B0:0', fullplate)
+    ShopAddItem(town_smith, 'I0B2:0', leather)
+    ShopAddItem(town_smith, 'I0B3:0', cloth)
 
     -- dimensional sets
     -- sword
-    SetItemPrice('I0CG:0', {platinum = 135, crystal = 55})
-    ShopAddItem(id, 'I0CG:0', sets + sword + plate)
-    ItemAddComponents('I0CG:0', "I0AO I0AO I0AO I0AO I0AY I0AY I0AQ")
+    add_recipe(town_smith, {item = 'I0CG:0', price = {platinum = 135, crystal = 55}, categories = sets + sword + plate,
+        components = "I0AO I0AO I0AO I0AO I0AY I0AY I0AQ"})
     -- heavy
-    SetItemPrice('I0FH:0', {platinum = 135, crystal = 55})
-    ShopAddItem(id, 'I0FH:0', sets + heavy + fullplate)
-    ItemAddComponents('I0FH:0', "I0B0 I0B0 I0B0 I0AQ I0AQ I0AQ I0AY")
+    add_recipe(town_smith, {item = 'I0FH:0', price = {platinum = 135, crystal = 55}, categories = sets + heavy + fullplate,
+        components = "I0B0 I0B0 I0B0 I0AQ I0AQ I0AQ I0AY"})
     -- dagger
-    SetItemPrice('I0CI:0', {platinum = 135, crystal = 55})
-    ShopAddItem(id, 'I0CI:0', sets + dagger + leather)
-    ItemAddComponents('I0CI:0', "I0AT I0AT I0AT I0AT I0B2 I0B2 I0B2")
+    add_recipe(town_smith, {item = 'I0CI:0', price = {platinum = 135, crystal = 55}, categories = sets + dagger + leather,
+        components = "I0AT I0AT I0AT I0AT I0B2 I0B2 I0B2"})
     -- bow
-    SetItemPrice('I0FI:0', {platinum = 135, crystal = 55})
-    ShopAddItem(id, 'I0FI:0', sets + bow + leather)
-    ItemAddComponents('I0FI:0', "I0AR I0AR I0AR I0AR I0B2 I0B2 I0B2")
+    add_recipe(town_smith, {item = 'I0FI:0', price = {platinum = 135, crystal = 55}, categories = sets + bow + leather,
+        components = "I0AR I0AR I0AR I0AR I0B2 I0B2 I0B2"})
     -- staff
-    SetItemPrice('I0FZ:0', {platinum = 135, crystal = 55})
-    ShopAddItem(id, 'I0FZ:0', sets + staff + cloth)
-    ItemAddComponents('I0FZ:0', "I0AW I0AW I0AW I0AW I0B3 I0B3 I0B3")
+    add_recipe(town_smith, {item = 'I0FZ:0', price = {platinum = 135, crystal = 55}, categories = sets + staff + cloth,
+        components = "I0AW I0AW I0AW I0AW I0B3 I0B3 I0B3"})
     -- Eclipse components and sets (one progression step above Dimensionals).
-    ShopAddItem(id, 'I0OL:0', sword)
-    ShopAddItem(id, 'I0OM:0', heavy)
-    ShopAddItem(id, 'I0ON:0', dagger)
-    ShopAddItem(id, 'I0OO:0', bow)
-    ShopAddItem(id, 'I0OP:0', staff)
-    ShopAddItem(id, 'I0OQ:0', plate)
-    ShopAddItem(id, 'I0OR:0', fullplate)
-    ShopAddItem(id, 'I0OS:0', leather)
-    ShopAddItem(id, 'I0OT:0', cloth)
+    ShopAddItem(town_smith, 'I0OL:0', sword)
+    ShopAddItem(town_smith, 'I0OM:0', heavy)
+    ShopAddItem(town_smith, 'I0ON:0', dagger)
+    ShopAddItem(town_smith, 'I0OO:0', bow)
+    ShopAddItem(town_smith, 'I0OP:0', staff)
+    ShopAddItem(town_smith, 'I0OQ:0', plate)
+    ShopAddItem(town_smith, 'I0OR:0', fullplate)
+    ShopAddItem(town_smith, 'I0OS:0', leather)
+    ShopAddItem(town_smith, 'I0OT:0', cloth)
     for _, key in ipairs({'I0OY:0', 'I0OZ:0', 'I0NX:0', 'I0NY:0', 'I0NZ:0'}) do
         SetItemPrice(key, {platinum = 225, crystal = 90})
     end
-    ShopAddItem(id, 'I0OY:0', sets + sword + plate)
+    ShopAddItem(town_smith, 'I0OY:0', sets + sword + plate)
     ItemAddComponents('I0OY:0', 'I0OL I0OL I0OL I0OL I0OQ I0OQ I0OM')
-    ShopAddItem(id, 'I0OZ:0', sets + heavy + fullplate)
+    ShopAddItem(town_smith, 'I0OZ:0', sets + heavy + fullplate)
     ItemAddComponents('I0OZ:0', 'I0OR I0OR I0OR I0OM I0OM I0OM I0OQ')
-    ShopAddItem(id, 'I0NX:0', sets + dagger + leather)
+    ShopAddItem(town_smith, 'I0NX:0', sets + dagger + leather)
     ItemAddComponents('I0NX:0', 'I0ON I0ON I0ON I0ON I0OS I0OS I0OS')
-    ShopAddItem(id, 'I0NY:0', sets + bow + leather)
+    ShopAddItem(town_smith, 'I0NY:0', sets + bow + leather)
     ItemAddComponents('I0NY:0', 'I0OO I0OO I0OO I0OO I0OS I0OS I0OS')
-    ShopAddItem(id, 'I0NZ:0', sets + staff + cloth)
+    ShopAddItem(town_smith, 'I0NZ:0', sets + staff + cloth)
     ItemAddComponents('I0NZ:0', 'I0OP I0OP I0OP I0OP I0OT I0OT I0OT')
 
     -- cheese shield
-    -- call ShopAddItem(id2, 'I01Y:0', misc)
-    SetItemPrice('I038:0', 100)
-    ShopAddItem(id2, 'I038:0', misc)
-    ItemAddComponents('I038:0', "I01Y")
+    -- call ShopAddItem(reclusive_smith, 'I01Y:0', misc)
+    add_recipe(reclusive_smith, {item = 'I038:0', price = 100, categories = misc,
+        components = "I01Y"})
 
     -- hydra weapons
     SetItemPrice('I02N:0', 5000)
@@ -642,11 +589,11 @@ OnInit.final("Recipe", function(Require)
     SetItemPrice('I06Y:0', 5000)
     SetItemPrice('I070:0', 5000)
     SetItemPrice('I071:0', 5000)
-    ShopAddItem(id2, 'I02N:0', sword)
-    ShopAddItem(id2, 'I072:0', heavy)
-    ShopAddItem(id2, 'I06Y:0', dagger)
-    ShopAddItem(id2, 'I070:0', bow)
-    ShopAddItem(id2, 'I071:0', staff)
+    ShopAddItem(reclusive_smith, 'I02N:0', sword)
+    ShopAddItem(reclusive_smith, 'I072:0', heavy)
+    ShopAddItem(reclusive_smith, 'I06Y:0', dagger)
+    ShopAddItem(reclusive_smith, 'I070:0', bow)
+    ShopAddItem(reclusive_smith, 'I071:0', staff)
 
     ItemAddComponents('I02N:0', "I07N")
     ItemAddComponents('I072:0', "I07N")
@@ -655,21 +602,20 @@ OnInit.final("Recipe", function(Require)
     ItemAddComponents('I071:0', "I07N")
 
     -- iron golem fist
-    -- call ShopAddItem(id2, 'I02Q:0', misc)
+    -- call ShopAddItem(reclusive_smith, 'I02Q:0', misc)
 
-    SetItemPrice('I046:0', 75000)
-    ShopAddItem(id2, 'I046:0', misc)
-    ItemAddComponents('I046:0', "I02Q I02Q I02Q I02Q I02Q I02Q")
+    add_recipe(reclusive_smith, {item = 'I046:0', price = 75000, categories = misc,
+        components = "I02Q I02Q I02Q I02Q I02Q I02Q"})
 
     -- dragon armor
     SetItemPrice('I048:0', 10000)
     SetItemPrice('I02U:0', 10000)
     SetItemPrice('I064:0', 10000)
     SetItemPrice('I02P:0', 10000)
-    ShopAddItem(id2, 'I048:0', plate)
-    ShopAddItem(id2, 'I02U:0', fullplate)
-    ShopAddItem(id2, 'I064:0', leather)
-    ShopAddItem(id2, 'I02P:0', cloth)
+    ShopAddItem(reclusive_smith, 'I048:0', plate)
+    ShopAddItem(reclusive_smith, 'I02U:0', fullplate)
+    ShopAddItem(reclusive_smith, 'I064:0', leather)
+    ShopAddItem(reclusive_smith, 'I02P:0', cloth)
 
     ItemAddComponents('I048:0', "I05Z I05Z I056")
     ItemAddComponents('I02U:0', "I05Z I05Z I056")
@@ -682,11 +628,11 @@ OnInit.final("Recipe", function(Require)
     SetItemPrice('I02S:0', 10000)
     SetItemPrice('I032:0', 10000)
     SetItemPrice('I065:0', 10000)
-    ShopAddItem(id2, 'I033:0', sword)
-    ShopAddItem(id2, 'I0BZ:0', heavy)
-    ShopAddItem(id2, 'I02S:0', dagger)
-    ShopAddItem(id2, 'I032:0', bow)
-    ShopAddItem(id2, 'I065:0', staff)
+    ShopAddItem(reclusive_smith, 'I033:0', sword)
+    ShopAddItem(reclusive_smith, 'I0BZ:0', heavy)
+    ShopAddItem(reclusive_smith, 'I02S:0', dagger)
+    ShopAddItem(reclusive_smith, 'I032:0', bow)
+    ShopAddItem(reclusive_smith, 'I065:0', staff)
 
     ItemAddComponents('I033:0', "I04X I04X I056")
     ItemAddComponents('I0BZ:0', "I04X I04X I056")
@@ -699,10 +645,10 @@ OnInit.final("Recipe", function(Require)
     SetItemPrice('I00X:0', {crystal = 1})
     SetItemPrice('I0N5:0', {crystal = 1})
     SetItemPrice('I0N6:0', {crystal = 1})
-    ShopAddItem(id2, 'I0N4:0', plate)
-    ShopAddItem(id2, 'I00X:0', fullplate)
-    ShopAddItem(id2, 'I0N5:0', leather)
-    ShopAddItem(id2, 'I0N6:0', cloth)
+    ShopAddItem(reclusive_smith, 'I0N4:0', plate)
+    ShopAddItem(reclusive_smith, 'I00X:0', fullplate)
+    ShopAddItem(reclusive_smith, 'I0N5:0', leather)
+    ShopAddItem(reclusive_smith, 'I0N6:0', cloth)
 
     ItemAddComponents('I0N4:0', "I04Q")
     ItemAddComponents('I00X:0', "I04Q")
@@ -715,11 +661,11 @@ OnInit.final("Recipe", function(Require)
     SetItemPrice('I020:0', {crystal = 1})
     SetItemPrice('I016:0', {crystal = 1})
     SetItemPrice('I0AK:0', {crystal = 1})
-    ShopAddItem(id2, 'I03F:0', sword)
-    ShopAddItem(id2, 'I04S:0', heavy)
-    ShopAddItem(id2, 'I020:0', dagger)
-    ShopAddItem(id2, 'I016:0', bow)
-    ShopAddItem(id2, 'I0AK:0', staff)
+    ShopAddItem(reclusive_smith, 'I03F:0', sword)
+    ShopAddItem(reclusive_smith, 'I04S:0', heavy)
+    ShopAddItem(reclusive_smith, 'I020:0', dagger)
+    ShopAddItem(reclusive_smith, 'I016:0', bow)
+    ShopAddItem(reclusive_smith, 'I0AK:0', staff)
 
     ItemAddComponents('I03F:0', "I04Q")
     ItemAddComponents('I04S:0', "I04Q")
@@ -728,76 +674,57 @@ OnInit.final("Recipe", function(Require)
     ItemAddComponents('I0AK:0', "I04Q")
 
     -- chaotic necklace
-    SetItemPrice('I050:0', {platinum = 10, crystal = 10})
-    ShopAddItem(id2, 'I050:0', misc)
-    ItemAddComponents('I050:0', "I04Z I04Z I04Z I04Z I04Z I04Z")
+    add_recipe(reclusive_smith, {item = 'I050:0', price = {platinum = 10, crystal = 10}, categories = misc,
+        components = "I04Z I04Z I04Z I04Z I04Z I04Z"})
 
     -- drum of war
-    SetItemPrice('I0NJ:0', 100000)
-    ShopAddItem(id2, 'I0NJ:0', sets + misc)
-    ItemAddComponents('I0NJ:0', "I04J I00H")
+    add_recipe(reclusive_smith, {item = 'I0NJ:0', price = 100000, categories = sets + misc,
+        components = "I04J I00H"})
 
     -- demon golem fist
-    SetItemPrice('I0OF:0', 100000)
-    ShopAddItem(id2, 'I0OF:0', misc)
-    ItemAddComponents('I0OF:0', "I046 I04Q")
+    add_recipe(reclusive_smith, {item = 'I0OF:0', price = 100000, categories = misc,
+        components = "I046 I04Q"})
 
     -- chaos shield
-    SetItemPrice('I01J:0', 1000000)
-    ShopAddItem(id2, 'I01J:0', misc)
-    ItemAddComponents('I01J:0', "I0BY I09Y I0BX:5 I0AI I0AH I08N")
+    add_recipe(reclusive_smith, {item = 'I01J:0', price = 1000000, categories = misc,
+        components = "I0BY I09Y I0BX:5 I0AI I0AH I08N"})
 
     -- absolute items
-    SetItemPrice('I0NA:0', 50000)
-    ShopAddItem(id2, 'I0NA:0', fullplate)
-    ItemAddComponents('I0NA:0', "I02U I0N9 I0N9")
+    add_recipe(reclusive_smith, {item = 'I0NA:0', price = 50000, categories = fullplate,
+        components = "I02U I0N9 I0N9"})
 
-    SetItemPrice('I0NB:0', 50000)
-    ShopAddItem(id2, 'I0NB:0', heavy)
-    ItemAddComponents('I0NB:0', "I033 I0N8 I0N8")
+    add_recipe(reclusive_smith, {item = 'I0NB:0', price = 50000, categories = heavy,
+        components = "I033 I0N8 I0N8"})
 
-    SetItemPrice('I0NC:0', 50000)
-    ShopAddItem(id2, 'I0NC:0', bow)
-    ItemAddComponents('I0NC:0', "I032 I0N7 I0N7")
+    add_recipe(reclusive_smith, {item = 'I0NC:0', price = 50000, categories = bow,
+        components = "I032 I0N7 I0N7"})
 
-    SetItemPrice('I0ND:0', 50000)
-    ShopAddItem(id2, 'I0ND:0', dagger)
-    ItemAddComponents('I0ND:0', "I02S I0N7 I0N7")
+    add_recipe(reclusive_smith, {item = 'I0ND:0', price = 50000, categories = dagger,
+        components = "I02S I0N7 I0N7"})
 
-    SetItemPrice('I0NE:0', 50000)
-    ShopAddItem(id2, 'I0NE:0', staff)
-    ItemAddComponents('I0NE:0', "I065 I0N7 I0N8")
+    add_recipe(reclusive_smith, {item = 'I0NE:0', price = 50000, categories = staff,
+        components = "I065 I0N7 I0N8"})
 
-    SetItemPrice('I0NF:0', 50000)
-    ShopAddItem(id2, 'I0NF:0', sword)
-    ItemAddComponents('I0NF:0', "I0BZ I0N8 I0N8")
+    add_recipe(reclusive_smith, {item = 'I0NF:0', price = 50000, categories = sword,
+        components = "I0BZ I0N8 I0N8"})
 
-    SetItemPrice('I0NI:0', 50000)
-    ShopAddItem(id2, 'I0NI:0', cloth)
-    ItemAddComponents('I0NI:0', "I02P I0N9 I0N9")
+    add_recipe(reclusive_smith, {item = 'I0NI:0', price = 50000, categories = cloth,
+        components = "I02P I0N9 I0N9"})
 
-    SetItemPrice('I0NG:0', 50000)
-    ShopAddItem(id2, 'I0NG:0', plate)
-    ItemAddComponents('I0NG:0', "I048 I0N9 I0N9")
+    add_recipe(reclusive_smith, {item = 'I0NG:0', price = 50000, categories = plate,
+        components = "I048 I0N9 I0N9"})
 
-    SetItemPrice('I0NH:0', 50000)
-    ShopAddItem(id2, 'I0NH:0', leather)
-    ItemAddComponents('I0NH:0', "I064 I0N9 I0N9")
+    add_recipe(reclusive_smith, {item = 'I0NH:0', price = 50000, categories = leather,
+        components = "I064 I0N9 I0N9"})
 
     -- Forgotten sockets use logical component identities. The native handle
     -- behind a runtime item must never decide which material a recipe sees.
-    SetItemPrice('I0O1:0', {platinum = 75, crystal = 30})
-    ShopAddItem(id2, 'I0O1:0', misc)
-    ItemAddComponents('I0O1:0',
-                      "@mineral_ironstone @mineral_ironstone @mineral_ironstone @mineral_prismatic_ore @mineral_prismatic_ore @mineral_forgotten_crystal @heart_of_the_forgotten:8")
+    add_recipe(reclusive_smith, {item = 'I0O1:0', price = {platinum = 75, crystal = 30}, categories = misc,
+        components = "@mineral_ironstone @mineral_ironstone @mineral_ironstone @mineral_prismatic_ore @mineral_prismatic_ore @mineral_forgotten_crystal @heart_of_the_forgotten:8"})
 
-    SetItemPrice('I0OB:0', {platinum = 75, crystal = 30})
-    ShopAddItem(id2, 'I0OB:0', misc)
-    ItemAddComponents('I0OB:0',
-                      "@mineral_ironstone @mineral_prismatic_ore @mineral_prismatic_ore @mineral_prismatic_ore @mineral_forgotten_crystal @mineral_forgotten_crystal @heart_of_the_forgotten:8")
+    add_recipe(reclusive_smith, {item = 'I0OB:0', price = {platinum = 75, crystal = 30}, categories = misc,
+        components = "@mineral_ironstone @mineral_prismatic_ore @mineral_prismatic_ore @mineral_prismatic_ore @mineral_forgotten_crystal @mineral_forgotten_crystal @heart_of_the_forgotten:8"})
 
-    SetItemPrice('I0CH:0', {platinum = 75, crystal = 30})
-    ShopAddItem(id2, 'I0CH:0', misc)
-    ItemAddComponents('I0CH:0',
-                      "@mineral_ironstone @mineral_ironstone @mineral_prismatic_ore @mineral_prismatic_ore @mineral_forgotten_crystal @mineral_forgotten_crystal @heart_of_the_forgotten:8")
+    add_recipe(reclusive_smith, {item = 'I0CH:0', price = {platinum = 75, crystal = 30}, categories = misc,
+        components = "@mineral_ironstone @mineral_ironstone @mineral_prismatic_ore @mineral_prismatic_ore @mineral_forgotten_crystal @mineral_forgotten_crystal @heart_of_the_forgotten:8"})
 end, Debug and Debug.getLine())
