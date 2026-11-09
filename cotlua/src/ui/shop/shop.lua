@@ -1227,6 +1227,9 @@ OnInit.final("Shop", function(Require)
                     if quote.reason == "range" then
                         DisplayTimedTextToPlayer(p, 0, 0, 5.,
                             "|cffff5555You are too far away from this shop.|r")
+                    elseif quote.reason == "delivery" then
+                        DisplayTimedTextToPlayer(p, 0, 0, 5.,
+                            "|cffff5555" .. quote.label .. "|r")
                     end
                     local sound = quote.reason == "currency"
                         and self.noGold[GetPlayerRace(p)] or self.error

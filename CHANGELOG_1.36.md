@@ -81,6 +81,7 @@ Verification notes and remaining editorial checks are kept in
 - Added a Damage Log and improved reward notifications.
 - Added an on-screen tracker for active repeatable kill quests.
 - Added a new shop interface for buying and crafting. Crafting and upgrading can use items from all 24 inventory/backpack slots.
+- Failed shop item creation or delivery now leaves currency, crafting components, and stock unchanged. Crafting can use slots freed by its components, and purchased stacks use their available capacity before overflowing onto the ground.
 - Allied heroes, summons, and selected enemy units/bosses display their skills and cooldowns.
 - Holding Left Alt displays spellboost ranges and applicable item stat/effect ranges.
 - Improved shield feedback at the hero portrait.

@@ -345,6 +345,7 @@
             if native_metadata[id] then return native_metadata[id] end
             -- Prime immutable OE data once per rawcode, never from local hover.
             local sample = NativeCreateItem(id, 30000., 30000.)
+            if not sample then return nil end
             local value = {
                 charges = GetItemCharges(sample),
                 automatic = BlzGetItemBooleanField(sample, ITEM_BF_USE_AUTOMATICALLY_WHEN_ACQUIRED),
@@ -489,12 +490,17 @@
             local record = record_depth > 0 and type(id) ~= "userdata"
             local info = record and metadata(id) or nil
             if record then
+                if not info then return nil end
                 itm = nil
             elseif type(id) ~= "userdata" then
                 itm = NativeCreateItem(id, x or 30000., y or 30000.)
             elseif Item[itm] then
                 return Item[itm]
             end
+
+            -- Native allocation can fail. Do not build a live wrapper, trigger
+            -- or synchronized identity around a missing item handle.
+            if not record and not itm then return nil end
 
             local item_id = record and id or GetItemTypeId(itm)
             next_sync_id = next_sync_id + 1
@@ -1302,8 +1308,9 @@
 
         ---@param itm Item
         ---@param ignore Item?
+        ---@param inventory Item[]?
         ---@return boolean, string?
-        local function is_item_limited(itm, ignore)
+        local function is_item_limited(itm, ignore, inventory)
             local candidates = {itm}
             local has_limit = requires_unique_copy(itm)
             for _, socket in ipairs(itm.sockets or {}) do
@@ -1313,7 +1320,7 @@
 
             if not has_limit then return false end
 
-            local items = Profile[itm.pid].hero.items
+            local items = inventory or Profile[itm.pid].hero.items
 
             for i = 1, 6 do
                 local itm2 = items[i]
@@ -1412,9 +1419,10 @@
         ---@param self Item
         ---@param slot integer
         ---@param ignore Item?
+        ---@param inventory Item[]? Intended final slots, for crafting validation.
         ---@return boolean
         ---@return string? err
-        function ValidateItemSlot(self, slot, ignore)
+        function ValidateItemSlot(self, slot, ignore, inventory)
             if is_item_bound(self, self.pid) and SAVE_TABLE.KEY_ITEMS[self.id] then
                 return false, "This item is bound to " ..
                            User[self.owner].nameColored .. "."
@@ -1432,7 +1440,7 @@
             local lvl = GetHeroLevel(Hero[self.pid])
 
             if slot <= BACKPACK_INDEX - 1 then
-                local limited, err = is_item_limited(self, ignore)
+                local limited, err = is_item_limited(self, ignore, inventory)
 
                 if lvlreq > lvl then
                     return false,
@@ -1966,12 +1974,13 @@
             if not suppress_refresh then NotifyItemChanged(self.pid) end
         end
 
-        function thistype:onDestroy()
+        ---@param suppress_refresh boolean? Domain transactions publish one final refresh.
+        function thistype:onDestroy(suppress_refresh)
             if not self.alive then return false end
 
             self.alive = false
 
-            for _, socket in ipairs(self.sockets) do socket:destroy() end
+            for _, socket in ipairs(self.sockets) do socket:destroy(suppress_refresh) end
             self.sockets = {}
 
             if self.sfx then
@@ -1979,7 +1988,7 @@
                 self.sfx = nil
             end
 
-            if self.pid then NotifyItemChanged(self.pid) end
+            if self.pid and not suppress_refresh then NotifyItemChanged(self.pid) end
 
             if LootService and self.loot_id then LootService.detach(self) end
             ItemRuntime.dematerialize(self)
@@ -1993,11 +2002,12 @@
             return true
         end
 
-        function thistype:destroy()
+        ---@param suppress_refresh boolean?
+        function thistype:destroy(suppress_refresh)
             if not self.alive then return false end
 
-            self:drop(30000, 30000, true)
-            return self:onDestroy()
+            self:drop(30000, 30000, true, suppress_refresh)
+            return self:onDestroy(suppress_refresh)
         end
 
         ---@type fun(itm: Item)

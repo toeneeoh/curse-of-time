@@ -5,21 +5,35 @@ The current source review and ordered follow-ups are in
 
 ## RCRAFT — Atomic ordinary purchases and crafting
 
-Status: **Open; recommended next source task**.
+Status: **Source implementation complete; native acceptance pending**.
 
-The ordinary path in `gameplay/shops/transaction.lua` consumes currency and
-components before granting the result, then consumes stock without checking the
-returned item. A nil-grant failure injection confirmed lost inputs/stock with a
-successful quote result. This is a failure-path finding, not a claim normal
-purchases always fail.
+Ordinary purchases now create their result and prepare delivery before spending
+inputs. Placement/uniqueness checks use the post-consumption inventory. Stack
+merges use post-consumption charges; overflow remains owned ground loot, as for
+previous purchases. A rejected creation, native powerup pickup or ground-loot
+registration returns a delivery error without spending currency/components/stock.
+Inventory delivery uses the prevalidated, non-rejecting slot commit shared with
+InventoryService. Fully consumed components are destroyed without intermediate
+inventory notifications; one final notification publishes the completed state.
+Reentrant purchase attempts are rejected while applying a transaction. Virtual
+offers and services retain their existing authority/confirmation behavior.
 
-- Stage/validate output creation or provide rollback preserving exact source
-  items, charges, random rolls, refinements and sockets.
-- Commit currency, components, output placement and stock as one authoritative
-  operation; return an explicit failure without reporting success on grant error.
-- Cover full bags with consumed slots, charged components, creation/placement
-  failure, repeated requests, stock limits and host/guest agreement.
-- Preserve virtual service transactions and their existing final confirmations.
+`test_shop_transactions.lua` executes actual quote/transaction, uniqueness,
+slot-commit and destruction code with mocked allocation/presentation. It covers
+exact input/roll/refinement/socket preservation on creation/delivery failures,
+full bags with freed slots, charged ingredients, merges/overflow, native/logical
+output levels, powerup receipts, currencies, stock exhaustion, repeat/reentrant
+requests, services and matching two-client replay with different native handles.
+The real creation fixture also rejects nil native allocations and metadata
+samples without consuming a synchronized identity. All 91 suites pass on both
+verified number layouts; these host checks do not validate Warcraft UI/native
+behavior or prove live multiplayer agreement.
+
+Native acceptance: purchase/craft with full and partial inventories, charged
+components, socketed/refined gear, limited equipment, logical socketables and
+owned overflow/bundles. Confirm equipped stats and ability carriers update once,
+failure/success feedback matches the result, finite stock cannot oversell, and
+simultaneous host/guest purchases produce identical inventories and balances.
 
 ## RNPC — Shared NPC interaction acceptance
 

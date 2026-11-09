@@ -49,7 +49,8 @@ for _, name in ipairs({'BlzSetItemName','BlzSetItemIconPath','BlzSetItemTooltip'
     'BlzSetItemDescription','BlzSetItemExtendedTooltip','SetItemCharges','SetItemVisible'}) do
     env[name] = function(object) assert(object and objects[object], name .. ' touched a nil/dead handle') end
 end
-NotifyItemChanged = function() end
+local notifications = 0
+NotifyItemChanged = function() notifications = notifications + 1 end
 local delayed = 0
 TQ = {callDelayed = function() delayed = delayed + 1; return delayed end, disableCallback = function() end}
 RuntimeMetrics = {items = {created = 0, destroyed = 0, live = 0, peak = 0}}
@@ -60,7 +61,7 @@ assert(load(section('        local NativeCreateItem = CreateItem', '        ---R
     section('        function ItemRuntime.applyData', '        local backpack_allowed'), 'real creation/materialization', 't', env))()
 assert(load(section('        function Item:cache_stats()', '        local function remove_item_ability'), 'real calculation', 't', env))()
 assert(load(section('        function thistype:update', '        ---@type fun(id: integer, stats:'), 'real presentation', 't', env))()
-assert(load(section('        function thistype:onDestroy()', '\n    end\n\nend, Debug'), 'real destruction', 't', env))()
+assert(load(section('        function thistype:onDestroy(', '\n    end\n\nend, Debug'), 'real destruction', 't', env))()
 Item.drop = function() end
 local a = ItemRuntime.withRecords(ItemRuntime.create, 101, 25, 50, 600)
 local b = ItemRuntime.withRecords(ItemRuntime.create, 101, 25, 50, 600)
@@ -122,6 +123,15 @@ potion:destroy(); assert(RuntimeMetrics.items.live == 0 and not next(objects))
 assert(not pcall(ItemRuntime.withRecords, function() error('factory failure') end))
 local owned = ItemRuntime.create(101)
 assert(owned.obj and owned.trig and not owned.data_only)
+owned.pid = 1
+owned.sockets[1] = ItemRuntime.create(101)
+owned.sockets[1].pid = 1
+local before_notifications = notifications
+owned:destroy(true)
+assert(notifications == before_notifications and not next(objects) and not next(triggers),
+    'Transaction cleanup must suppress parent and socket refreshes')
+owned = ItemRuntime.create(101); owned.pid = 1
 owned:destroy()
+assert(notifications == before_notifications + 1, 'Ordinary destruction must still notify subscribers')
 for _, handle in ipairs(handles) do handle:close() end
 print('PASS (actual Item runtime): one-time OE priming, no native handles/triggers/expiry per ground record, exact roll/state/tooltip preservation through materialization, recursive socket disposal, and error-safe factory scope.')

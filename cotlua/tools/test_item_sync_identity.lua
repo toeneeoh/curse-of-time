@@ -24,6 +24,7 @@ local function client(pid, initial_native_id)
     env.IS_ITEM_DROP = setmetatable({}, {__index = function() return true end})
     env.__jarray = function(value) return setmetatable({}, {__index = function() return value end}) end
     env.CreateItem = function(id)
+        if env.fail_native then return nil end
         -- Real Lua userdata allows the actual existing-handle branch to run.
         local handle = assert(io.open('cotlua/src/gameplay/items/item.lua', 'rb'))
         handles[#handles + 1] = handle
@@ -57,5 +58,12 @@ local unwrapped_guest = guest.CreateItem(2020)
 local a, b = host.ItemRuntime.wrap(unwrapped_host), guest.ItemRuntime.wrap(unwrapped_guest)
 assert(a.sync_id == 4 and b.sync_id == 4, 'First wrap must assign a fresh identity')
 assert(host.ItemRuntime.create(1010).sync_id == 5 and guest.ItemRuntime.create(1010).sync_id == 5)
+for _, peer in ipairs({host, guest}) do
+    peer.fail_native = true
+    assert(peer.ItemRuntime.create(3030) == nil, 'Failed allocation created a wrapper')
+    assert(peer.ItemRuntime.withRecords(peer.ItemRuntime.create, 4040) == nil, 'Failed metadata sample created a record')
+    peer.fail_native = false
+    assert(peer.ItemRuntime.create(1010).sync_id == 6, 'Failed allocation consumed synchronized identity')
+end
 close_host(); close_guest()
 print('PASS: actual item creation assigns synchronized monotonic identities independently of native handles; repeated wraps preserve identity.')

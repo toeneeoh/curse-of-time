@@ -76,7 +76,7 @@ completed refactor. Release acceptance remains in [RELEASE_TASKS.md](RELEASE_TAS
 
 | Priority | Task | Evidence and completion criteria |
 | --- | --- | --- |
-| **P0 — first source fix** | Make ordinary crafting/purchases atomic. | `gameplay/shops/transaction.lua` deducts currency and consumes components before `PlayerAddItemById`, then consumes stock without checking its return. Failure injection returning nil leaves gold at 90/100, consumes the component/stock and reports `can_buy=true`. Stage/validate the result or roll back the exact source items, charges, rolls and sockets. Cover full bags, grant failure, partial stacks and output placement. Keep virtual service transactions separate. |
+| **Completed source follow-up** | Make ordinary crafting/purchases atomic. | Results/destinations are prepared before spending inputs; final-state uniqueness, component charges and stack capacity are validated together. Expected creation/delivery failures preserve exact originals; owned overflow and virtual service confirmations are retained. `test_shop_transactions.lua` covers failures, full bags, stacks, stock, repeat/reentrant requests and two-client replay; see RCRAFT for native acceptance. |
 | **P0 — release gate** | Finish public save/reload and multiplayer acceptance. | Only a cursory native save has been reported. Record changed second save, client restart/load, sparse/maximal inventory/stash/sockets, corrupted records, recovery and host/guest agreement. Do not redesign the working storage format as a substitute for this evidence. |
 | **P0 — release gate** | Implement the explicit production build target. | Root still loads development code that enables beta settings/commands. Physically exclude development modules/commands/assets while preserving shared assets and production diagnostics; inspect the owner's candidate archive and verify guest command rejection. |
 | **P1** | Continue splitting boss lifecycle, encounters and presentation. | Boss threat is now isolated, but `boss.lua` still contains respawns/rewards, nearby-player HUD decisions, teleport ambush and special encounters. Introduce presentation notifications and encounter-specific modules; retain difficulty/drop/targeting tests and native Impossible checks. |
@@ -86,7 +86,7 @@ completed refactor. Release acceptance remains in [RELEASE_TASKS.md](RELEASE_TAS
 | **P2** | Extract item, spell and quest responsibilities incrementally. | Separate item state/stat application/serialization, spell tooltip compilation/dispatch, and quest definitions/progress/rewards. Move one responsibility at a time with frozen catalog/DTO fixtures; do not split merely by file length. |
 | **P2** | Bound shared random sampling and clarify framework filters. | `pickN` retries until it finds enough distinct indexes and cannot finish if asked for more than the pool contains. Define invalid-input behavior and bounded sampling before expanding pools. `framework/wc3/groups.lua` also mixes generic enumeration with Hero/dummy/player gameplay filters; move those policies to gameplay behind compatible wrappers. |
 
-Recommended execution order: atomic crafting next, native persistence/multiplayer
+Recommended execution order: native crafting/persistence/multiplayer
 acceptance and production configuration as the release-critical track, then
 boss/damage separation. Use measured profiles to choose between further UI,
 loot and item-runtime optimization.
