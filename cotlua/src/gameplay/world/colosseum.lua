@@ -125,7 +125,7 @@ OnInit.final("Colosseum", function(Require)
     }
 
     local bosses
-    local players ---@type integer[]
+    local players = {} ---@type integer[]
     local colo_enemies = {} ---@type unit[]
     local wave = 1
     local unit_count = 0
