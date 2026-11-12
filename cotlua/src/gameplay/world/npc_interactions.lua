@@ -79,6 +79,8 @@ OnInit.final('NPCInteractions', function(Require)
                 rows[#rows + 1] = {key = action.key, name = value(action.name, pid, session.npc),
                     icon = value(action.icon, pid, session.npc), available = available ~= false,
                     detail = value(action.detail, pid, session.npc) or '',
+                    -- Currency-indexed presentation only; action handlers own payment.
+                    cost = value(action.cost, pid, session.npc),
                     status = (available == false and status or value(action.detail, pid, session.npc)) or ''}
             end
         end

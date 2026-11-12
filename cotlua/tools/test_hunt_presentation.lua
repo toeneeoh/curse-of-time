@@ -23,12 +23,16 @@ for key, action in pairs(actions) do
     assert(text:find('\nKill ', 1, true) and #text > 100, key .. ': flavor description missing')
     local _, requirements = text:gsub('|cffff0000Level Requirement: |r', '')
     assert(requirements == 1 and not text:find('Requires level', 1, true), key .. ': duplicate old requirement')
+    assert(text:find('|cffff0000Level Requirement: |r', 1, true) == 1,
+        key .. ': level requirement must precede the flavor description')
 end
 assert(actions.hunt_trolls.detail():find('train yourself for stronger foes', 1, true))
 assert(actions.hunt_trolls.available(1) and actions.hunt_trolls.detail():find('|cffff0000Level Requirement: |r1', 1, true),
     'Met troll requirement lost item-style colors')
 assert(actions.hunt_demons.detail():find('demons creating mayhem', 1, true))
 assert(actions.hunt_eclipse.detail():find('Eclipse Reach', 1, true))
+assert(actions.hunt_unbroken.detail():find('|cffff0000Level Requirement: |r29\n', 1, true) == 1)
+assert(actions.hunt_centaurs.detail():find('|cffff0000Level Requirement: |r56\n', 1, true) == 1)
 assert(not actions.hunt_tuskarr.available(1))
 env.Hero[1].level = 3
 assert(actions.hunt_tuskarr.available(1))

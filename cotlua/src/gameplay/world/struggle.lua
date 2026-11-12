@@ -747,6 +747,7 @@ OnInit.final("Struggle", function(Require)
 
     NPCInteractions.add(FourCC('h059'), {key = 'enter_struggle', name = 'Infinite Struggle',
         icon = 'ReplaceableTextures\\CommandButtons\\BTNBirial.blp',
+        detail = 'Challenge endless waves of increasingly powerful enemies. Open entry for 45 seconds; allies within 50 levels of the challenger may join.\nEvery 5 waves, claim your reward or continue. Defeat or fleeing forfeits the unclaimed reward.',
         available = function() return not active, 'Already in progress.' end,
         run = function(pid)
             local player = Player(pid - 1)

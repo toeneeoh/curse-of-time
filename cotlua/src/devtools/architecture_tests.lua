@@ -1994,7 +1994,7 @@ OnInit.final("ArchitectureTests", function(Require)
                 end
                 if values[1] == 'n01F' then
                     local gems = Socketables.getVendorDefinitions()
-                    if #definition.offers ~= #gems + 1 then
+                    if #definition.offers ~= #gems + 2 then
                         return false, "Evil Shopkeeper offer count changed"
                     end
                     local offers = {}
@@ -2010,6 +2010,16 @@ OnInit.final("ArchitectureTests", function(Require)
                             not entry.catalog_visible or entry.catalog_visible() ~= CHAOS_MODE then
                             return false, "Evil Shopkeeper socket gem is invalid: " .. gem.key
                         end
+                    end
+                    local chisel = offers.evil_advanced_chisel
+                    if not chisel or not chisel.virtual or not definition:has(chisel.id) then
+                        return false, "Evil Shopkeeper Advanced Chisel is missing"
+                    end
+                    local chisel_price = chisel:getPrice(1)
+                    if chisel_price[CRYSTAL] ~= Socketables.ADVANCED_CHISEL_PRICE.crystal or
+                        chisel_price[PLATINUM] ~= 0 or not chisel.catalog_visible or
+                        chisel.catalog_visible() ~= CHAOS_MODE or chisel:isAvailable(1) ~= CHAOS_MODE then
+                        return false, "Evil Shopkeeper Advanced Chisel is invalid"
                     end
                     local offer = offers.evil_mystery_epic_flask
                     if not offer then return false, "Evil Shopkeeper flask offer is missing" end

@@ -589,7 +589,7 @@ OnInit.final("Quests", function(Require)
             local npc = chaos == CHAOS and 'h009' or (key == 'hunt_devourers' and 'h03A' or 'h036')
             NPCInteractions.add(FourCC(npc), {key = key, keep_open = true,
                 icon = function() return BlzGetAbilityIcon(id) end,
-                detail = function() return flavor .. '\nKill ' .. kq.goal .. ' ' .. name .. '.\n' .. requirement end,
+                detail = function() return requirement .. '\n' .. flavor .. '\nKill ' .. kq.goal .. ' ' .. name .. '.' end,
                 name = function()
                     local prefix = kq.status == 'NOT_STARTED' and 'Hunt: ' or kq.status == 'COMPLETE' and 'Claim: ' or ''
                     return prefix .. name .. (kq.status == 'IN_PROGRESS' and (' (' .. kq.count .. '/' .. kq.goal .. ')') or '')

@@ -131,7 +131,7 @@ Other repeatable sources provide useful bounds:
 | Purchase/service | Revised price | Reason |
 | --- | --- | --- |
 | Fixed single-stat gem | 50 platinum + 5 crystals | A dependable fallback with a real cost at Chaos entry; late-game purchases still need a boss resource. |
-| Basic Chisel | 15 platinum | A first socket can be funded before level-190 crystal rewards. The 100-Faction-Point alternative remains. |
+| Basic Chisel | 100 Faction Points | Faction-shop acquisition; the Anvil's former 15-platinum offer was removed on November 12, 2026. |
 | Advanced Chisel | **100 crystals** | Full socketing draws on boss/dungeon progression rather than a few seconds of ordinary farming. |
 | Remove one gem intact | 10 platinum + 5 crystals | Less costly than replacing a valuable gem; the insertion chisel remains consumed. |
 | Refine single-stat gem, attempt 1 | 25 platinum + 3 crystals | A meaningful first attempt, rather than a negligible gold fee. |
@@ -143,7 +143,7 @@ rate. Crystal charges are checked before spending; failed removal refunds all
 currencies. Confirmations display platinum plus crystals.
 
 Six items with three sockets each require six Basic and twelve Advanced Chisels:
-90 platinum and **1,200 crystals**, before purchasing gems or refining. At the
+600 Faction Points and **1,200 crystals**, before purchasing gems or refining. At the
 modeled level-400 Hard route that is about three hours of crystal farming. One
 Advanced Chisel corresponds to one Scarab completion reward.
 

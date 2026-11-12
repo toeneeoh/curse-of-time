@@ -3,6 +3,7 @@ OnInit.final('NPCInteractionView', function(Require)
     Require('NPCInteractions')
     Require('Frames')
     Require('SimpleButton')
+    Require('Currency')
     local N, UI = NPCInteractions, {}
     local current, page, shown = nil, 1, false
     local root = BlzGetOriginFrame(ORIGIN_FRAME_GAME_UI, 0)
@@ -19,6 +20,64 @@ OnInit.final('NPCInteractionView', function(Require)
     local gate = BlzCreateFrameByType('SIMPLEFRAME', 'NPCNativeCommandGate', BlzGetFrameByName('ConsoleUI', 0), '', 0)
     BlzFrameSetParent(commandBar, gate)
     local buttons = {}
+    local function show_cost(button, cost)
+        local changed = false
+        for currency = 0, CURRENCY_COUNT - 1 do
+            if button.costs[currency].amount ~= (cost and cost[currency] or 0) then
+                changed = true
+                break
+            end
+        end
+        if not changed then return end
+        local count = 0
+        for currency = 0, CURRENCY_COUNT - 1 do
+            local cell = button.costs[currency]
+            local amount = cost and cost[currency] or 0
+            cell.amount = amount
+            local visible = amount > 0
+            BlzFrameSetVisible(cell.icon, visible)
+            BlzFrameSetVisible(cell.text, visible)
+            if visible then
+                BlzFrameClearAllPoints(cell.icon)
+                BlzFrameSetPoint(cell.icon, FRAMEPOINT_TOPLEFT, button.cost_frame,
+                    FRAMEPOINT_TOPLEFT, count * .055, 0.)
+                BlzFrameSetText(cell.text, '|cffffcc00' .. amount .. '|r')
+                count = count + 1
+            end
+        end
+        BlzFrameSetVisible(button.cost_frame, count > 0)
+        BlzFrameClearAllPoints(button.nameFrame)
+        BlzFrameSetPoint(button.nameFrame, FRAMEPOINT_BOTTOMLEFT,
+            count > 0 and button.cost_frame or button.tooltip.line, FRAMEPOINT_TOPLEFT, 0., .004)
+    end
+
+    local function prepare_tooltip(button)
+        local tip = button.tooltip
+        -- Grow upwards from the command card, regardless of description length.
+        -- The template's centered body otherwise lets its last lines overlap it.
+        BlzFrameClearAllPoints(tip.tooltip)
+        BlzFrameSetPoint(tip.tooltip, FRAMEPOINT_BOTTOMRIGHT, native[3], FRAMEPOINT_TOPRIGHT, 0., .025)
+        BlzFrameSetVisible(tip.iconFrame, false)
+        BlzFrameSetSize(tip.nameFrame, .275, 0.)
+        BlzFrameClearAllPoints(tip.box)
+        BlzFrameSetPoint(tip.box, FRAMEPOINT_TOPLEFT, tip.nameFrame, FRAMEPOINT_TOPLEFT, -.005, .005)
+        BlzFrameSetPoint(tip.box, FRAMEPOINT_BOTTOMRIGHT, tip.tooltip, FRAMEPOINT_BOTTOMRIGHT, .005, -.005)
+
+        button.cost_frame = BlzCreateFrameByType('FRAME', '', tip.frame, '', 0)
+        BlzFrameSetSize(button.cost_frame, .275, .011)
+        BlzFrameSetPoint(button.cost_frame, FRAMEPOINT_BOTTOMLEFT, tip.line, FRAMEPOINT_TOPLEFT, 0., .004)
+        button.costs = {}
+        for currency = 0, CURRENCY_COUNT - 1 do
+            local icon = BlzCreateFrameByType('BACKDROP', '', button.cost_frame, '', 0)
+            local text = BlzCreateFrameByType('TEXT', '', button.cost_frame, 'ShopTextTemplate', 0)
+            BlzFrameSetSize(icon, .010, .010)
+            BlzFrameSetTexture(icon, CURRENCY_ICON[currency + 1], 0, true)
+            BlzFrameSetSize(text, .042, .011)
+            BlzFrameSetPoint(text, FRAMEPOINT_TOPLEFT, icon, FRAMEPOINT_TOPRIGHT, .003, 0.)
+            button.costs[currency] = {icon = icon, text = text}
+        end
+        show_cost(button)
+    end
     local sound = CreateSound('Sound\\Interface\\MouseClick1.wav', false, false, false, 0, 0, '')
     local function click() if not GetSoundIsPlaying(sound) then StartSound(sound) end end
     local function display(visible)
@@ -57,6 +116,7 @@ OnInit.final('NPCInteractionView', function(Require)
                 -- receiving hover so its requirements remain inspectable.
                 button:enable(action.available)
                 button:setTooltipName(action.name)
+                show_cost(button, action.cost)
                 local text = action.detail
                 if not action.available and action.status ~= '' then
                     local first, last = text:find(action.status, 1, true)
@@ -77,6 +137,7 @@ OnInit.final('NPCInteractionView', function(Require)
             previous:setTooltipName('Previous Page')
             following:setTooltipName('Next Page')
             for _, button in ipairs({previous, following}) do
+                show_cost(button)
                 button:setTooltipText('Page ' .. page .. ' / ' .. pages)
                 button:enable(button.available)
                 button:visible(true)
@@ -111,6 +172,7 @@ OnInit.final('NPCInteractionView', function(Require)
         BlzFrameSetPoint(button.frame, FRAMEPOINT_CENTER, native[index], FRAMEPOINT_CENTER, 0., 0.)
         button.tooltip = FrameAddSimpleTooltip(button.frame, '', '', false)
         button.nameFrame = button.tooltip.nameFrame
+        prepare_tooltip(button)
     end
     N.registerView(UI)
 end, Debug and Debug.getLine())

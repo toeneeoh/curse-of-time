@@ -52,6 +52,12 @@ Actions, range loss and Escape must leave the selected NPC card visible; check
 all five headhunter bounty icons and one item-style requirement line per hunt
 (red label, white value, including the level-one Troll hunt). Locked/out-of-range
 actions must use disabled item-style icons while still showing hover tooltips.
+Check Unbroken (29) and Centaurs (56) requirements above their full flavor text,
+Infinite Struggle's entry/checkpoint description, and that long tooltips grow
+upward without covering the command card. The Anvil must expose exactly Upgrade,
+Unsocket and Refine; Unsocket's 10 Platinum/5 Crystal icon row must not charge
+until final confirmation. Check the 100-Crystal Advanced Chisel at the Evil
+Shopkeeper only during Chaos, and Basic Chisels at faction shops.
 The old object-editor NPC catalog lists still need cleanup; they must remain
 suppressed by the card until that data cleanup is complete.
 

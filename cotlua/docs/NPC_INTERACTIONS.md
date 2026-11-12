@@ -22,7 +22,10 @@ clicks. The native hierarchy stays intact inside the gated bar. See the author's
 Spell View excludes these NPCs so its inspection overlay cannot cover their actions.
 
 Hunt tooltips retain all 23 original quest descriptions alongside the current
-kill goal and level requirement. Hunt and bounty level labels match items:
+kill goal, with the level requirement first (including Unbroken 29 and Centaurs
+56). Tooltips grow upward from above the command card rather than centering
+their bodies over it. Infinite Struggle describes entry, party level range,
+checkpoints and unclaimed-reward loss. Hunt and bounty level labels match items:
 `|cffff0000Level Requirement: |r` followed by the white level value, even when
 the requirement is met. An unavailable reason already in the description is
 not repeated or wrapped in a conflicting color. Unavailable action icons use
@@ -50,7 +53,7 @@ for an item to drop or reading an uninitialized item-data icon field.
 | Boss difficulty selectors | Normal, Hard and Impossible votes |
 | Pre-Chaos portal | Enter the gods' arena or confirm the transition to Chaos |
 | Chaos Merchant | 3 platinum → 1 crystal; 1 crystal → 500,000 gold |
-| Anvil | Upgrade, Basic/Advanced Chisels, unsocket and refine |
+| Anvil | Upgrade, unsocket and refine |
 
 The Scarab guide is now a Medivh unit instead of a Marketplace. Type-bound NPCs
 have their native Sell Items/Sell Units abilities removed after initialization
@@ -90,6 +93,13 @@ Reselecting, deselecting or replacing the hero invalidates stale requests. Share
 rewards still need a shared claim guard, as used by Naga chests. Later dialogs
 retain their own final-state validation. The Anvil reuses ShopQuote and
 ShopTransaction, including authoritative currency checks and existing prices.
+An action's optional currency-indexed `cost` is presentation only; the shared
+tooltip renders nonzero amounts in a horizontal icon row beneath its title.
+Unsocket displays 10 Platinum and 5 Crystals there, while its existing final
+SocketServices confirmation owns payment. Pooled price frames collapse for free
+actions and page controls without allocating frames during local refreshes.
+Basic Chisels remain at faction shops; the Advanced Chisel is a Chaos-only Evil
+Shopkeeper offer for 100 Crystals.
 
 ## Verification
 
@@ -97,11 +107,16 @@ ShopTransaction, including authoritative currency checks and existing prices.
 natives: replay rejection, range/identity/state checks, player isolation,
 instance overrides, all twelve native anchors, twelve-action and paged layouts,
 fixed frame allocation, local-only clicks, persistent disabled range/death states,
-requirement highlighting, native-button restoration and focus release.
+requirement highlighting, upward tooltip anchors, pooled currency rows and
+unchanged-price frame-write suppression, native-button restoration and focus release.
 `test_hunt_presentation.lua` checks all 23 descriptions and live progress text;
 `test_headhunter_quests.lua` also checks all five bounty icons.
 `test_npc_content.lua` exercises actual currency, Naga chest, trainer and Horde
-actions and audits the converted modules for leftover fake-item handlers.
+actions, checks Struggle's entry description and audits the converted modules
+for leftover fake-item handlers. `test_socket_workshop_catalog.lua` runs actual
+catalog registration, NPC rows, quoting and purchases to verify exactly three
+Anvil actions, display-only Unsocket prices, and the Advanced Chisel's Chaos
+visibility, price and failed-grant handling at the Evil Shopkeeper.
 Existing dungeon, Scarab, headhunter, key-quest, PvP and socket suites use the
 new entry points.
 

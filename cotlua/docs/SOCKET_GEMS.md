@@ -8,12 +8,14 @@ The Evil Shopkeeper previously offered eleven pre-Chaos equipment items and a
 for 50 platinum and 5 crystals each during Chaos. They have fixed properties, require level
 175 and cannot be refined. Socketing still uses upgradable equipment targets.
 
-The Anvil retains Upgrade Item and adds Basic Chisels (15 platinum), Advanced
-Chisels (100 crystals), Remove Socket Gem and Refine Socket Gem. Chisels are
-available in Chaos. Each inserts one gem and is consumed only after success.
+The Anvil offers Upgrade Item, Unsocket Gem and Refine Gem. Faction shops sell
+Basic Chisels for 100 Faction Points; the Evil Shopkeeper sells Advanced Chisels
+for 100 crystals during Chaos. Each inserts one gem and is consumed only after success.
 Basic Chisels require an empty item; Advanced Chisels permit sockets one to
 three. Removal returns one gem intact for 10 platinum and 5 crystals, requires a compatible
-free backpack slot and does not return the chisel used for insertion.
+free backpack slot and does not return the chisel used for insertion. Its NPC
+tooltip shows the price in a separate icon row; payment still occurs only after
+the final confirmation.
 
 ## Rolls and acquisition
 
@@ -81,10 +83,9 @@ jewels cost twice as much: 50 platinum/6 crystals initially, up to 500 platinum/
 Gold/platinum charges return exact change; the crystal charge is separate.
 
 Prices were revised against [the source-based earnings audit](SOCKET_ECONOMY_AUDIT.md).
-Basic Chisels remain payable without crystals so first sockets are accessible
-before level-190 boss crystal rewards. The existing 100-Faction-Point Basic
-Chisel offer remains an alternative. Full three-socket gear uses six Basic and
-twelve Advanced Chisels: 90 platinum and 1,200 crystals before the gems themselves.
+Basic Chisels use faction progression rather than crystals. Full three-socket
+gear uses six Basic and twelve Advanced Chisels: 600 Faction Points and 1,200
+crystals before the gems themselves.
 
 The selection UI uses the existing paginated DialogWindow and its keyboard-focus
 handling. Every final operation rechecks the living hero, Anvil range, carried

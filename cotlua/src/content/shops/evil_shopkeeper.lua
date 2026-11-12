@@ -4,6 +4,7 @@ OnInit.final("EvilShopkeeperShop", function(Require)
     Require('PotionService')
     Require('ShopRegistry')
     Require('Socketables')
+    Require('ItemHelpers')
 
     local shop_id = FourCC('n01F')
     CreateShop(shop_id, 1000.)
@@ -72,6 +73,14 @@ OnInit.final("EvilShopkeeperShop", function(Require)
             purchase = function(pid) return Socketables.createVendor(index, pid) end,
         })
     end
+    ShopAddOffer(shop_id, {
+        key = 'evil_advanced_chisel', name = 'Advanced Chisel',
+        icon = 'ReplaceableTextures\\CommandButtons\\BTNChisel.dds',
+        tooltip = 'Insert one gem into equipment with fewer than 3 sockets. Consumed on successful insertion.',
+        categories = gems, catalog_visible = chaos, price = Socketables.ADVANCED_CHISEL_PRICE,
+        availability = function() return CHAOS_MODE, 'AVAILABLE IN CHAOS' end,
+        purchase = function(pid) return PlayerAddItemById(pid, 'I00U:0') ~= nil end,
+    })
     local name, icon, tooltip = PotionService.getChaosDonorPresentation()
     ShopAddOffer(shop_id, {
         key = "evil_mystery_epic_flask",

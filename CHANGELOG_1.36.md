@@ -57,8 +57,8 @@ Verification notes and remaining editorial checks are kept in
 - Added 22 early-Chaos socket gem properties covering attributes, resources, damage, armor, regeneration, movement, evasion, resistances, spell utility, critical stats, attack speed, gold find and drop chance.
 - The Evil Shopkeeper sells fixed single-stat gems for 50 platinum and 5 crystals each during Chaos. Purchased gems cannot be refined.
 - Chaos enemies can drop gems with one or two rolled properties. Two-property jewels have lower individual stat caps, and high rolls are uncommon. Gems require level 175.
-- The Anvil now sells Basic Chisels for 15 platinum and Advanced Chisels for 100 crystals during Chaos. Each chisel inserts one gem; Advanced Chisels allow up to three sockets per item.
-- Added Anvil unsocketing for 10 platinum and 5 crystals per gem. Both items remain intact, and a free backpack slot is required.
+- The Anvil offers Upgrade Item, Unsocket Gem, and Refine Gem. Basic Chisels are sold by faction shops for 100 Faction Points; Advanced Chisels are sold by the Evil Shopkeeper during Chaos for 100 crystals. Each chisel inserts one gem; Advanced Chisels allow up to three sockets per item.
+- Added Anvil unsocketing for 10 platinum and 5 crystals per gem, shown in a separate currency-icon price row. Both items remain intact, and a free backpack slot is required.
 - Added refinement for dropped socket gems. Choose one property to reroll; that choice stays locked to the gem. Rolls can improve or worsen. Single-stat gems cost 25 platinum and 3 crystals times the attempt number, capped at 250 platinum and 30 crystals. Two-stat jewels cost twice as much.
 - Socket gem identities, rolls and refinement history save in inventory, stash and socketed equipment. Chisel and Anvil confirmations now reject stale item or character selections.
 
@@ -327,5 +327,6 @@ Verification notes and remaining editorial checks are kept in
 - Improved town protection against roaming overworld/event enemies.
 - Fixed repeated boss-party scaling accumulating across encounters.
 - Fixed the Colosseum Director menu error before the first ticket is used.
+- Added the missing Infinite Struggle entry description and moved hunt level requirements above the flavor text. NPC tooltips now grow upward above the command card so their final lines remain clear.
 - Fixed Blood Frenzy permanently reducing attack speed when its health cost kills the caster, and prevented repeated buff cleanup after removal.
 - Fixed several item equip, socket, charge, and tooltip inconsistencies.

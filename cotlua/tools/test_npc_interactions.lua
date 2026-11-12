@@ -78,10 +78,12 @@ BlzCreateFrame = function(kind, parent, _, context)
     local f = frame(kind, parent); f.context = context; return f
 end
 BlzCreateFrameByType = function(kind, name, parent) return frame(kind, parent, name) end
-BlzFrameSetPoint = function(f, _, anchor) f.anchor = anchor end
+BlzFrameSetPoint = function(f, point, anchor, relative, x, y)
+    f.anchor, f.point, f.relative, f.x, f.y = anchor, point, relative, x, y
+end
 BlzFrameSetAbsPoint, BlzFrameSetSize, BlzFrameSetLevel, BlzFrameSetScale, BlzFrameSetAllPoints, BlzFrameClearAllPoints =
     function() end, function() end, function() end, function() end, function() end, function() end
-BlzFrameSetVisible = function(f, v) f.visible = v end
+BlzFrameSetVisible = function(f, v) f.visible = v; f.visibility_writes = (f.visibility_writes or 0) + 1 end
 BlzFrameSetEnable = function(f, v) f.enabled = v; f.toggles = (f.toggles or 0) + 1 end
 BlzFrameSetText = function(f, v) f.text = v end
 BlzFrameSetTexture = function(f, v) f.texture = v end
@@ -105,13 +107,17 @@ Condition = function(fn) return fn end
 BlzTriggerRegisterFrameEvent = function(t, f) f.trigger = t end
 TriggerAddCondition = function(t, callback) t.callback = callback end
 FrameAddSimpleTooltip = function(button)
-    button.tooltip = {tooltip = frame('TEXT'), nameFrame = frame('TEXT')}
+    button.tooltip = {frame = frame('Tooltip'), box = frame('Box'), line = frame('Line'),
+        iconFrame = frame('Icon'), tooltip = frame('TEXT'), nameFrame = frame('TEXT')}
     return button.tooltip
 end
 AddToEsc = function(callback) esc = callback end
 BlzSendSyncData = function(prefix, data) packet = data; assert(prefix == 'npc_action') end
 BlzGetTriggerSyncData = function() return packet end
 OnInit.global = OnInit.final
+CURRENCY_COUNT, CURRENCY_ICON = 5, {'gold.dds', 'plat.dds', 'crystal.dds', 'honor.dds', 'faction.dds'}
+FRAMEPOINT_TOPLEFT, FRAMEPOINT_TOPRIGHT = 'TOPLEFT', 'TOPRIGHT'
+FRAMEPOINT_BOTTOMLEFT, FRAMEPOINT_BOTTOMRIGHT, FRAMEPOINT_CENTER = 'BOTTOMLEFT', 'BOTTOMRIGHT', 'CENTER'
 assert(loadfile('cotlua/src/framework/ui/simple_button.lua', 't', env))()
 assert(loadfile('cotlua/src/ui/dialogs/npc_interaction_view.lua', 't', env))()
 events.select(); local count, before, unitMutations = #frames, claimed, mutations
@@ -123,6 +129,12 @@ for _, f in ipairs(frames) do
 end
 assert(#buttons == 12 and card.visible and not gate.visible)
 for index, button in ipairs(buttons) do assert(button.anchor == native[index - 1], 'Button did not use its native command slot') end
+for _, button in ipairs(buttons) do
+    local tip = button.tooltip
+    assert(tip.tooltip.anchor == native[3] and tip.tooltip.point == FRAMEPOINT_BOTTOMRIGHT
+        and tip.tooltip.relative == FRAMEPOINT_TOPRIGHT and tip.tooltip.y == .025,
+        'Tooltip must grow upward above the command card')
+end
 local function visible(f)
     while f do
         if not f.visible then return false end
@@ -197,8 +209,34 @@ assert(mentions == 1 and tooltip == 'Flavor text.\n|cffff0000Level Requirement: 
     'Locked requirement changed the item label/value colors')
 assert(iconTexture(buttons[1]) == 'ReplaceableTextures\\CommandButtonsDisabled\\DISBTNSelectHeroOn.blp' and buttons[1].enabled)
 packet = nil; click(buttons[1]); assert(not packet)
+-- Display prices are separate from action execution: icon rows must show all
+-- currencies, collapse cleanly on another action, and never spend on hover.
+N.add('priced', {key = 'unsocket', name = 'Unsocket Gem', detail = 'Remove one gem intact.',
+    cost = function(pid) assert(pid == 1); return {[1] = 10, [2] = 5} end,
+    run = function() error('Hovering a price must not execute the service') end})
+selected = {id = 'priced', alive = true}; events.select()
+local tip = buttons[1].tooltip
+local priceRow = tip.nameFrame.anchor
+assert(priceRow.kind == 'FRAME' and priceRow.visible and priceRow.anchor == tip.line)
+local rendered = {}
+for _, f in ipairs(frames) do
+    if f.parent == priceRow and f.visible then
+        if f.kind == 'BACKDROP' then rendered[f.texture] = f
+        elseif f.kind == 'TEXT' then rendered[f.text] = f end
+    end
+end
+assert(rendered['plat.dds'] and rendered['crystal.dds'] and not rendered['gold.dds'])
+assert(rendered['|cffffcc0010|r'] and rendered['|cffffcc005|r'] and rendered['plat.dds'].x == 0
+    and rendered['crystal.dds'].x == .055, 'Currency icons/amounts are not a compact horizontal price row')
+assert(tip.tooltip.text == 'Remove one gem intact.')
+local price_writes = rendered['crystal.dds'].visibility_writes
+timers[.25]()
+assert(rendered['crystal.dds'].visibility_writes == price_writes, 'Unchanged NPC prices rewrote currency frames')
 selected = npc
-events.select(); localPlayer = 1; packet = nil; click(buttons[1]); assert(not packet, 'Foreign client sent a click')
+events.select()
+assert(not priceRow.visible and tip.nameFrame.anchor == tip.line and #frames == count,
+    'A free action retained the old price or allocated frames while refreshing')
+localPlayer = 1; packet = nil; click(buttons[1]); assert(not packet, 'Foreign client sent a click')
 localPlayer = 0; selected = {id = 'ordinary_shop'}; events.select(); assert(not N.sessions[1] and gate.visible and not card.visible)
 assert(visible(wrappers[0]) and mouseTarget(1) == wrappers[0], 'Selecting another unit did not restore native input')
 packet = savedPacket; sync.npc_action(); assert(claimed == before + 1, 'Stale menu packet survived reselection')

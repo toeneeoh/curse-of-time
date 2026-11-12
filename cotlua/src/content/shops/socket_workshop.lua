@@ -18,21 +18,11 @@ OnInit.final("SocketWorkshopShop", function(Require)
         tooltip = 'Choose a carried item to upgrade.',
         purchase = function(pid) Town.openUpgrade(pid); return true end,
     })
-    for _, tool in ipairs({{'basic', 'I00K', 'Basic Chisel', Socketables.BASIC_CHISEL_PRICE, 1},
-        {'advanced', 'I00U', 'Advanced Chisel', Socketables.ADVANCED_CHISEL_PRICE, 3}}) do
-        ShopAddOffer(id, {
-            key = 'anvil_' .. tool[1] .. '_chisel', name = tool[3], categories = tools,
-            icon = 'ReplaceableTextures\\CommandButtons\\BTNChisel.dds', price = tool[4],
-            tooltip = 'Insert one gem into equipment with fewer than ' .. tool[5] .. ' sockets. Consumed on successful insertion.',
-            availability = function() return CHAOS_MODE, 'AVAILABLE IN CHAOS' end,
-            purchase = function(pid) return PlayerAddItemById(pid, tool[2] .. ':0') ~= nil end,
-        })
-    end
     for _, operation in ipairs({'unsocket', 'refine'}) do
         ShopAddOffer(id, {
-            key = 'anvil_' .. operation, name = operation == 'unsocket' and 'Remove Socket Gem' or 'Refine Socket Gem', categories = tools,
+            key = 'anvil_' .. operation, name = operation == 'unsocket' and 'Unsocket Gem' or 'Refine Gem', categories = tools,
             icon = 'ReplaceableTextures\\CommandButtons\\BTNShardOfPower.blp',
-            tooltip = operation == 'unsocket' and 'Remove a gem intact for 10 Platinum and 5 Crystals. Requires a free backpack slot.'
+            tooltip = operation == 'unsocket' and 'Remove one socketed gem intact. Requires a free backpack slot. Choose the item and gem, then confirm payment.'
                 or 'Reroll one property on a dropped gem. The first refinement locks that choice. Single-stat gems cost 25 Platinum and 3 Crystals per attempt number, capped at 250 Platinum and 30 Crystals. Two-stat jewels cost twice as much. Rolls may improve or worsen.',
             availability = function(pid) return #SocketServices.getItems(pid, operation) > 0, 'NO ELIGIBLE ITEMS' end,
             purchase = function(pid) return SocketServiceDialogs.open(pid, operation) end,
@@ -43,12 +33,12 @@ OnInit.final("SocketWorkshopShop", function(Require)
     local shop = ShopRegistry.get(id)
     for _, offer in ipairs(shop.offers) do
         NPCInteractions.add(id, {key = offer.key, name = offer.name, icon = offer.icon,
-            detail = function(pid)
-                local cost = offer:getPrice(pid)
-                if cost[CRYSTAL] > 0 then return cost[CRYSTAL] .. ' Crystals' end
-                if cost[PLATINUM] > 0 then return cost[PLATINUM] .. ' Platinum' end
-                return offer:getTooltip(pid)
-            end,
+            detail = function(pid) return offer:getTooltip(pid) end,
+            -- Display only: SocketServices charges the final, revalidated quote.
+            cost = offer.key == 'anvil_unsocket' and {
+                [PLATINUM] = Socketables.UNSOCKET_GOLD // 1000000,
+                [CRYSTAL] = Socketables.UNSOCKET_CRYSTALS,
+            } or nil,
             available = function(pid)
                 local quote = ShopQuote.evaluate(shop, offer, pid)
                 return quote.can_buy, quote.label or (quote.reason == 'currency' and 'Not enough currency.' or nil)

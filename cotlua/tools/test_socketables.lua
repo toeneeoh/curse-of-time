@@ -247,7 +247,9 @@ PlayerAddItemById = function(_, id) granted = id; return {} end
 CHAOS_MODE = false
 source('content/shops/evil_shopkeeper.lua'); source('content/shops/socket_workshop.lua')
 local evil, anvil = ShopRegistry.get(FourCC('n01F')), ShopRegistry.get(FourCC('n006'))
-assert(#evil.offers == 23 and #anvil.offers == 5 and npc_actions.anvil_upgrade and npc_actions.anvil_refine)
+assert(#evil.offers == 24 and #anvil.offers == 3 and npc_actions.anvil_upgrade
+    and npc_actions.anvil_unsocket and npc_actions.anvil_refine)
+assert(not npc_actions.anvil_basic_chisel and not npc_actions.anvil_advanced_chisel)
 
 -- Run the exact in-engine contracts that previously reported false failures.
 local architecture = read('devtools/architecture_tests.lua')
@@ -308,15 +310,18 @@ for index = 1, 22 do
     assert(granted.cached_stats[Socketables.stats[index][3]] == Socketables.stats[index][6], 'Wrong vendor closure/stat')
 end
 assert(anvil.offers[1].purchase(1) and upgrade_calls == 1)
-assert(anvil.offers[2].purchase(1) and granted == 'I00K:0')
-assert(anvil.offers[3].purchase(1) and granted == 'I00U:0')
-assert(anvil.offers[2].price.crystal == nil and anvil.offers[2].price.platinum == 15)
-assert(anvil.offers[3].price.crystal == 100 and anvil.offers[3].price.platinum == nil)
+local advanced = evil.item_by_id['offer:evil_advanced_chisel']
+local advanced_price = advanced.price
+advanced.price = {crystal = 1}
+assert(not evil_check(evil), 'Catalog check accepted an incorrect Advanced Chisel price')
+advanced.price = advanced_price
+assert(advanced.purchase(1) and granted == 'I00U:0')
+assert(advanced.price.crystal == 100 and advanced.price.platinum == nil)
 IsUnitInRange = function() return in_range end
 anvil:setCurrent(1, {})
 Profile[1].hero.items = {}; paired.persistent_state = {}; paired.socketed = false; carry(paired, 9)
 balance[0], balance[1], balance[2] = 500000, 5000, 5000
-assert(anvil.offers[5].purchase(1) and latest.title == 'Choose a gem to refine')
+assert(anvil.item_by_id['offer:anvil_refine'].purchase(1) and latest.title == 'Choose a gem to refine')
 local function click(index)
     local dialog = latest; dialog.callback(dialog, index, dialog.choices[index].data)
 end

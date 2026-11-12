@@ -117,6 +117,23 @@ do
     assert(run(1, gg_unit_n02Q_0382, 'horde_quest') and rewards == 1)
     assert(not run(2, gg_unit_n02Q_0382, 'horde_quest') and rewards == 1, 'Shared key was rewarded twice')
 end
+do
+    local env = environment(); local _ENV = env
+    local source = read('gameplay/world/struggle.lua')
+    local a = assert(source:find("    NPCInteractions.add(FourCC('h059')", 1, true))
+    local b = assert(source:find('    function Struggle.isActive()', a, true))
+    assert(load(source:sub(a, b - 1), 'actual Struggle action', 't', env))()
+    local director = {id = 'h059', alive = true}
+    active = false
+    assert(NPCInteractions.select(1, director))
+    local row = NPCInteractions.rows(1)[1]
+    assert(row.name == 'Infinite Struggle' and row.available and #row.detail > 100)
+    assert(row.detail:find('Every 5 waves', 1, true) and row.detail:find('within 50 levels', 1, true)
+        and row.detail:find('forfeits the unclaimed reward', 1, true), 'Struggle lost its entry/checkpoint tooltip')
+    active = true
+    row = NPCInteractions.rows(1)[1]
+    assert(not row.available and row.status == 'Already in progress.' and #row.detail > 100)
+end
 -- The complete migration leaves item lookup only for genuine pickup effects.
 for _, path in ipairs({'gameplay/world/quests.lua', 'gameplay/economy/currency.lua', 'gameplay/world/training.lua',
     'gameplay/world/colosseum.lua', 'gameplay/world/struggle.lua', 'gameplay/world/boss.lua', 'gameplay/world/chaos.lua',
