@@ -8,6 +8,7 @@ OnInit.final("Hotkeys", function(Require)
     Require('Users')
     Require('Variables')
     Require('Mouse')
+    Require('NPCInteractions')
 
     local hotkey_functions
     local changing_keybinds = {}
@@ -368,6 +369,13 @@ OnInit.final("Hotkeys", function(Require)
                 register_key_binding(pid, key_string, changing_keybinds[pid].func)
             end
             changing_keybinds[pid] = nil
+            return false
+        end
+
+        -- Grid actions use the same synchronized request as pointer clicks.
+        -- Session-based consumption is identical on all clients; the view's
+        -- local page, modal state and hover must not affect gameplay routing.
+        if meta == 0 and NPCInteractions.handleHotkey(pid, key_string, is_down) then
             return false
         end
 

@@ -32,11 +32,12 @@ OnInit.final('NagaDungeon', function(Require)
         thistype.chest = nil
 
         NPCInteractions.add(FourCC('n01K'), {key = 'assemble_naga', name = 'Ancient Naga Dungeon',
+            level_requirement = thistype.level,
             icon = 'ReplaceableTextures\\CommandButtons\\BTNNagaSeaWitch.blp',
             detail = 'Assemble an expedition.',
             available = function(pid)
                 if thistype.started then return false, 'In progress.' end
-                return thistype:isEligible(pid), 'Requires level ' .. thistype.level .. ' and a nearby hero.'
+                return thistype:isEligible(pid), 'Move closer to the entrance.'
             end,
             run = function(pid) thistype:queue(pid) end})
 

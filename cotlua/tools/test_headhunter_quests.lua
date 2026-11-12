@@ -8,7 +8,17 @@ env.FourCC = function(id) return id end
 env.Hero, env.Unit = {[1] = {}, [2] = {}}, {}
 env.Unit[env.Hero[1]], env.Unit[env.Hero[2]] = {xp_rate = 100}, {xp_rate = 150}
 local actions = {}
-env.NPCInteractions = {add = function(id, action) assert(id == 'h03A'); actions[action.key] = action end}
+env.OnInit = {final = function(_, f) f(function() end) end}
+env.UnitAlive, env.IsUnitHidden, env.IsUnitInRange = function() return true end, function() return false end, function() return true end
+env.GetUnitTypeId = function(unit) return unit.id end
+env.UnitRemoveAbility, env.RegisterPlayerUnitEvent, env.SyncCallback = function() end, function() end, function() end
+env.TimerQueue = {callDelayed = function() end}
+assert(loadfile('cotlua/src/gameplay/world/npc_interactions.lua', 't', env))()
+local add = env.NPCInteractions.add
+env.NPCInteractions.add = function(id, action)
+    assert(id == 'h03A'); actions[action.key] = action
+    return add(id, action)
+end
 local level, heads, rewards, xp, messages = 50, {}, {}, {}, {}
 env.Player = function(id) return id end
 env.GetHeroLevel = function() return level end
@@ -32,16 +42,18 @@ local function give_head(pid, id)
     heads[pid][id] = head
 end
 local function turn_in(id, pid)
-    actions[id].run(pid)
+    local N = env.NPCInteractions
+    N.select(pid, {id = 'h03A'})
+    return N.execute(pid, N.sessions[pid].serial, N.sessions[pid].revision, id)
 end
 give_head(1, 'I02M')
-level = 49; assert(not actions.ogre_bounty.available(1)); turn_in('ogre_bounty', 1)
+level = 49; assert(not turn_in('ogre_bounty', 1))
 assert(heads[1].I02M and #rewards == 0 and #xp == 0)
 level = 50; turn_in('ogre_bounty', 1)
 assert(not heads[1].I02M and rewards[1][1] == 1 and rewards[1][2] == 'I04C')
 assert(xp[1][2] == 10000)
-turn_in('ogre_bounty', 1)
-assert(#rewards == 1 and #xp == 1 and messages[#messages] == 'You do not have the head.')
+local ok, reason = turn_in('ogre_bounty', 1)
+assert(not ok and reason == 'Bring King of Ogres Head.' and #rewards == 1 and #xp == 1)
 give_head(2, 'I044'); turn_in('hydra_bounty', 2)
 assert(rewards[2][1] == 2 and rewards[2][2] == 'I0F8' and xp[2][2] == 11250)
 give_head(1, 'I05R'); level = 59; turn_in('yeti_bounty', 1)

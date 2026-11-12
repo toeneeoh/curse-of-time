@@ -4,6 +4,7 @@ local _ENV = env
 OnInit = {final = function(_, fn) fn(function() end) end}
 FourCC, Player, GetPlayerId = function(id) return id end, function(id) return id end, function(id) return id end
 Hero = {[1] = {alive = true, near = true}, [2] = {alive = true, near = true}}
+GetHeroLevel = function(hero) return hero.level or 1 end
 UnitAlive, IsUnitHidden = function(u) return u and u.alive end, function(u) return u.hidden == true end
 IsUnitInRange = function(hero) return hero.near end
 GetUnitTypeId, GetUnitName = function(u) return u and u.id or 0 end, function(u) return u.name or u.id end
@@ -81,8 +82,11 @@ BlzCreateFrameByType = function(kind, name, parent) return frame(kind, parent, n
 BlzFrameSetPoint = function(f, point, anchor, relative, x, y)
     f.anchor, f.point, f.relative, f.x, f.y = anchor, point, relative, x, y
 end
-BlzFrameSetAbsPoint, BlzFrameSetSize, BlzFrameSetLevel, BlzFrameSetScale, BlzFrameSetAllPoints, BlzFrameClearAllPoints =
-    function() end, function() end, function() end, function() end, function() end, function() end
+BlzFrameSetAbsPoint, BlzFrameSetLevel, BlzFrameSetAllPoints = function() end, function() end, function() end
+BlzFrameSetSize = function(f, width, height) f.width, f.height = width, height end
+BlzFrameSetScale = function(f, scale) f.scale = scale end
+BlzFrameClearAllPoints = function(f) f.anchor = nil end
+BlzFrameSetTextAlignment = function(f, vertical, horizontal) f.vertical, f.horizontal = vertical, horizontal end
 BlzFrameSetVisible = function(f, v) f.visible = v; f.visibility_writes = (f.visibility_writes or 0) + 1 end
 BlzFrameSetEnable = function(f, v) f.enabled = v; f.toggles = (f.toggles or 0) + 1 end
 BlzFrameSetText = function(f, v) f.text = v end
@@ -118,6 +122,7 @@ OnInit.global = OnInit.final
 CURRENCY_COUNT, CURRENCY_ICON = 5, {'gold.dds', 'plat.dds', 'crystal.dds', 'honor.dds', 'faction.dds'}
 FRAMEPOINT_TOPLEFT, FRAMEPOINT_TOPRIGHT = 'TOPLEFT', 'TOPRIGHT'
 FRAMEPOINT_BOTTOMLEFT, FRAMEPOINT_BOTTOMRIGHT, FRAMEPOINT_CENTER = 'BOTTOMLEFT', 'BOTTOMRIGHT', 'CENTER'
+TEXT_JUSTIFY_TOP, TEXT_JUSTIFY_LEFT = 'TOP', 'LEFT'
 assert(loadfile('cotlua/src/framework/ui/simple_button.lua', 't', env))()
 assert(loadfile('cotlua/src/framework/ui/native_command_card.lua', 't', env))()
 assert(loadfile('cotlua/src/ui/dialogs/npc_interaction_view.lua', 't', env))()
@@ -135,6 +140,8 @@ for _, button in ipairs(buttons) do
     assert(tip.tooltip.anchor == native[3] and tip.tooltip.point == FRAMEPOINT_BOTTOMRIGHT
         and tip.tooltip.relative == FRAMEPOINT_TOPRIGHT and tip.tooltip.y == .025,
         'Tooltip must grow upward above the command card')
+    assert(tip.nameFrame.scale == 1 and tip.nameFrame.width == .275 and tip.nameFrame.horizontal == TEXT_JUSTIFY_LEFT,
+        'Quest title retained the template center alignment or scaled-width spacing')
 end
 local function visible(f)
     while f do
@@ -178,15 +185,37 @@ click(buttons[11]); assert(packet:match('extra_9$'), 'Eleventh command slot disp
 -- All twelve actions fit without a Close button.
 N.add('guide', {key = 'extra_10', name = 'Extra 10', run = function() end})
 events.select(); click(buttons[12]); assert(packet:match('extra_10$'), 'Twelfth slot was reserved for closing')
+for index = 1, 12 do
+    local key = N.GRID_KEYS:sub(index, index)
+    click(buttons[index]); local mouse_packet = packet
+    packet = nil
+    assert(N.handleHotkey(1, key, true) and packet == mouse_packet, key .. ': keyboard action differs from its grid button')
+    assert(names['ContextFrameText' .. buttons[index].context].text == '|cffffcc00' .. key .. '|r')
+    packet = nil
+    assert(N.handleHotkey(1, key, false) and not packet, 'Key release activated a grid action')
+end
+assert(not N.handleHotkey(1, 'B', true) and not N.handleHotkey(1, 'SHIFT+Q', true))
+DialogWindow = {[1] = {}}
+assert(N.handleHotkey(1, 'Q', true) and not packet, 'Grid hotkey activated an action behind a confirmation dialog')
+DialogWindow[1] = nil
+localPlayer = 1
+assert(N.handleHotkey(1, 'Q', true) and not packet, 'Foreign client sent a grid hotkey packet')
+localPlayer = 0
 -- Thirteen actions use ten content slots and Previous/Next.
 N.add('guide', {key = 'extra_11', name = 'Extra 11', run = function() end})
-events.select(); click(buttons[12]); click(buttons[1]); assert(packet:match('extra_9$'), 'Second page dispatched wrong action')
+events.select(); packet = nil
+assert(N.handleHotkey(1, 'V', true) and not packet)
+N.handleHotkey(1, 'Q', true); assert(packet:match('extra_9$'), 'Second-page Q dispatched the wrong action')
+packet = nil; N.handleHotkey(1, 'C', true); assert(not packet)
+N.handleHotkey(1, 'Q', true); assert(packet:match(':claim$'), 'Previous-page C did not restore the first grid')
+click(buttons[12]); click(buttons[1]); assert(packet:match('extra_9$'), 'Second page dispatched wrong action')
 assert(#frames == count, 'Reopening/paging allocated new frames')
 Hero[1].near = false; timers[.25]()
 assert(not gate.visible and card.visible, 'Leaving range exposed the native shop')
 assert(iconTexture(buttons[1]) == 'ReplaceableTextures\\CommandButtonsDisabled\\DISBTNSelectHeroOn.blp' and buttons[1].enabled,
     'Out-of-range button did not use item-style disabled art with hover enabled')
 packet = nil; click(buttons[1]); assert(not packet and buttons[1].tooltip.tooltip.text:find('Move closer to interact.', 1, true), 'Out-of-range action remained usable or lost its requirement')
+assert(N.handleHotkey(1, 'Q', true) and not packet, 'Out-of-range grid shortcut remained usable')
 Hero[1].near = true; timers[.25](); assert(not gate.visible and card.visible)
 assert(iconTexture(buttons[1]) == 'ReplaceableTextures\\CommandButtons\\BTNSelectHeroOn.blp', 'Returning to range did not restore the icon')
 assert(not esc and N.sessions[1] and not gate.visible and card.visible, 'Escape can dismiss the selected NPC card')
@@ -201,15 +230,18 @@ Hero[1] = {alive = true, near = true}; timers[.25]()
 assert(card.visible and not gate.visible and N.sessions[1].serial ~= oldSerial)
 assert(not N.execute(1, oldSerial, 0, 'claim'), 'Rebound hero accepted an old request')
 -- A matching requirement in the body is highlighted rather than appended twice.
-N.add('requirements', {key = 'locked', name = 'Locked hunt', detail = 'Flavor text.\n|cffff0000Level Requirement: |r25',
-    available = function() return false, '|cffff0000Level Requirement: |r25' end, run = function() error('locked action ran') end})
+N.add('requirements', {key = 'locked', name = 'Locked hunt', level_requirement = 25, detail = 'Flavor text.',
+    run = function() error('locked action ran') end})
 selected = {id = 'requirements', alive = true}; events.select()
 local tooltip = buttons[1].tooltip.tooltip.text
 local _, mentions = tooltip:gsub('Level Requirement:', '')
-assert(mentions == 1 and tooltip == 'Flavor text.\n|cffff0000Level Requirement: |r25',
+assert(mentions == 1 and tooltip == '|cffff0000Level Requirement: |r25\nFlavor text.',
     'Locked requirement changed the item label/value colors')
 assert(iconTexture(buttons[1]) == 'ReplaceableTextures\\CommandButtonsDisabled\\DISBTNSelectHeroOn.blp' and buttons[1].enabled)
 packet = nil; click(buttons[1]); assert(not packet)
+Hero[1].level = 25; timers[.25]()
+assert(buttons[1].tooltip.tooltip.text == '|cffff0000Level Requirement: |r25\nFlavor text.',
+    'A met requirement moved or disappeared')
 -- Display prices are separate from action execution: icon rows must show all
 -- currencies, collapse cleanly on another action, and never spend on hover.
 N.add('priced', {key = 'unsocket', name = 'Unsocket Gem', detail = 'Remove one gem intact.',

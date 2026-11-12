@@ -285,11 +285,11 @@ OnInit.final("Chaos", function(Require)
         available = function() return not CHAOS_MODE, 'Unavailable in Chaos.' end,
         run = function(pid) start_god_fight(Player(pid - 1), pid) end})
     NPCInteractions.add(FourCC('n01O'), {key = 'begin_chaos', name = 'Rescind to Darkness',
+        level_requirement = 300,
         icon = 'ReplaceableTextures\\CommandButtons\\BTNDarkPortal.blp',
         detail = 'Changes the world to Chaos for everyone.',
         available = function(pid)
-            return not GodsEnterFlag and not CHAOS_MODE and GetHeroLevel(Hero[pid]) >= 300,
-                'Requires level 300 before entering the portal.'
+            return not GodsEnterFlag and not CHAOS_MODE, 'Enter before the portal is opened.'
         end,
         run = function(pid, npc)
             local hero = Hero[pid]

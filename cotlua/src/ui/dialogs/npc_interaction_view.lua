@@ -52,7 +52,9 @@ OnInit.final('NPCInteractionView', function(Require)
         BlzFrameClearAllPoints(tip.tooltip)
         BlzFrameSetPoint(tip.tooltip, FRAMEPOINT_BOTTOMRIGHT, native[3], FRAMEPOINT_TOPRIGHT, 0., .025)
         BlzFrameSetVisible(tip.iconFrame, false)
+        BlzFrameSetScale(tip.nameFrame, 1.)
         BlzFrameSetSize(tip.nameFrame, .275, 0.)
+        BlzFrameSetTextAlignment(tip.nameFrame, TEXT_JUSTIFY_TOP, TEXT_JUSTIFY_LEFT)
         BlzFrameClearAllPoints(tip.box)
         BlzFrameSetPoint(tip.box, FRAMEPOINT_TOPLEFT, tip.nameFrame, FRAMEPOINT_TOPLEFT, -.005, .005)
         BlzFrameSetPoint(tip.box, FRAMEPOINT_BOTTOMRIGHT, tip.tooltip, FRAMEPOINT_BOTTOMRIGHT, .005, -.005)
@@ -109,7 +111,7 @@ OnInit.final('NPCInteractionView', function(Require)
                 -- Match item buttons: disabled art, with the control still
                 -- receiving hover so its requirements remain inspectable.
                 button:enable(action.available)
-                button:setTooltipName(action.name)
+                button:setTooltipName((action.name or action.key) .. ' (|cffffcc00' .. N.GRID_KEYS:sub(index, index) .. '|r)')
                 show_cost(button, action.cost)
                 local text = action.detail
                 if not action.available and action.status ~= '' then
@@ -128,8 +130,8 @@ OnInit.final('NPCInteractionView', function(Require)
             previous.available, following.available = page > 1, page < pages
             previous:icon('ReplaceableTextures\\CommandButtons\\BTNCycleLeft.blp')
             following:icon('ReplaceableTextures\\CommandButtons\\BTNCycleRight.blp')
-            previous:setTooltipName('Previous Page')
-            following:setTooltipName('Next Page')
+            previous:setTooltipName('Previous Page (|cffffcc00C|r)')
+            following:setTooltipName('Next Page (|cffffcc00V|r)')
             for _, button in ipairs({previous, following}) do
                 show_cost(button)
                 button:setTooltipText('Page ' .. page .. ' / ' .. pages)
@@ -145,25 +147,34 @@ OnInit.final('NPCInteractionView', function(Require)
         current, page = {serial = session.serial, revision = session.revision}, 1
         UI.refresh(pid)
     end
+    function UI.activateSlot(pid, slot)
+        if GetLocalPlayer() ~= Player(pid - 1) or not shown or not current then return false end
+        if DialogWindow and DialogWindow[pid] then return false end
+        local button = buttons[slot]
+        if not button or not button.available then return false end
+        click()
+        if button.key then
+            BlzSendSyncData('npc_action', current.serial .. ':' .. current.revision .. ':' .. button.key)
+        elseif slot == 10 then page = math.max(1, page - 1); UI.refresh(pid)
+        elseif slot == 11 then page = page + 1; UI.refresh(pid)
+        end
+        return false
+    end
     for index = 0, 11 do
         local slot = index
         local button = SimpleButton.create(frame, 'ReplaceableTextures\\CommandButtons\\BTNSelectHeroOn.blp',
             .036, .036, FRAMEPOINT_CENTER, FRAMEPOINT_CENTER, 0., 0., function()
                 local pid = GetPlayerId(GetTriggerPlayer()) + 1
-                if GetLocalPlayer() ~= Player(pid - 1) or not shown or not current then return false end
-                local b = buttons[slot]
-                if not b.available then return false end
-                click()
-                if b.key then
-                    BlzSendSyncData('npc_action', current.serial .. ':' .. current.revision .. ':' .. b.key)
-                elseif slot == 10 then page = math.max(1, page - 1); UI.refresh(pid)
-                elseif slot == 11 then page = page + 1; UI.refresh(pid)
-                end
-                return false
+                return UI.activateSlot(pid, slot)
             end)
         buttons[index] = button
         BlzFrameClearAllPoints(button.frame)
         BlzFrameSetPoint(button.frame, FRAMEPOINT_CENTER, native[index], FRAMEPOINT_CENTER, 0., 0.)
+        BlzFrameClearAllPoints(button.text_frame)
+        BlzFrameSetPoint(button.text_frame, FRAMEPOINT_TOPLEFT, button.frame, FRAMEPOINT_TOPLEFT, .002, -.001)
+        BlzFrameSetSize(button.text_frame, .012, .012)
+        BlzFrameSetTextAlignment(button.text_frame, TEXT_JUSTIFY_TOP, TEXT_JUSTIFY_LEFT)
+        button:text('|cffffcc00' .. N.GRID_KEYS:sub(index + 1, index + 1) .. '|r')
         button.tooltip = FrameAddSimpleTooltip(button.frame, '', '', false)
         button.nameFrame = button.tooltip.nameFrame
         prepare_tooltip(button)

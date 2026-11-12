@@ -55,6 +55,14 @@ do
     AddCurrency = function() awarded = awarded + 1 end
     assert(load(read('content/dungeons/naga.lua'), 'actual Naga dungeon', 't', env))()
     local dungeon, chest = DUNGEON_NAGA, {id = 'h002', alive = true}
+    local entrance = {id = 'n01K', alive = true}
+    assert(NPCInteractions.select(1, entrance))
+    local entrance_row = NPCInteractions.rows(1)[1]
+    assert(not entrance_row.available and entrance_row.detail:find('|cffff0000Level Requirement: |r400\n', 1, true) == 1)
+    Hero[1].level = 400
+    entrance_row = NPCInteractions.rows(1)[1]
+    assert(entrance_row.available and entrance_row.detail:find('|cffff0000Level Requirement: |r400\n', 1, true) == 1)
+    Hero[1].level = 100
     dungeon.players, dungeon.chest, dungeon.floor = {1, 2}, chest, 3
     assert(not run(1, {id = 'h002', alive = true}, 'open_naga_chest'), 'Other chest accepted')
     assert(run(1, chest, 'open_naga_chest') and awarded == 4 and not dungeon.chest)

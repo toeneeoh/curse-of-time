@@ -9,6 +9,14 @@ selected, including after an action or while a service dialog/ready check is
 open. There is no Close button or Escape dismissal. Ordinary merchandise shops
 still open directly.
 
+The twelve slots use **Q W E R / A S D F / Z X C V**, shown on their icons and
+in tooltip titles. When a menu needs pages, C/V are Previous/Next. Grid input
+shares the pointer activation path and synchronized action packet. Held-key
+repeat and key-up do not activate again; disabled actions and active native
+confirmation dialogs send no request. While an NPC remains selected, its
+unmodified grid keys take priority over custom gameplay bindings. Modified
+bindings and key-rebinding dialogs keep their existing precedence.
+
 Leaving interaction range or dying greys out the actions and explains the
 requirement in their tooltips; the card keeps covering the native shop. It uses
 the controller's explicit range checks, including revalidation when a request
@@ -28,11 +36,15 @@ visibility flags: those can outlive a selection even when their ancestors are
 hidden. Its independent frames remain visible while the shared gate suppresses
 the native outer mouse listeners behind them.
 
-Hunt tooltips retain all 23 original quest descriptions alongside the current
-kill goal, with the level requirement first (including Unbroken 29 and Centaurs
-56). Tooltips grow upward from above the command card rather than centering
-their bodies over it. Infinite Struggle describes entry, party level range,
-checkpoints and unclaimed-reward loss. Hunt and bounty level labels match items:
+All mandatory level requirements use the shared `level_requirement` field,
+rendered as the first body line and checked again on execution. This includes
+hunts, headhunter bounties, the Horde, both brother quests, dungeon entrances and
+the Chaos transition. The line remains present when met and is not repeated in
+an unavailable reason. Hunt tooltips retain all 23 original quest descriptions
+and their current kill goals, including Unbroken 29 and Centaurs 56. Titles are
+left-aligned at full width without the template's centered/scaled spacing.
+Tooltips grow upward above the command card. Infinite Struggle describes entry,
+party level range, checkpoints and unclaimed-reward loss. Level labels match items:
 `|cffff0000Level Requirement: |r` followed by the white level value, even when
 the requirement is met. An unavailable reason already in the description is
 not repeated or wrapped in a conflicting color. Unavailable action icons use
@@ -75,18 +87,18 @@ Require('NPCInteractions')
 NPCInteractions.add(FourCC('n02Q'), {
     key = 'example_action', -- stable string, unique within this NPC type
     name = 'Action name',
+    level_requirement = 100,
     icon = 'ReplaceableTextures\\CommandButtons\\BTNTalkToMe.blp',
     detail = 'Short explanation or cost.',
-    available = function(pid, npc)
-        return GetHeroLevel(Hero[pid]) >= 100, 'Requires level 100.'
-    end,
     run = function(pid, npc)
         -- Synchronized gameplay. Revalidate any later confirmation separately.
     end,
 })
 ```
 
-`name`, `icon`, `detail` and optional `visible` accept functions of `(pid, npc)`.
+`name`, `icon`, `detail`, `level_requirement` and optional `visible` accept
+functions of `(pid, npc)`. Put level thresholds in `level_requirement` instead
+of embedding them in descriptions or availability strings.
 `available` returns a boolean and a reason when unavailable. These callbacks
 must be read-only: the local view evaluates them. The default range is 1,000.
 `NPCInteractions.bind(unit, actions, range)` overrides type actions for one unit.
@@ -128,7 +140,16 @@ visibility, price and failed-grant handling at the Evil Shopkeeper.
 Existing dungeon, Scarab, headhunter, key-quest, PvP and socket suites use the
 new entry points.
 
+`test_npc_hotkey_routing.lua` executes the real central key dispatcher and NPC
+routing with separate local clients: all twelve slots, held-key suppression,
+modifier/rebinding precedence, binding restoration after deselection and the
+same shared routing decisions with local-only requests. The pooled-view test
+also covers matching click/keyboard packets, C/V pagination, disabled/modal
+guards, hotkey labels and the corrected title alignment/scale.
+
 Native acceptance is still required: check row/tooltip layout, guide art,
 selection behavior and suppressed native catalogs; exercise each NPC in both
 world phases and simultaneous host/guest clicks, especially a chest claim,
 ticket opening, difficulty vote and Anvil transaction.
+Check grid shortcuts with chat/edit focus, confirmation dialogs, held keys,
+modified/custom bindings, all twelve slots, and repeated C/V page changes.

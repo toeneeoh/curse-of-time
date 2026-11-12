@@ -58,6 +58,11 @@ requirements/cost tooltips, original hunt flavor text, click sounds, focus relea
 selection changes, native button restoration, disabled range/death states, and opening the
 existing service dialogs/ready checks. Native shop buttons must not appear for
 these service NPCs. Verify actual merchandise shops still open normally.
+Check the shared first-line level requirement across hunts, bounties, Horde/
+brother quests, dungeon entrances and Chaos, both below and above the threshold.
+Titles must be left-aligned at full width. Test QWER/ASDF/ZXCV on all twelve
+slots and C/V on paged menus; disabled/modal actions, key-up and held-key repeat
+must not send extra requests. Check chat/edit focus and custom key rebinding.
 Hover and click every occupied slot after repeatedly switching between a hero
 and NPC; the native outer command-button listeners must not intercept input.
 Actions, range loss and Escape must leave the selected NPC card visible; check

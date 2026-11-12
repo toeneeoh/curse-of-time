@@ -5,9 +5,11 @@ OnInit.final('NPCInteractions', function(Require)
     Require('PlayerSync')
     Require('TimerQueue')
 
-    NPCInteractions = {types = {}, instances = {}, sessions = {}}
+    NPCInteractions = {types = {}, instances = {}, sessions = {}, GRID_KEYS = 'QWERASDFZXCV'}
     local N = NPCInteractions
     local serials, view = {}, nil
+    local grid_slots = {}
+    for index = 1, #N.GRID_KEYS do grid_slots[N.GRID_KEYS:sub(index, index)] = index - 1 end
     local function value(v, pid, npc)
         if type(v) == 'function' then return v(pid, npc) end
         return v
@@ -35,6 +37,14 @@ OnInit.final('NPCInteractions', function(Require)
         UnitRemoveAbility(npc, FourCC('Asud'))
     end
     function N.registerView(adapter) view = adapter end
+    ---Consume grid input from synchronized session state. Only the local view
+    ---sends an action packet; other clients must make the same routing decision.
+    function N.handleHotkey(pid, key, is_down)
+        local slot = grid_slots[key]
+        if slot == nil or not N.sessions[pid] then return false end
+        if is_down and view and view.activateSlot then view.activateSlot(pid, slot) end
+        return true
+    end
     function N.close(pid, serial)
         local session = N.sessions[pid]
         if session and (not serial or serial == session.serial) then
@@ -67,6 +77,15 @@ OnInit.final('NPCInteractions', function(Require)
         if not session then return false end
         return baseAvailable(pid, session)
     end
+    local function level_text(level)
+        return '|cffff0000Level Requirement: |r' .. level
+    end
+    local function action_available(pid, session, action, level)
+        level = level or value(action.level_requirement, pid, session.npc)
+        if level and GetHeroLevel(Hero[pid]) < level then return false, level_text(level) end
+        if action.available then return action.available(pid, session.npc) end
+        return true
+    end
     function N.rows(pid)
         local session = N.sessions[pid]
         if not session then return {} end
@@ -75,13 +94,16 @@ OnInit.final('NPCInteractions', function(Require)
         for _, action in ipairs(session.definition.actions) do
             if value(action.visible, pid, session.npc) ~= false then
                 local available, status = nearby, reason
-                if available and action.available then available, status = action.available(pid, session.npc) end
+                local level = value(action.level_requirement, pid, session.npc)
+                local detail = value(action.detail, pid, session.npc) or ''
+                if level then detail = level_text(level) .. (detail ~= '' and '\n' .. detail or '') end
+                if available then available, status = action_available(pid, session, action, level) end
                 rows[#rows + 1] = {key = action.key, name = value(action.name, pid, session.npc),
                     icon = value(action.icon, pid, session.npc), available = available ~= false,
-                    detail = value(action.detail, pid, session.npc) or '',
+                    detail = detail,
                     -- Currency-indexed presentation only; action handlers own payment.
                     cost = value(action.cost, pid, session.npc),
-                    status = (available == false and status or value(action.detail, pid, session.npc)) or ''}
+                    status = (available == false and status or '') or ''}
             end
         end
         return rows
@@ -93,7 +115,7 @@ OnInit.final('NPCInteractions', function(Require)
         if not ok then return false, reason end
         for _, action in ipairs(session.definition.actions) do
             if action.key == key and value(action.visible, pid, session.npc) ~= false then
-                if action.available then ok, reason = action.available(pid, session.npc) end
+                ok, reason = action_available(pid, session, action)
                 if ok == false then return false, reason end
                 -- Consume this request before invoking any rewards, dialogs or transitions.
                 session.revision = session.revision + 1

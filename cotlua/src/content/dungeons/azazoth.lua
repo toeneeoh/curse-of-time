@@ -23,12 +23,13 @@ OnInit.final('AzazothDungeon', function(Require)
             return UnitAlive(Boss[BOSS_AZAZOTH].unit), 'Waiting for Azazoth to respawn.'
         end
         NPCInteractions.add(FourCC('n00N'), {key = 'assemble_azazoth', name = "Azazoth's Lair",
+            level_requirement = thistype.level,
             icon = 'ReplaceableTextures\\CommandButtons\\BTNLichVersion2.blp',
-            detail = 'Assemble an expedition. Requires level 360.',
+            detail = 'Assemble an expedition.',
             available = function(pid)
                 if not CHAOS_MODE or CHAOS_LOADING then return false, 'Requires Chaos.' end
                 if thistype.started then return false, 'In progress.' end
-                if not thistype:isEligible(pid) then return false, 'Requires level 360 and a nearby hero.' end
+                if not thistype:isEligible(pid) then return false, 'Move closer to the entrance.' end
                 return thistype:canStart()
             end,
             run = function(pid) thistype:queue(pid) end})

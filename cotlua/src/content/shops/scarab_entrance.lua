@@ -15,11 +15,12 @@ OnInit.final('ScarabEntranceShop', function(Require)
         UnitAddAbility(guide, ABIL_AVUL)
         NPCInteractions.bind(guide, {{
             key = 'assemble_scarab', name = 'Scarab Tunnels',
+            level_requirement = dungeon.level,
             icon = 'ReplaceableTextures\\CommandButtons\\BTNCarrionScarabs.blp',
-            detail = 'Assemble an expedition. Requires level 450.',
+            detail = 'Assemble an expedition.',
             available = function(pid)
                 if not CHAOS_MODE or CHAOS_LOADING then return false, 'Requires Chaos.' end
-                if not dungeon:isEligible(pid) then return false, 'Requires level 450 and a nearby hero.' end
+                if not dungeon:isEligible(pid) then return false, 'Move closer to the entrance.' end
                 if dungeon.started then return false, 'In progress.' end
                 return dungeon:canStart()
             end,
