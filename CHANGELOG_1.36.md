@@ -334,4 +334,4 @@ Verification notes and remaining editorial checks are kept in
 - Removed the duplicate item-only Drop Chance row from Stat View; total Drop Rate still includes socket and item bonuses.
 - Fixed Oblivion Guard's Meteor effect by explicitly playing its Birth animation through the impact and tail.
 - Fixed Blade Spin and Blood Leap impact effects being destroyed before their Stand animations could finish.
-- Restored enemy spell inspection after NPC interactions by separating Spell View from the native command bar's visibility.
+- Fixed enemy spell inspection disappearing or becoming unhoverable after NPC interactions. Owned and shared-control units retain native commands, and merchants retain their shop interfaces.

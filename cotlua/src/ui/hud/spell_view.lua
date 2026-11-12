@@ -18,6 +18,8 @@ TasSpellView.AddUnitSkill(unitCode, skillCode)
 OnInit.final("SpellView", function(Require)
     Require('RuntimeSpells')
     Require('NPCInteractions')
+    Require('ShopRegistry')
+    Require('NativeCommandCard')
     -- spells disabled on spellview
     local disabled_spells = {
         -- backpack utilities
@@ -354,17 +356,17 @@ OnInit.final("SpellView", function(Require)
         end
     end
 
-    function this.Update()
-        -- check for visible buttons, if any is visible then do not show TasSpellView
-        for i= 0, 11 do
-            if BlzFrameIsVisible(BlzGetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON, i)) then
-                BlzFrameSetVisible(this.ParentSimple, false)
-                BlzFrameSetVisible(this.Parent, false)
-                LastUnit = nil
-                return
-            end
+    local function set_visible(visible)
+        BlzFrameSetVisible(this.ParentSimple, visible)
+        BlzFrameSetVisible(this.Parent, visible)
+        NativeCommandCard.setHidden('spell_view', visible)
+        if not visible then
+            BlzFrameSetVisible(thisTooltip.Frame, false)
+            LastUnit = nil
         end
+    end
 
+    function this.Update()
         local foundTooltip = false
         local unit
         local localPlayer = GetLocalPlayer()
@@ -376,10 +378,19 @@ OnInit.final("SpellView", function(Require)
 
         -- from this point you need to clear unit = nil !!!
         unitCode = GetUnitTypeId(unit)
-        if NPCInteractions.definition(unit) then
-            BlzFrameSetVisible(this.ParentSimple, false)
-            BlzFrameSetVisible(this.Parent, false)
-            LastUnit = nil
+        -- Native button visibility can retain flags from the prior selection.
+        -- Decide who owns the card from selection/control, then gate the native
+        -- bar itself so its outer mouse listeners cannot cover inspection.
+        if unitCode == 0 or NPCInteractions.definition(unit) or ShopRegistry.get(unitCode) then
+            set_visible(false)
+            return
+        end
+        local hasControl = IsUnitOwnedByPlayer(unit, localPlayer)
+            or GetPlayerAlliance(GetOwningPlayer(unit), localPlayer, ALLIANCE_SHARED_CONTROL)
+        if hasControl or not this.ShowAllowed(unit, localPlayer)
+            or GetUnitAbilityLevel(unit, FourCC('Asid')) > 0
+            or GetUnitAbilityLevel(unit, FourCC('Asud')) > 0 then
+            set_visible(false)
             return
         end
         local runtimeBinding = RuntimeSpells.get(unit)
@@ -405,17 +416,8 @@ OnInit.final("SpellView", function(Require)
                 end
             end
         end
-        local showSpellView
-        if unitCode > 0 then
-            local hasControl = IsUnitOwnedByPlayer(unit, localPlayer) or GetPlayerAlliance(GetOwningPlayer(unit), localPlayer, ALLIANCE_SHARED_CONTROL)
-            showSpellView = not hasControl
-            if showSpellView then showSpellView = this.ShowAllowed(unit, localPlayer) end
-        else
-            showSpellView = false
-        end
-        BlzFrameSetVisible(this.ParentSimple, showSpellView)
-        BlzFrameSetVisible(this.Parent, showSpellView)
-        if showSpellView then
+        set_visible(true)
+        do
             local stillShowLastTooltip = LastHoveredIndex >= 0 and BlzFrameIsVisible(this.Frame[LastHoveredIndex].SimpleTooltip)
             --print("stillShowLastTooltip",stillShowLastTooltip)
             local data = this.Data

@@ -14,12 +14,19 @@ requirement in their tooltips; the card keeps covering the native shop. It uses
 the controller's explicit range checks, including revalidation when a request
 arrives. A replacement hero gets a new session token so earlier requests remain
 invalid. Selecting something else, or losing the NPC itself, releases the card.
-A visibility wrapper gates the entire named `CommandBarFrame` until then.
+A shared `NativeCommandCard` visibility wrapper gates the entire named
+`CommandBarFrame`. NPC actions and Spell View each hold their own local hide
+claim; a refresh or close releases only its caller's claim. The native bar is
+visible only when neither overlay owns it.
 Reforged's origin buttons sit inside outer `CommandButton_N` mouse listeners;
 hiding just the inner buttons leaves those listeners intercepting hover and
 clicks. The native hierarchy stays intact inside the gated bar. See the author's
 [frame hierarchy notes](https://www.hiveworkshop.com/threads/ui-originframes.316034/page-3).
-Spell View excludes these NPCs so its inspection overlay cannot cover their actions.
+Spell View excludes these NPCs, registered merchandise shops, native sellers
+and controllable units. Enemy inspection no longer depends on the native button
+visibility flags: those can outlive a selection even when their ancestors are
+hidden. Its independent frames remain visible while the shared gate suppresses
+the native outer mouse listeners behind them.
 
 Hunt tooltips retain all 23 original quest descriptions alongside the current
 kill goal, with the level requirement first (including Unbroken 29 and Centaurs
@@ -108,7 +115,8 @@ natives: replay rejection, range/identity/state checks, player isolation,
 instance overrides, all twelve native anchors, twelve-action and paged layouts,
 fixed frame allocation, local-only clicks, persistent disabled range/death states,
 requirement highlighting, upward tooltip anchors, pooled currency rows and
-unchanged-price frame-write suppression, native-button restoration and focus release.
+unchanged-price frame-write suppression, independent NPC/Spell View hide claims,
+native-button restoration and focus release.
 `test_hunt_presentation.lua` checks all 23 descriptions and live progress text;
 `test_headhunter_quests.lua` also checks all five bounty icons.
 `test_npc_content.lua` exercises actual currency, Naga chest, trainer and Horde

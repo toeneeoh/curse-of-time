@@ -119,13 +119,14 @@ CURRENCY_COUNT, CURRENCY_ICON = 5, {'gold.dds', 'plat.dds', 'crystal.dds', 'hono
 FRAMEPOINT_TOPLEFT, FRAMEPOINT_TOPRIGHT = 'TOPLEFT', 'TOPRIGHT'
 FRAMEPOINT_BOTTOMLEFT, FRAMEPOINT_BOTTOMRIGHT, FRAMEPOINT_CENTER = 'BOTTOMLEFT', 'BOTTOMRIGHT', 'CENTER'
 assert(loadfile('cotlua/src/framework/ui/simple_button.lua', 't', env))()
+assert(loadfile('cotlua/src/framework/ui/native_command_card.lua', 't', env))()
 assert(loadfile('cotlua/src/ui/dialogs/npc_interaction_view.lua', 't', env))()
 events.select(); local count, before, unitMutations = #frames, claimed, mutations
 local buttons, card, gate = {}, nil, nil
 for _, f in ipairs(frames) do
     if f.kind == 'ContextFrameButton' then buttons[#buttons + 1] = f end
     if f.name == 'NPCCommandCard' then card = f end
-    if f.name == 'NPCNativeCommandGate' then gate = f end
+    if f.name == 'NativeCommandCardGate' then gate = f end
 end
 assert(#buttons == 12 and card.visible and not gate.visible)
 for index, button in ipairs(buttons) do assert(button.anchor == native[index - 1], 'Button did not use its native command slot') end
@@ -240,4 +241,16 @@ localPlayer = 1; packet = nil; click(buttons[1]); assert(not packet, 'Foreign cl
 localPlayer = 0; selected = {id = 'ordinary_shop'}; events.select(); assert(not N.sessions[1] and gate.visible and not card.visible)
 assert(visible(wrappers[0]) and mouseTarget(1) == wrappers[0], 'Selecting another unit did not restore native input')
 packet = savedPacket; sync.npc_action(); assert(claimed == before + 1, 'Stale menu packet survived reselection')
+-- Interleaved NPC/Spell View refreshes must not release each other's claim.
+NativeCommandCard.setHidden('spell_view', true)
+selected = npc; events.select()
+selected = {id = 'ordinary_shop'}; events.select()
+assert(not card.visible and not gate.visible and not visible(wrappers[0]),
+    'NPC close exposed native mouse listeners over Spell View')
+NativeCommandCard.setHidden('spell_view', false)
+assert(gate.visible and visible(wrappers[0]))
+selected = npc; events.select()
+NativeCommandCard.setHidden('spell_view', true)
+NativeCommandCard.setHidden('spell_view', false)
+assert(card.visible and not gate.visible, 'Spell View refresh exposed native input over an NPC card')
 print('PASS: NPC range/state/identity checks, replay rejection, player isolation, twelve native command positions, pooled icon buttons, outer native listener hover/click isolation, 12-action/paged layouts, persistent disabled range/death states, duplicate requirement suppression, selection-only native-card restoration, focus reset and synchronized-only rewards.')

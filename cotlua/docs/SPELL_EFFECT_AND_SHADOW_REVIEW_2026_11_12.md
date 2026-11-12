@@ -27,17 +27,28 @@ is evidence about its animation layout, not an in-game rendering capture.
 
 ## Spell View
 
-Spell View's SIMPLEFRAME parent preferred `CommandBarFrame`. NPCInteractionView
-now reparents that native bar beneath its visibility gate; the engine can also
-hide the bar for inspected enemies. Showing a child inspection frame cannot
-override a hidden ancestor.
+The initial fix moved Spell View's SIMPLEFRAME parent out of CommandBarFrame.
+The owner still reported no enemy spells: the remaining Update guard returned
+before reading the selection whenever any native command-button flag was
+visible. The prior mock tied that flag to ancestor visibility and missed this
+case. Reparenting alone was insufficient; visible native outer listeners could
+also intercept hover over an otherwise drawn inspection button.
 
-Spell View's simple frames now use ConsoleUI directly. They retain their native
-command-slot anchors and their own visibility rules: NPC actions and visible
-native command buttons still take priority, while the normal inspection overlay
-uses its independent GameUI parent. `test_runtime_spell_view.lua` models parent
-visibility and verifies NPC-to-enemy restoration and enemy tooltip hovering
-while the native command bar is hidden. Native UI acceptance remains necessary.
+Selection and control now determine card ownership. Enemy and unshared allied
+combat units show Spell View; owned/shared-control units, NPC actions, registered
+shops and native Sell Items/Sell Units merchants retain their own interfaces.
+There is no native-button visibility veto. A shared NativeCommandCard module
+owns the single gate around CommandBarFrame. NPC cards and Spell View each
+release only their own hide claim, keeping native outer mouse listeners hidden
+while either overlay is active. Inspection's simple frames stay under ConsoleUI,
+and its regular frames stay under GameUI, outside that gate.
+
+`test_runtime_spell_view.lua` keeps all native command flags true independently
+of ancestor visibility. It runs native ability enumeration, runtime bindings,
+hover/cooldown updates, NPC-to-enemy switching, ownership/shared-control changes,
+merchant selection and deselection. `test_npc_interactions.lua` also loads the
+real gate and tests both interleavings of NPC/Spell View claims. This is host
+regression evidence; native rendering and input still require in-game acceptance.
 
 ## Oblivion Guard Meteor
 

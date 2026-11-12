@@ -338,6 +338,7 @@ dofile('gameplay/abilities/spells.lua')
 
 dofile('framework/ui/prompt.lua')
 dofile('framework/ui/simple_button.lua')
+dofile('framework/ui/native_command_card.lua')
 dofile('ui/dialogs/character_browser.lua')
 dofile('ui/inventory/item_details.lua')
 dofile('framework/ui/glue_button.lua')

@@ -16,15 +16,19 @@ ABILITY_SLF_ICON_NORMAL, ABILITY_SLF_TOOLTIP_NORMAL, ABILITY_SLF_TOOLTIP_NORMAL_
 ABILITY_RLF_CAST_RANGE, ABILITY_RLF_AREA_OF_EFFECT = 'range', 'area'
 local function frame(parent) return {visible = false, parent = parent} end
 local console = {visible = true}
-local npc_gate = {visible = true, parent = console}
-local command_bar = {visible = true, parent = npc_gate}
+local command_bar = {visible = true, parent = console}
 local native_buttons = {}
-for index = 0, 11 do native_buttons[index] = frame(command_bar) end
+for index = 0, 11 do native_buttons[index] = {visible = true, parent = command_bar} end
 BlzGetFrameByName = function(name) return name == 'CommandBarFrame' and command_bar or console end
-BlzFrameIsVisible = function(f)
+-- Native controls can retain a visible flag while their ancestors are hidden.
+-- Keep the queried flag separate from what can actually be drawn/hovered.
+BlzFrameIsVisible = function(f) return f.visible end
+local function rendered(f)
     while f do if not f.visible then return false end; f = f.parent end
     return true
 end
+BlzFrameSetParent = function(f, parent) f.parent = parent end
+BlzCreateFrameByType = function(_, _, parent) return {visible = true, parent = parent} end
 BlzFrameSetVisible = function(f, value) f.visible = value end
 BlzFrameSetText = function(f, text) f.text = text end
 BlzFrameSetTexture = function(f, texture) f.texture = texture end
@@ -35,7 +39,9 @@ IsHeroUnitId = function() return false end
 GetLocalPlayer = function() return 0 end
 GetOwningPlayer = function(u) return u.owner or 12 end
 GetPlayerController, GetHandleId = function() return 2 end, function(id) return type(id) == 'table' and 1 or id end
-IsUnitOwnedByPlayer, GetPlayerAlliance = function() return false end, function() return false end
+local shared_control = false
+IsUnitOwnedByPlayer, GetPlayerAlliance = function(u) return u.controlled == true end, function() return shared_control end
+ShopRegistry = {get = function(id) return id == 300 and {} or nil end}
 IsUnitAlly, IsUnitEnemy = function() return false end, function() return true end
 local selected, native_calls = nil, 0
 GroupEnumUnitsSelected = function(g) g.unit = selected end
@@ -47,7 +53,10 @@ local function native_only(unit, skill)
     return native
 end
 BlzGetAbilityPosX, BlzGetAbilityPosY = function() return 0 end, function() return 0 end
-BlzGetUnitAbility, GetUnitAbilityLevel = native_only, function(u, s) native_only(u, s); return 1 end
+BlzGetUnitAbility, GetUnitAbilityLevel = native_only, function(u, s)
+    if s == 'Asid' or s == 'Asud' then return u.sells and 1 or 0 end
+    native_only(u, s); return 1
+end
 BlzGetUnitAbilityManaCost = function(u, s) native_only(u, s); return 10 end
 BlzGetUnitAbilityCooldown = function(u, s) native_only(u, s); return 5 end
 BlzGetUnitAbilityCooldownRemaining = function(u, s) native_only(u, s); return 2 end
@@ -78,6 +87,8 @@ definition.getTooltip = function(self, u, level)
 end
 Spells = {[123] = definition}
 load_source('cotlua/src/gameplay/abilities/runtime_spells.lua')
+load_source('cotlua/src/framework/ui/native_command_card.lua')
+local npc_gate = command_bar.parent
 load_source('cotlua/src/ui/hud/spell_view.lua')
 local ui = TasSpellView
 ui.Group, ui.Parent, ui.ParentSimple = {}, frame(console), frame(ui.ParentFuncSimple())
@@ -142,7 +153,10 @@ BlzGetAbilityPosX = function() return 1 end
 BlzGetAbilityPosY = function(id) return positions[viewer][id] end
 local names = {[innate_id] = 'Innate Power & Resistances', [spin_id] = 'Blade Spin'}
 BlzGetUnitAbility = function(_, id) return id end
-GetUnitAbilityLevel = function() return 1 end
+GetUnitAbilityLevel = function(u, id)
+    if id == 'Asid' or id == 'Asud' then return u.sells and 1 or 0 end
+    return 1
+end
 BlzGetUnitAbilityManaCost, BlzGetUnitAbilityCooldown, BlzGetUnitAbilityCooldownRemaining =
     function() return 0 end, function() return 0 end, function() return 0 end
 BlzGetAbilityStringLevelField = function(id, field)
@@ -169,22 +183,59 @@ for _, observer in ipairs({0, 1}) do
     assert(ui.Frame.Tooltip.Name.text == names[innate_id], 'Innate tooltip lost its own slot')
 end
 selected = {id = 200, owner = 12, npc = true}
-npc_gate.visible = false
+NativeCommandCard.setHidden('npc', true)
 ui.Update()
-assert(not ui.Parent.visible and not ui.ParentSimple.visible, 'Spell View covered NPC command buttons')
+assert(not ui.Parent.visible and not ui.ParentSimple.visible and not npc_gate.visible, 'Spell View covered NPC commands or released their native-bar claim')
 -- The engine may hide the native command bar for an inspected enemy. Selecting
 -- an NPC and then that enemy must restore the separate inspection hierarchy.
 selected = {id = 200, owner = 12}
 for index = 0, 11 do ui.Frame[index].SimpleTooltip.visible = false end
-npc_gate.visible, command_bar.visible = true, false
+NativeCommandCard.setHidden('npc', false)
+command_bar.visible = false
 ui.Update()
-assert(BlzFrameIsVisible(ui.Parent) and BlzFrameIsVisible(ui.ParentSimple),
+assert(rendered(ui.Parent) and rendered(ui.ParentSimple),
     'Enemy spells stayed hidden after an NPC card closed')
 ui.Frame[5].SimpleTooltip.visible = true; ui.Update()
-assert(ui.Frame.Tooltip.Name.text == 'Blade Spin' and BlzFrameIsVisible(ui.Frame.Tooltip.Frame),
+assert(ui.Frame.Tooltip.Name.text == 'Blade Spin' and rendered(ui.Frame.Tooltip.Frame),
     'Detached enemy spells lost their hover tooltip')
 command_bar.visible = true
 native_buttons[0].visible = true
 ui.Update()
-assert(not ui.Parent.visible and not ui.ParentSimple.visible, 'Spell View covered a visible native command card')
-print('PASS: runtime/native spell inspection, live cooldown/tooltips, observer icon positions, NPC exclusion, independent frame ancestry and NPC-to-enemy inspection/hover restoration.')
+assert(rendered(ui.Parent) and rendered(ui.ParentSimple) and not npc_gate.visible and not rendered(native_buttons[0]),
+    'Stale native button flags suppressed enemy inspection or intercepted its input')
+
+-- Owned/shared-control units and merchandise shops keep their real command
+-- cards. An NPC refresh releases only its own claim during these transitions.
+NativeCommandCard.setHidden('npc', false)
+assert(not npc_gate.visible, 'An NPC close uncovered native buttons over enemy inspection')
+selected = {id = 200, owner = 0, controlled = true}
+ui.Update()
+assert(not ui.Parent.visible and npc_gate.visible, 'Owned unit lost its native commands')
+selected = {id = 200, owner = 1}; shared_control = true
+ui.Update(); assert(not ui.Parent.visible and npc_gate.visible, 'Shared-control unit lost its native commands')
+shared_control = false
+ui.Update(); assert(ui.Parent.visible and not npc_gate.visible, 'Revoked shared control did not restore inspection')
+selected = {id = 300, owner = 12}
+ui.Update(); assert(not ui.Parent.visible and npc_gate.visible, 'Merchandise shop lost its native card')
+selected = {id = 301, owner = 12, sells = true}
+ui.Update(); assert(not ui.Parent.visible and npc_gate.visible, 'An unregistered native shop lost its card')
+selected = nil
+ui.Update(); assert(not ui.Parent.visible and npc_gate.visible, 'Deselecting retained a hidden native bar')
+
+-- Real native enumeration (not just presaved UnitSkills or runtime bindings)
+-- must show an enemy skill even when every native command flag is still true.
+ABILITY_BF_ITEM_ABILITY = 'item'
+ABILITY_IF_BUTTON_POSITION_NORMAL_X, ABILITY_IF_BUTTON_POSITION_NORMAL_Y = 'x', 'y'
+BlzGetUnitAbilityByIndex = function(u, index) return u.id == 400 and index == 0 and native or nil end
+BlzGetAbilityId = function(ability) assert(ability == native); return native.id end
+BlzGetAbilityBooleanField, BlzGetAbilityIntegerField = function() return false end, function() return 0 end
+BlzGetAbilityPosX, BlzGetAbilityPosY = function() return 0 end, function() return 0 end
+BlzGetAbilityStringLevelField = function(_, field) return ({icon = 'native-icon', name = 'Native Skill', text = 'Native description'})[field] end
+selected = {id = 400, owner = 12}
+ui.Update()
+assert(ui.Data[0].Used and ui.Data[0].FourCC == native.id and rendered(ui.ParentSimple) and not rendered(native_buttons[0]),
+    'An enumerated enemy ability was hidden behind native command flags')
+for index = 0, 11 do ui.Frame[index].SimpleTooltip.visible = false end
+ui.Frame[0].SimpleTooltip.visible = true; ui.Update()
+assert(ui.Frame.Tooltip.Name.text == 'Native Skill' and ui.Frame.Tooltip.Text.text == 'Native parsed tooltip')
+print('PASS: native/runtime enemy inspection with stale native flags, hover/cooldowns, NPC transitions and shared visibility claims, owned/shared-control/shop exclusions and native ability enumeration.')

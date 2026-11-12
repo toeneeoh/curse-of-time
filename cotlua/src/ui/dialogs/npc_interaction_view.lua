@@ -4,21 +4,15 @@ OnInit.final('NPCInteractionView', function(Require)
     Require('Frames')
     Require('SimpleButton')
     Require('Currency')
+    Require('NativeCommandCard')
     local N, UI = NPCInteractions, {}
     local current, page, shown = nil, 1, false
     local root = BlzGetOriginFrame(ORIGIN_FRAME_GAME_UI, 0)
     local frame = BlzCreateFrameByType('FRAME', 'NPCCommandCard', root, '', 0)
     BlzFrameSetLevel(frame, 10)
     BlzFrameSetVisible(frame, false)
-    -- Reforged has outer CommandButton_N mouse listeners around the origin
-    -- buttons. Hiding/reparenting only the inner buttons leaves those listeners
-    -- intercepting hover and clicks. Gate the whole named command bar, including
-    -- its wrappers, without changing the native buttons' own hierarchy.
     local native = {}
     for index = 0, 11 do native[index] = BlzGetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON, index) end
-    local commandBar = BlzGetFrameByName('CommandBarFrame', 0)
-    local gate = BlzCreateFrameByType('SIMPLEFRAME', 'NPCNativeCommandGate', BlzGetFrameByName('ConsoleUI', 0), '', 0)
-    BlzFrameSetParent(commandBar, gate)
     local buttons = {}
     local function show_cost(button, cost)
         local changed = false
@@ -83,7 +77,7 @@ OnInit.final('NPCInteractionView', function(Require)
     local function display(visible)
         shown = visible
         BlzFrameSetVisible(frame, visible)
-        BlzFrameSetVisible(gate, not visible)
+        NativeCommandCard.setHidden('npc', visible)
     end
     function UI.close(pid)
         if GetLocalPlayer() ~= Player(pid - 1) then return end

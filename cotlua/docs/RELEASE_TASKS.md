@@ -5,10 +5,12 @@ The current source review and ordered follow-ups are in
 
 ## RVISUAL — Spell effects and inspection
 
-Blade Spin/Blood Leap Stand playback and Spell View frame ancestry are fixed in
-source with host regressions. Native-test active/passive Spin, landing Leap,
-enemy/ally spell hovering before and after selecting NPCs, ordinary native
-command cards and repeated selection changes. Meteor now explicitly plays its
+Blade Spin/Blood Leap Stand playback and Spell View selection/visibility rules
+are fixed in source with host regressions. Native-test active/passive Spin,
+landing Leap, hero→enemy→NPC→enemy and shop→enemy switching, enemy/ally spell
+hovering, shared-control grant/revocation and deselection. Native button flags
+must not suppress enemy inspection; native mouse listeners must remain gated
+while an overlay is active. Meteor now explicitly plays its
 Birth-only effect with impact aligned to the existing 0.9s gameplay delay;
 native-check the falling meteor and impact tail too. Findings are in
 [the effect review](SPELL_EFFECT_AND_SHADOW_REVIEW_2026_11_12.md).
