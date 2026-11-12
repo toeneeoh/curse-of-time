@@ -1,0 +1,17 @@
+{
+  "armor_per_agility": 0.03,
+  "rounding_tolerance": 0.5,
+  "units": [
+    {"id":"O002","name":"Minotaur","level":75,"agility":535,"original_base":360,"base":172},
+    {"id":"H045","name":"Forgotten Mystic","level":100,"agility":1107,"original_base":300,"base":133},
+    {"id":"U00G","name":"Hellfire Magi","level":100,"agility":1322,"original_base":340,"base":150},
+    {"id":"H01V","name":"Last Dwarf","level":100,"agility":1600,"original_base":450,"base":201},
+    {"id":"H02H","name":"Vengeful Test Paladin","level":140,"agility":1551,"original_base":1020,"base":303},
+    {"id":"O01B","name":"Dragoon","level":100,"agility":4316,"original_base":285,"base":78},
+    {"id":"H040","name":"Death Knight","level":120,"agility":9293,"original_base":224,"base":-27},
+    {"id":"H04Q","name":"The Goddesses","level":180,"agility":16410,"original_base":650,"base":-142},
+    {"id":"E00B","name":"Hate","level":180,"agility":2173,"original_base":650,"base":285},
+    {"id":"E00D","name":"Love","level":180,"agility":5239,"original_base":220,"base":31},
+    {"id":"H00O","name":"Arkaden","level":140,"agility":100,"original_base":997,"base":347}
+  ]
+}

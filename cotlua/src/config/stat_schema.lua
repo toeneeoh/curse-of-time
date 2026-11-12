@@ -187,7 +187,8 @@ OnInit.global("StatSchema", function(Require)
         },
         [ITEM_DROP_CHANCE] = {
             tag = "|cffffcc00Drop Chance|r",
-            priority = 3, suffix = "%", syntax = "dropchance"
+            -- Item-roll metadata; the unit's combined value is DROP_RATE.
+            priority = 4, suffix = "%", syntax = "dropchance"
         },
         [COOLDOWN_ACCELERATION] = {
             tag = "|cffcc99ffCooldown Acceleration|r",

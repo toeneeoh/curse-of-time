@@ -89,6 +89,10 @@ OnInit.final("OblivionGuardSpells", function(Require)
             dur = 1.,
         }
 
+        local IMPACT_DELAY = 0.9
+        -- InfernalBirth has a 3.133s Birth, with its impact event at 1s.
+        local EFFECT_SPEED = 1. / IMPACT_DELAY
+
         ---@type fun(pt: PlayerTimer)
         local function expire(pt)
             local ug = CreateGroup()
@@ -128,10 +132,11 @@ OnInit.final("OblivionGuardSpells", function(Require)
 
             local sfx = AddSpecialEffect("Units\\Demon\\Infernal\\InfernalBirth.mdl", pt.x, pt.y)
             BlzSetSpecialEffectScale(sfx, 2.5)
-            TQ:callDelayed(2., DestroyEffect, sfx)
             BlzSetSpecialEffectYaw(sfx, self.angle)
+            BlzPlaySpecialEffectWithTimeScale(sfx, ANIM_TYPE_BIRTH, EFFECT_SPEED)
+            TQ:callDelayed(3., DestroyEffect, sfx)
 
-            pt:after(0.9, expire)
+            pt:after(IMPACT_DELAY, expire)
         end
     end
 

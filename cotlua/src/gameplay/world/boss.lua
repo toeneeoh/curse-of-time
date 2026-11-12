@@ -40,7 +40,7 @@ OnInit.final("Boss", function(Require)
         [FourCC('n02U')] = 1.5, [FourCC('n0pb')] = 1.5,
     }
 
-    local function apply_prechaos_balance(unit)
+    local function apply_prechaos_health(unit)
         local health_multiplier = PRECHAOS_HEALTH[GetUnitTypeId(unit)]
         if not health_multiplier then return end
 
@@ -48,10 +48,6 @@ OnInit.final("Boss", function(Require)
         -- Use derived HP after leveling, including Strength, and the normal
         -- bonus API so later attribute recalculations retain the increase.
         data.bonus_hp = data.bonus_hp + math.floor(data.hp * (health_multiplier - 1.))
-        local armor = BlzGetUnitArmor(unit)
-        if armor > 300. then
-            data.armor_percent = data.armor_percent * math.min(armor * 0.5, 350.) / armor
-        end
         SetWidgetLife(unit, data.hp)
     end
 
@@ -358,7 +354,7 @@ OnInit.final("Boss", function(Require)
             self.unit = CreateUnit(PLAYER_BOSS, id, loc_x, loc_y, facing)
 
             SetHeroLevel(self.unit, level, false)
-            apply_prechaos_balance(self.unit)
+            apply_prechaos_health(self.unit)
             SetUnitCreepGuard(self.unit, true)
 
             -- boss spell casting
@@ -717,7 +713,7 @@ OnInit.final("Boss", function(Require)
 
             SetHeroLevel(self.unit, self.level, false)
             BossDifficulty.apply(self.unit, self.difficulty)
-            apply_prechaos_balance(self.unit)
+            apply_prechaos_health(self.unit)
             DisplayTimedTextToForce(FORCE_PLAYING, 20, "|cffffcc00" .. self.name .. " has revived.|r")
 
             -- reset multiboard data

@@ -31,7 +31,7 @@ env.Unit = setmetatable({}, {__index = function(t, unit)
         __newindex = function(_, key, value)
             values[key] = value
             if key == 'bonus_hp' then values.hp = unit.hp + value end
-            if key == 'armor_percent' then unit.armor = unit.base_armor * value end
+            if key == 'armor_percent' then error('Prechaos tuning must use authored base armor, not a runtime penalty') end
         end,
     })
     rawset(t, unit, data); return data
@@ -68,11 +68,11 @@ local function check(id, armor, hp_multiplier, expected_armor)
     assert(respawn ~= unit and env.Unit[respawn].hp == env.Unit[unit].hp)
     assert(math.abs(respawn.armor - expected_armor) < 1e-8)
 end
-for _, id in ipairs(main) do check(id, 500, 2, 250) end
+for _, id in ipairs(main) do check(id, 250, 2, 250) end
 for _, id in ipairs(early) do check(id, 140, 1.5, 140) end
-check('H02H', 1761.53, 2, 350)
+check('H02H', 349.53, 2, 349.53)
 check('H045', 300, 2, 300)
-check('H045', 300.01, 2, 150.005)
+check('H045', 300.01, 2, 300.01)
 for _, id in ipairs({'N038', 'H04R', 'n002', 'unknown'}) do check(id, 2000, 1, 2000) end
 -- Run the production in-combat regen branch, including the original max-HP
 -- relationship, to catch accidental doubling of absolute healing.
@@ -80,4 +80,4 @@ env.CHAOS_MODE = false
 env.boss, env.hp = {id = 'H045', nearby_count = 2}, 1
 run_regen()
 assert(math.abs(env.hp * 200000 * .01 - .2 * 2 * 100000 * .01) < 1e-8)
-print('PASS: 17 prechaos bosses, derived HP retention, armor boundaries/cap, initial spawn/respawn parity, unchanged Chaos/other types, and unchanged absolute combat regen.')
+print('PASS: 17 prechaos bosses retain derived HP and authored armor without runtime armor penalties, initial/respawn parity, unchanged Chaos/other types, and unchanged absolute combat regen.')
