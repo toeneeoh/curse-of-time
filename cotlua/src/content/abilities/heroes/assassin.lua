@@ -355,9 +355,11 @@ OnInit.final("AssassinSpells", function(Require)
                 local sfx = AddSpecialEffect("war3mapImported\\Ephemeral Slash Jade.mdl", x, y)
                 BlzSetSpecialEffectZ(sfx, GetUnitZ(caster) + 75.)
                 BlzSetSpecialEffectScale(sfx, 1.89 * ABOOST[pid])
-                BlzSetSpecialEffectTimeScale(sfx, 0.5)
                 BlzSetSpecialEffectYaw(sfx, (GetUnitFacing(caster) + 180 * i) * bj_DEGTORAD)
-                DestroyEffect(sfx)
+                -- This model has only a one-second Stand, no Death sequence.
+                -- Immediate destruction skips it; half speed needs two seconds.
+                BlzPlaySpecialEffectWithTimeScale(sfx, ANIM_TYPE_STAND, 0.5)
+                TQ:callDelayed(2., DestroyEffect, sfx)
             end
 
             MakeGroupInRange(pid, ug, x, y, thistype.aoe * ABOOST[pid], Condition(FilterEnemy))

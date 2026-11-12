@@ -52,14 +52,24 @@ GroupAddUnit = function(group, target) group[target] = true end
 Condition = function(f) return f end
 FilterEnemy = function() return true end
 UnitAlive, IsTerrainWalkable = function() return true end, function() return true end
-AddSpecialEffect, AddSpecialEffectTarget = function() return {} end, function() return {} end
-DestroyEffect, DelayAnimation, SetUnitTimeScale, SetUnitAnimationByIndex = function() end, function() end, function() end, function() end
+local effects = {}
+AddSpecialEffect = function(model, x, y)
+    local effect = {model = model, x = x, y = y, created = now}
+    effects[#effects + 1] = effect
+    return effect
+end
+AddSpecialEffectTarget = function() return {} end
+DestroyEffect = function(effect) assert(not effect.destroyed, 'Effect destroyed twice'); effect.destroyed = now end
+DelayAnimation, SetUnitTimeScale, SetUnitAnimationByIndex = function() end, function() end, function() end
 BlzSetSpecialEffectZ, BlzSetSpecialEffectScale, BlzSetSpecialEffectTimeScale = function() end, function() end, function() end
 BlzSetSpecialEffectYaw, BlzSetSpecialEffectColorByPlayer = function() end, function() end
-BlzSetUnitFacingEx, BlzPlaySpecialEffectWithTimeScale, HideEffect, FadeSFX = function() end, function() end, function() end, function() end
+BlzSetUnitFacingEx, HideEffect, FadeSFX = function() end, function() end, function() end
+BlzPlaySpecialEffectWithTimeScale = function(effect, animation, rate)
+    assert(not effect.destroyed, 'Destroyed effect cannot play'); effect.animation, effect.rate = animation, rate
+end
 BlzUnitClearOrders, IssueImmediateOrderById = function() end, function() end
 SquareRoot, Pow, atan = math.sqrt, function(a, b) return a ^ b end, math.atan
-bj_DEGTORAD, bj_RADTODEG, ANIM_TYPE_ATTACK = math.pi / 180, 180 / math.pi, 1
+bj_DEGTORAD, bj_RADTODEG, ANIM_TYPE_ATTACK, ANIM_TYPE_STAND = math.pi / 180, 180 / math.pi, 1, 2
 ORDER_ID_MANA_SHIELD, ORDER_ID_UNIMMOLATION = 'spin', 'undash'
 UNIT_STATE_MANA, MAGIC, ATTACK_TYPE_NORMAL = 'mana', 'magic', 'normal'
 BlzGetUnitMaxMana = function() return 1000 end
@@ -84,6 +94,15 @@ local function active(enemies)
     return hits
 end
 assert(active({a})[1][2] == 600, 'Isolated active spin did not get 1.5x damage')
+for index = 1, 2 do
+    assert(effects[index].model:find('Ephemeral Slash Jade', 1, true) and not effects[index].destroyed
+        and effects[index].animation == ANIM_TYPE_STAND and effects[index].rate == .5,
+        'Stand-only Blade Spin model was destroyed or never explicitly played')
+end
+advance(1.99)
+assert(not effects[1].destroyed and not effects[2].destroyed, 'Half-speed spin did not finish its two-second animation')
+advance(.02)
+assert(effects[1].destroyed and effects[2].destroyed, 'Spin leaked its effect handles')
 local multiple = active({a, b})
 assert(#multiple == 2 and multiple[1][2] == 400 and multiple[2][2] == 400)
 targets, hits = {a}, {}
@@ -107,4 +126,41 @@ dash({a, b}); assert(hero.abilities.A0AS == 4 and added == before + 1, 'Successf
 before = added
 BLADESPIN.ready(hero); BLADESPIN.ready(hero)
 assert(added == before, 'Readying a spin stacked or recreated an already-ready charge')
-print('PASS: active/passive isolated damage, multi-target damage, spin radius/attack threshold, successful/empty dash, non-stacking readiness and dash evasion cleanup.')
+advance(3.)
+for _, effect in ipairs(effects) do
+    if effect.model:find('Ephemeral Slash Jade', 1, true) then assert(effect.destroyed, 'Spin effect leaked') end
+end
+
+-- Blood Leap's native Thunderclap is also Stand-only. Exercise real landing
+-- and interruption callbacks, rather than just checking an effect path string.
+local f = assert(io.open('cotlua/src/content/abilities/heroes/bloodzerker.lua', 'rb'))
+local leap_source = f:read('*a'); f:close()
+local start = assert(leap_source:find('    ---@class BLOODLEAP', 1, true))
+local finish = assert(leap_source:find('    ---@class BLOODCURDLINGSCREAM', start, true))
+assert(load(leap_source:sub(start, finish - 1), 'real Blood Leap', 't', env))()
+Unit[hero].damage = 100; hero.abilities.A05Z = 1
+DistanceCoords = function(x, y, tx, ty) return math.sqrt((tx - x)^2 + (ty - y)^2) end
+IsUnitInRangeXY = function(u, x, y, range) return DistanceCoords(u.x, u.y, x, y) <= range + .01 end
+SetUnitFlyHeight, SetUnitPathing = function(u, height) u.height = height end, function(u, pathing) u.pathing = pathing end
+SetUnitPropWindow, reselect = function() end, function() end
+local function leap()
+    hero.x, hero.y = 0, 0
+    local cast = setmetatable({caster = hero, pid = 1, x = 0, y = 0,
+        targetX = 100, targetY = 0, angle = 0}, {__index = BLOODLEAP})
+    cast:onCast()
+end
+local first_effect = #effects
+targets = {a}; hits = {}
+leap()
+for _ = 1, 128 do if #effects > first_effect then break end; advance(FPS_32) end
+local impact = assert(effects[first_effect + 1], 'Landing never created Thunderclap')
+assert(impact.model:find('ThunderClapCaster', 1, true) and impact.x == 400 and impact.y == 0)
+assert(not impact.destroyed and impact.animation == ANIM_TYPE_STAND and impact.rate == 1)
+assert(#hits == 1 and hits[1][2] == 80 and radius == 300, 'Impact damage/radius changed')
+advance(1.39)
+assert(not impact.destroyed and hero.height == 0 and hero.pathing, 'Impact ended early or leap did not restore movement')
+advance(.02); assert(impact.destroyed, 'Thunderclap leaked its handle')
+first_effect = #effects
+leap(); hero.x = -10000; advance(FPS_32)
+assert(#effects == first_effect and hero.height == 0 and hero.pathing, 'Interrupted leap created a false impact or left movement disabled')
+print('PASS: active/passive spin and dash combat, explicit Stand animations, full spin/Thunderclap lifetimes and cleanup, and Blood Leap landing/interruption.')

@@ -1,6 +1,7 @@
 OnInit.final("BloodzerkerSpells", function(Require)
     Require('Spells')
     Require('SpellTools')
+    Require('TimerQueue')
 
     local FPS_32 = FPS_32
 
@@ -55,7 +56,10 @@ OnInit.final("BloodzerkerSpells", function(Require)
                         SetUnitYBounded(pt.target, pt.y)
                     end
 
-                    DestroyEffect(AddSpecialEffect("Abilities\\Spells\\Human\\Thunderclap\\ThunderClapCaster.mdl", pt.x, pt.y))
+                    local impact = AddSpecialEffect("Abilities\\Spells\\Human\\Thunderclap\\ThunderClapCaster.mdl", pt.x, pt.y)
+                    -- ThunderClapCaster is a Stand effect, not a Death burst.
+                    BlzPlaySpecialEffectWithTimeScale(impact, ANIM_TYPE_STAND, 1.)
+                    TimerQueue:callDelayed(1.4, DestroyEffect, impact)
                     MakeGroupInRange(pt.pid, ug, pt.x, pt.y, thistype.aoe * ABOOST[pt.pid], Condition(FilterEnemy))
 
                     for target in each(ug) do

@@ -14,18 +14,27 @@ DETECT_LEAVE_ABILITY, ORIGIN_FRAME_COMMAND_BUTTON = 'leave', 'command'
 FRAMEPOINT_BOTTOMRIGHT, ALLIANCE_SHARED_CONTROL = 0, 0
 ABILITY_SLF_ICON_NORMAL, ABILITY_SLF_TOOLTIP_NORMAL, ABILITY_SLF_TOOLTIP_NORMAL_EXTENDED = 'icon', 'name', 'text'
 ABILITY_RLF_CAST_RANGE, ABILITY_RLF_AREA_OF_EFFECT = 'range', 'area'
-local function frame() return {visible = false} end
-BlzFrameIsVisible = function(f) return f.visible end
+local function frame(parent) return {visible = false, parent = parent} end
+local console = {visible = true}
+local npc_gate = {visible = true, parent = console}
+local command_bar = {visible = true, parent = npc_gate}
+local native_buttons = {}
+for index = 0, 11 do native_buttons[index] = frame(command_bar) end
+BlzGetFrameByName = function(name) return name == 'CommandBarFrame' and command_bar or console end
+BlzFrameIsVisible = function(f)
+    while f do if not f.visible then return false end; f = f.parent end
+    return true
+end
 BlzFrameSetVisible = function(f, value) f.visible = value end
 BlzFrameSetText = function(f, text) f.text = text end
 BlzFrameSetTexture = function(f, texture) f.texture = texture end
 BlzFrameSetValue = function(f, value) f.value = value end
-BlzGetOriginFrame = function() return frame() end
+BlzGetOriginFrame = function(_, index) return native_buttons[index] end
 GetUnitTypeId = function(u) return u and u.id or 0 end
 IsHeroUnitId = function() return false end
 GetLocalPlayer = function() return 0 end
 GetOwningPlayer = function(u) return u.owner or 12 end
-GetPlayerController, GetHandleId = function() return 2 end, function(id) return id end
+GetPlayerController, GetHandleId = function() return 2 end, function(id) return type(id) == 'table' and 1 or id end
 IsUnitOwnedByPlayer, GetPlayerAlliance = function() return false end, function() return false end
 IsUnitAlly, IsUnitEnemy = function() return false end, function() return true end
 local selected, native_calls = nil, 0
@@ -71,7 +80,8 @@ Spells = {[123] = definition}
 load_source('cotlua/src/gameplay/abilities/runtime_spells.lua')
 load_source('cotlua/src/ui/hud/spell_view.lua')
 local ui = TasSpellView
-ui.Group, ui.Parent, ui.ParentSimple = {}, frame(), frame()
+ui.Group, ui.Parent, ui.ParentSimple = {}, frame(console), frame(ui.ParentFuncSimple())
+assert(ui.ParentSimple.parent == console, 'Spell View inherited the native/NPC command-bar visibility')
 for index = 0, 11 do
     ui.Data[index] = {}
     ui.Frame[index] = {Icon = frame(), Button = frame(), Cooldown = frame(), OverLayFrame = frame(),
@@ -159,6 +169,22 @@ for _, observer in ipairs({0, 1}) do
     assert(ui.Frame.Tooltip.Name.text == names[innate_id], 'Innate tooltip lost its own slot')
 end
 selected = {id = 200, owner = 12, npc = true}
+npc_gate.visible = false
 ui.Update()
 assert(not ui.Parent.visible and not ui.ParentSimple.visible, 'Spell View covered NPC command buttons')
-print('PASS: per-handle runtime spells, no fake editor IDs/native ability calls, live cooldown/tooltip updates, slot conflicts, rebind/unbind, passive display, native Spell View compatibility and NPC command-card exclusion.')
+-- The engine may hide the native command bar for an inspected enemy. Selecting
+-- an NPC and then that enemy must restore the separate inspection hierarchy.
+selected = {id = 200, owner = 12}
+for index = 0, 11 do ui.Frame[index].SimpleTooltip.visible = false end
+npc_gate.visible, command_bar.visible = true, false
+ui.Update()
+assert(BlzFrameIsVisible(ui.Parent) and BlzFrameIsVisible(ui.ParentSimple),
+    'Enemy spells stayed hidden after an NPC card closed')
+ui.Frame[5].SimpleTooltip.visible = true; ui.Update()
+assert(ui.Frame.Tooltip.Name.text == 'Blade Spin' and BlzFrameIsVisible(ui.Frame.Tooltip.Frame),
+    'Detached enemy spells lost their hover tooltip')
+command_bar.visible = true
+native_buttons[0].visible = true
+ui.Update()
+assert(not ui.Parent.visible and not ui.ParentSimple.visible, 'Spell View covered a visible native command card')
+print('PASS: runtime/native spell inspection, live cooldown/tooltips, observer icon positions, NPC exclusion, independent frame ancestry and NPC-to-enemy inspection/hover restoration.')

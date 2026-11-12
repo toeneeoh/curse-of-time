@@ -330,3 +330,5 @@ Verification notes and remaining editorial checks are kept in
 - Added the missing Infinite Struggle entry description and moved hunt level requirements above the flavor text. NPC tooltips now grow upward above the command card so their final lines remain clear.
 - Fixed Blood Frenzy permanently reducing attack speed when its health cost kills the caster, and prevented repeated buff cleanup after removal.
 - Fixed several item equip, socket, charge, and tooltip inconsistencies.
+- Fixed Blade Spin and Blood Leap impact effects being destroyed before their Stand animations could finish.
+- Restored enemy spell inspection after NPC interactions by separating Spell View from the native command bar's visibility.

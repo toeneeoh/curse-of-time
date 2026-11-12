@@ -51,7 +51,8 @@ OnInit.final("SpellView", function(Require)
     TasSpellView = {
         AutoRun = true --(true) will create Itself at 0s, (false) you need to InitSpellView() or InitTasSpellView()
         ,ParentFuncSimple = function()
-            if GetHandleId(BlzGetFrameByName("CommandBarFrame", 0)) > 0 then return BlzGetFrameByName("CommandBarFrame",  0) end
+            -- The native bar is gated by NPC cards and can be hidden by the
+            -- engine for inspected enemies. Spell View must own its visibility.
             return BlzGetFrameByName("ConsoleUI", 0)
         end
         ,ParentFunc = function()

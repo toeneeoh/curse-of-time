@@ -3,6 +3,15 @@
 The current source review and ordered follow-ups are in
 [LEGACY_CODE_REVIEW_2026_11_09.md](LEGACY_CODE_REVIEW_2026_11_09.md).
 
+## RVISUAL — Spell effects, inspection and Forgotten One shadows
+
+Blade Spin/Blood Leap Stand playback and Spell View frame ancestry are fixed in
+source with host regressions. Native-test active/passive Spin, landing Leap,
+enemy/ally spell hovering before and after selecting NPCs, ordinary native
+command cards and repeated selection changes. Forgotten One's persistent SD
+double shadow remains unresolved; the object/model audit and native comparison
+steps are in [the investigation](SPELL_EFFECT_AND_SHADOW_REVIEW_2026_11_12.md).
+
 ## RCRAFT — Atomic ordinary purchases and crafting
 
 Status: **Source implementation complete; native acceptance pending**.
