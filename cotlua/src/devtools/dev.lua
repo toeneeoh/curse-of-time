@@ -38,6 +38,7 @@
     Require('ScarabBoss')
     Require('ScarabLayout')
     Require('DevInventoryLoadout')
+    Require('DevRuntimeLog')
     local pack, find, lower = string.pack, string.find, string.lower
     local searchable = {} ---@type boolean[]
     local dev_cmds, wipe_item_stats, find_item, event_setup
@@ -57,6 +58,7 @@
         ["perks"] = "Set the temporary Perk Point total to #. usage: -perks [#]",
         ["rewardmetrics"] = "Print reward HUD counters, or reset them with -rewardmetrics reset.",
         ["levelmetrics"] = "Print level-up timing stages, or reset them with -levelmetrics reset.",
+        ["teststate"] = "Log a read-only snapshot of your hero and selection. Usage: -teststate [unique token]",
         ["balance"] = "Balance tools: -balance items, -balance start [seconds] [label], -balance stop, -balance snapshot [label], or -balance equip [average|perfect] [six rawcodes].",
         ["scarab"] = "Larger floor preview: -scarab kitfloors [seed] [5-10 floors], gather at a numbered hole, then -scarab descend [hole number]. Comparisons: -scarab kit [scale] [floor lift] or -scarab kitseed [seed] [room count], -scarab n/e/s/w for seeded room transitions. -scarab kitstatus, -scarab kitleave, -scarab kitstop. Crawl prototype: -scarab ready (after clearing/flattening the corner), -scarab start [seed], -scarab n/e/s/w, -scarab status, -scarab visibility, -scarab leave, -scarab stop, -scarab graph [seed], or -scarab encounters [on|off] before starting.",
         ["sf"] = "Set the amount of faction points you have to #. usage: -sf [#]",
@@ -651,6 +653,34 @@ modifiers:
         end,
         ["print"] = function(p, pid, args) print(StringHash(args[2])) end,
         ["printc"] = function(p, pid, args) print(FourCC(args[2])) end,
+        ["teststate"] = function(p, pid, args)
+            local token = args[2]
+            if not token or #token > 24 or not token:match("^[%w_-]+$") then
+                DisplayTimedTextToPlayer(p, 0., 0., 8., help_table.teststate)
+                return
+            end
+            if not DevLog.enabled then
+                DisplayTimedTextToPlayer(p, 0., 0., 8., "Enable the runtime log to use -teststate.")
+                return
+            end
+            if GetLocalPlayer() ~= p then return end
+
+            local hero, selected = Hero[pid], PLAYER_SELECTED_UNIT[pid]
+            local selection = selected and GetUnitTypeId(selected) or 0
+            local state = string.format("token=%s selected=%08x", token, selection)
+            local hero_type = hero and GetUnitTypeId(hero) or 0
+            if hero_type == 0 then
+                DevLog.write("TEST_STATE", state .. " hero=none")
+                return
+            end
+
+            local order = GetUnitCurrentOrder(hero)
+            DevLog.write("TEST_STATE", state .. string.format(
+                " hero=%08x hero_selected=%d level=%d x=%.2f y=%.2f hp=%.2f mana=%.2f order=%d",
+                hero_type, selected == hero and 1 or 0, GetHeroLevel(hero),
+                GetUnitX(hero), GetUnitY(hero), GetWidgetLife(hero),
+                GetUnitState(hero, UNIT_STATE_MANA), order))
+        end,
         ["test"] = function(p, pid, args)
             SetCurrency(pid, GOLD, 9999999)
             SetCurrency(pid, PLATINUM, 9999)

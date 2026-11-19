@@ -41,7 +41,21 @@ available. Keep a copy before restarting the map, which resets the local log.
 To verify keyboard input without a screenshot, enter `-printc cut1` in a local
 development game. Look for a new `[PRINT] 1668641841` entry in the runtime log.
 The new entry confirms the game received the input and ran the chat handler.
-For gameplay checks, look for the resulting state change in the log.
+
+For gameplay checks, use `-teststate <unique-token>` through the in-game chat
+before and after the input being tested. Use a different token for each query
+so the log reader cannot match an earlier result. For example, after sending
+`-teststate town01`, wait for its matching snapshot. The waiter prints the
+matching line and fails on timeout.
+
+```powershell
+pwsh -File cotlua/tools/read_runtime_log.ps1 -WaitFor '[TEST_STATE] token=town01 ' -TimeoutSeconds 5
+```
+
+The snapshot reports the selected unit type and the hero's level, position,
+life, mana and current order. Unit types are hexadecimal rawcodes and
+`hero=none` means no hero exists yet. Use the fields to check the expected
+change. Use AppShots to verify appearance.
 
 ### Smoke checks
 

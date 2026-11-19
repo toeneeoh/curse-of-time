@@ -4,7 +4,11 @@ param(
     [string] $MapName = 'CoT Nevermore',
     [string] $Path,
     [ValidateRange(1, 10000)]
-    [int] $Tail = 40
+    [int] $Tail = 40,
+    [ValidateNotNullOrEmpty()]
+    [string] $WaitFor,
+    [ValidateRange(1, 60)]
+    [int] $TimeoutSeconds = 10
 )
 
 $ErrorActionPreference = 'Stop'
@@ -13,13 +17,43 @@ if (-not $Path) {
     $Path = Join-Path $documents "Warcraft III\CustomMapData\$MapName\dev\runtime-player-$PlayerSlot.pld"
 }
 
-$file = Get-Item -LiteralPath $Path
-$raw = Get-Content -LiteralPath $file.FullName -Raw
-$chunks = [regex]::Matches($raw, '(?s)call Preload\( "\]\]i\(\[\[(.*?)\]\]\)--\[\[" \)')
-if ($chunks.Count -eq 0) {
-    throw "No FileIO log payload found in $($file.FullName)"
+function Read-LogLines {
+    param([switch] $CompleteOnly)
+
+    $raw = Get-Content -LiteralPath $Path -Raw
+    $chunks = [regex]::Matches([string]$raw, '(?s)call Preload\( "\]\]i\(\[\[(.*?)\]\]\)--\[\[" \)')
+    if ($chunks.Count -eq 0) {
+        throw "No FileIO log payload found in $Path"
+    }
+
+    $log = ($chunks | ForEach-Object { $_.Groups[1].Value }) -join ''
+    if ($CompleteOnly) {
+        $log = $log.Substring(0, $log.LastIndexOf("`n") + 1)
+    }
+    $log.TrimEnd("`r", "`n") -split '\r?\n'
 }
 
-$log = ($chunks | ForEach-Object { $_.Groups[1].Value }) -join ''
-Write-Host "$($file.FullName) (last write $($file.LastWriteTime.ToString('yyyy-MM-dd HH:mm:ss')))"
-$log.TrimEnd("`r", "`n") -split '\r?\n' | Select-Object -Last $Tail
+if (-not $WaitFor) {
+    $file = Get-Item -LiteralPath $Path
+    Write-Host "$($file.FullName) (last write $($file.LastWriteTime.ToString('yyyy-MM-dd HH:mm:ss')))"
+    Read-LogLines | Select-Object -Last $Tail
+    return
+}
+
+$clock = [Diagnostics.Stopwatch]::StartNew()
+do {
+    try {
+        $lines = Read-LogLines -CompleteOnly
+        $readError = $null
+        $match = $lines | Where-Object { $_.Contains($WaitFor) } | Select-Object -Last 1
+        if ($match) { return $match }
+    } catch {
+        # Warcraft can replace the preload file while we are reading it.
+        $readError = $_.Exception.Message
+    }
+    Start-Sleep -Milliseconds 200
+} while ($clock.Elapsed.TotalSeconds -lt $TimeoutSeconds)
+
+$message = "Timed out after $TimeoutSeconds seconds waiting for '$WaitFor' in $Path"
+if ($readError) { $message += ". Last read error: $readError" }
+throw $message
