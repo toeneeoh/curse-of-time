@@ -2,21 +2,31 @@
 
 ## Warcraft III
 
-1. Open the separate builder project in VS Code. Use **Warcraft: Run Map** for a
-   local run of the current source. To retest an existing archive, select that
-   map in Warcraft or use the same `-loadfile` launch option as the extension.
-   Record the map revision and Warcraft version.
-2. Use an already signed-in Warcraft session or sign in manually if prompted.
-   Use a test profile. Check the map's save namespace before creating, saving,
-   migrating or deleting a character.
-3. Run the scenario below and check the screen after each action. When driving
-   the game with desktop automation, use a windowed client and fresh screenshots
-   to locate controls. Send game keys and chat commands only while the game is
-   focused. Record the failing step, screenshot and fresh log on a failure.
+1. Launch Warcraft III with **Play** in the signed-in Battle.net app. In
+   Warcraft's **Single Player → Custom Game** browser, open `Maps/Test` and
+   choose `_warcraft_vscode_test.w3x`. The last **Warcraft: Run Map** already
+   copied its archive here. The in-game browser avoids the direct
+   `-loadfile` launch that can repeatedly prompt for sign-in.
+   [Warcraft III bug report and workaround](https://us.forums.blizzard.com/en/warcraft3/t/the-login-window-pops-up-every-time-while-test-map/38413)
+2. To test new source, use **Warcraft: Pack Map** in the builder project's
+   Debug configuration. Copy the new archive into `Maps/Test` with the
+   commands below, then reopen the map browser. Keep the same game session
+   for quick iterations. Record the map revision and client version.
+3. Use a test profile. Check the save namespace before writing or deleting a
+   character. Check the screen after each action. For desktop automation, use a
+   windowed client, locate controls in fresh screenshots and send input while
+   the game is focused. Record the failing step, screenshot and fresh log.
 
-A private LAN match with a second client is needed for host/guest scenarios.
-Check client compatibility before using the separate Warcraft III tester
-launcher, which pins an exact game build.
+From the source repository root:
+
+```powershell
+$testMaps = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Warcraft III\Maps\Test'
+New-Item -ItemType Directory -Path $testMaps -Force | Out-Null
+Copy-Item -LiteralPath '../builder/.build/_warcraft_vscode_test.w3x' -Destination $testMaps
+```
+
+Single-player is the default for smoke tests. Host/guest checks need a second
+compatible client and can be run separately before release.
 
 ```powershell
 pwsh -File cotlua/tools/read_runtime_log.ps1
