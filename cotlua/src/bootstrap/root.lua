@@ -52,8 +52,6 @@ do
         },
         timer_queue = { scheduled = 0, executed = 0, active = 0, peak = 0 },
     }
-    InitTrace = {}
-
     LOCAL_JOIN_TIME = 0
     PLAYER_JOIN_TIME = {}
     PLAYER_START_TIME = {}
@@ -501,4 +499,3 @@ dofile('gameplay/shops/services.lua')
 dofile('gameplay/shops/socket_services.lua')
 dofile('gameplay/shops/quote.lua')
 dofile('gameplay/shops/transaction.lua')
-dofile('devtools/architecture_tests.lua')

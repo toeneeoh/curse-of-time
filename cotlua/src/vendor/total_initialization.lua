@@ -162,25 +162,14 @@ do
         assert(type(func) == 'function')
 
         if type(libraryName) == 'string' then
-            local tracedFunc = func
+            local initialize = func
             func = function(require)
-                local trace = InitTrace
                 local metrics = RuntimeMetrics and RuntimeMetrics.initializers
-                local entry = {
-                    phase = initName,
-                    name = libraryName,
-                    status = "started",
-                }
-
-                if trace then
-                    trace[#trace + 1] = entry
-                end
                 if metrics then
                     metrics.started = metrics.started + 1
                 end
 
-                local results = table.pack(tracedFunc(require))
-                entry.status = "completed"
+                local results = table.pack(initialize(require))
                 if metrics then
                     metrics.completed = metrics.completed + 1
                 end
