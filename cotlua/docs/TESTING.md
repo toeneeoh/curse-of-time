@@ -38,6 +38,11 @@ Check for a fresh `[RUN]` line, `[ERROR]` or `[EARLY_ERROR]`, and `[SAVE_IO]`.
 The runtime log is written when `DEV_LOG_ENABLED` and local file writes are
 available. Keep a copy before restarting the map, which resets the local log.
 
+To verify keyboard input without a screenshot, enter `-printc cut1` in a local
+development game. Look for a new `[PRINT] 1668641841` entry in the runtime log.
+The new entry confirms the game received the input and ran the chat handler.
+For gameplay checks, look for the resulting state change in the log.
+
 ### Smoke checks
 
 - **NPCs and HUD.** Select the Huntsman, hover actions, and try QWER / ASDF /
