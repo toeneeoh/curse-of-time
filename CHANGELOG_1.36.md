@@ -5,11 +5,6 @@
 Working release notes for changes since 1.35/1.35c.
 [Google Doc](https://docs.google.com/document/d/1EcgvDSD0oWB2WVc9OeDEQ_9CuiAF60QUAJgIQMOD9oA)
 
-This is the consolidated local draft, based on the supplied changelog and old
-map script. Updating this file does not automatically update the Google Doc.
-Verification notes and remaining editorial checks are kept in
-[the baseline audit](CHANGELOG_1.36_BASELINE_AUDIT.md).
-
 ## System Changes
 
 - Removed homes and bases. Factions replace their progression role, and gaining experience no longer requires a home.

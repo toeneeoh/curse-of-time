@@ -19,7 +19,7 @@ param(
     [int] $CandidateLimit = 40,
     [ValidateRange(50, 5000)]
     [int] $BeamWidth = 150,
-    [string] $OutputPath = (Join-Path (Get-Location) 'BALANCE_BUILDS.md')
+    [string] $OutputPath = (Join-Path $PSScriptRoot '../../output/balance-builds.md')
 )
 
 $ErrorActionPreference = 'Stop'
@@ -365,5 +365,6 @@ foreach ($heroRow in $selectedHeroes) {
 }
 
 $resolvedOutput = [IO.Path]::GetFullPath($OutputPath)
+[void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($resolvedOutput))
 [IO.File]::WriteAllLines($resolvedOutput, $lines, [Text.UTF8Encoding]::new($false))
 Write-Host "Wrote $resolvedOutput"

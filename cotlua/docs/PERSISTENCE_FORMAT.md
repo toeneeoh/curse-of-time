@@ -2,9 +2,9 @@
 
 The upcoming 1.36 release is public release ID **1**, profile schema **1**, and
 character schema **1**. No beta or earlier-map migration is registered. Public
-saves use channel 1 and `CoT Nevermore`; development saves use channel 2 and
-`CoT Nevermore BETA`. The production build must exclude the development
-initializer and commands; see [RBUILD](RELEASE_TASKS.md).
+saves use channel 1 and `CoT Nevermore`. Packaged beta saves use channel 2 and
+`CoT Nevermore BETA`. For local testing, check the map's configured namespace
+before using a test profile.
 
 ## Files and integrity
 
@@ -69,8 +69,8 @@ three sockets. Unsaved Colosseum tickets remain intentional empty slots.
 Logical item definitions may provide `validate_saved(saved)` for their own state
 vector and packed-field constraints. Character catalog validation calls this for
 inventory, stash and nested sockets before construction. Socket gems use it to
-validate the refined-property lock and attempt count; their existing quality
-fields retain rolled values. See [SOCKET_GEMS.md](SOCKET_GEMS.md).
+validate the refined-property lock and attempt count; their quality fields
+retain rolled values.
 
 Hero/rawcode indexes, logical item IDs, perk bit indexes, cosmetic indexes and
 section IDs are permanent public identifiers. Hotkey identities are derived
@@ -158,15 +158,6 @@ history or mix individual characters from another generation. Restart Warcraft
 after restoring files so its script cache cannot retain the replaced contents.
 Backups preserve damaged originals as evidence; they are not automatic repair.
 
-`test_file_io` executes actual generated preload Lua, cryptography, journal and
-storage with four cached/uncached reader models. It covers old beta originals,
-repeated saves, same-client module reload and commit failures. Storage/manifest
-suites cover portable backup restoration, partial writes, per-character and
-manifest corruption, explicit profile replacement, remote-client isolation,
-matching ACKs, timeouts and logarithmic discovery through the generation limit.
-Native acceptance still requires an initial save, a changed second save,
-restart/reload and simultaneous host/guest saves on the supported client.
-
 ## Adding a saved feature after release
 
 1. Increment `SAVE_RELEASE`, set its display name, and append the historical name
@@ -186,29 +177,5 @@ restart/reload and simultaneous host/guest saves on the supported client.
 5. Add frozen previous-public-version fixtures, full-state expectations,
    multi-step migration, cancel/failure/backup cases and current-format round
    trips. Test that invalid/unsupported input does not partly apply state.
-6. Run the live acceptance matrix in [RELEASE_TASKS.md](RELEASE_TASKS.md) in a
-   fresh Warcraft session and with a guest. Offline tests do not establish native
-   disk limits, rendering or multiplayer behavior.
-
-The host suites cover integrity vectors and fuzzing, record/section validation,
-sparse/socket/charge/flask DTOs, stable hotkeys, future migrations, browser
-consent/status, startup disk containers, staged reconstruction and verified
-storage failure handling. The manual [inventory fixture](INVENTORY_SAVE_TEST.md)
-remains the native save/load acceptance route.
-
-## Number-layout regression checks
-
-Run `tools/check_persistence_runtimes.py --lua32 <lua32.exe> --lua64 <lua64.exe>`
-from the repository root. The runner verifies both integer and float layouts
-before running twelve persistence suites on each, and writes scratch logs under
-`output/persistence-number-runtimes/`. It supports the LuaLS executable as the
-desktop script runner. Desktop-only checks cannot detect Warcraft's signed-word
-and single-precision differences.
-
-The verified Warcraft-layout interpreter was built from the official
-[Lua 5.3.6 archive](https://www.lua.org/ftp/lua-5.3.6.tar.gz), with SHA-256
-`fc5fd69bb8736323f026672b1b7235da613d7177e72558893a0bdcd320466d60`.
-Compile `src/*.c` except `luac.c`, passing `-DLUA_32BITS`; the local MinGW command
-also uses `-O2 -lm`. Keep its sources and executable in ignored scratch storage,
-not the map. The numeric configuration is described in the
-[official Lua manual](https://www.lua.org/manual/5.3/manual.html#2.1).
+6. Run the save checks on both number layouts and in Warcraft with a fresh
+   session and a guest. See [Testing](TESTING.md).

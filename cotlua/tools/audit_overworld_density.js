@@ -39,8 +39,10 @@ function audit(dir){
         const unionWalkableArea=covered.size*4096;
         grouped.push({mode,group,total,walkableArea:area,unionWalkableArea,densityPerMillion:1e6*total/unionWalkableArea,units:detail,regions:sites});
     }
-    const result={date:'2026-10-24',notes:'Authored rectangles from editable war3map.lua; WPM walkable-area samples at 64-unit spacing. Excludes destructible footprints, runtime units and reachability. No game data changed.',groups:grouped};
-    const output=path.resolve(root,'assets/overworld/density_audit.json');fs.writeFileSync(output,JSON.stringify(result,null,2)+'\n');
+    const result={notes:'Authored rectangles from editable war3map.lua with WPM walkable-area samples at 64-unit spacing. Excludes destructible footprints, runtime units and reachability.',groups:grouped};
+    const output=path.resolve(root,'../output/overworld-density.json');
+    fs.mkdirSync(path.dirname(output),{recursive:true});
+    fs.writeFileSync(output,JSON.stringify(result,null,2)+'\n');
     for(const g of grouped.filter(g=>g.mode===1))console.log(`${g.units.map(u=>u.name).join(' / ')}: ${g.total} units, ${(g.walkableArea/1e6).toFixed(2)}M walkable area, ${g.densityPerMillion.toFixed(2)}/M, levels ${g.units.map(u=>u.level).join('/')}`);
     return result;
 }

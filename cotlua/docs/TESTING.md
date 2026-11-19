@@ -1,0 +1,78 @@
+# Testing
+
+## Warcraft III
+
+1. Open the separate builder project in VS Code. Use **Warcraft: Run Map** for a
+   local run of the current source. To retest an existing archive, select that
+   map in Warcraft or use the same `-loadfile` launch option as the extension.
+   Record the map revision and Warcraft version.
+2. Use an already signed-in Warcraft session or sign in manually if prompted.
+   Use a test profile. Check the map's save namespace before creating, saving,
+   migrating or deleting a character.
+3. Run the scenario below and check the screen after each action. When driving
+   the game with desktop automation, use a windowed client and fresh screenshots
+   to locate controls. Send game keys and chat commands only while the game is
+   focused. Record the failing step, screenshot and fresh log on a failure.
+
+A private LAN match with a second client is needed for host/guest scenarios.
+Check client compatibility before using the separate Warcraft III tester
+launcher, which pins an exact game build.
+
+```powershell
+pwsh -File cotlua/tools/read_runtime_log.ps1
+pwsh -File cotlua/tools/read_runtime_log.ps1 -MapName 'CoT Nevermore BETA' -PlayerSlot 2
+```
+
+The log reader prints the file's last write time and recent decoded entries.
+Check for a fresh `[RUN]` line, `[ERROR]` or `[EARLY_ERROR]`, and `[SAVE_IO]`.
+The runtime log is written when `DEV_LOG_ENABLED` and local file writes are
+available. Keep a copy before restarting the map, which resets the local log.
+
+### Smoke checks
+
+- **NPCs and HUD.** Select the Huntsman, hover actions, and try QWER / ASDF /
+  ZXCV and C/V on pages. Check a locked or distant action, typing in chat,
+  selecting a hero, inspecting an enemy spell and switching back to the NPC.
+  Verify tooltips, disabled icons and the same outcome from click and hotkey.
+- **Inventory and saves.** On a disposable hero, run `-invtest` on a development
+  map and keep its printed slot list. Drag between inventory, backpack and
+  stash, then use `-save` and wait for **Save verified**. Change an item or its
+  charges and save again. Restart Warcraft, use `-load`, and verify the newest
+  state, including slot gaps, stash rows, sockets, rolls and zero/partial
+  charges. Colosseum tickets should be absent. Check first-save and repeat-save
+  logs for `read_mode=immutable` and committed generations.
+- **Multiplayer.** From the guest, start the tutorial, select a hero, move and
+  switch selection. Use potions, drag items, open a shop and try simultaneous
+  trades or saves. Repeat with roles swapped. Compare host and guest logs and
+  resulting items, currency and character state.
+
+### Release checks still open
+
+- Create a production build target with the public save namespace. Verify the
+  emitted archive excludes development commands, hotkeys, modules and assets.
+  Check normal guest permissions, hero selection and imported visuals.
+- Test persistence with a disposable full profile, corrupt and mismatched
+  records, an interrupted write and full-backup restoration. Check that the
+  newest complete generation survives restart, blocked saves report a reason,
+  and a damaged character leaves healthy slots usable. Verify beta rejection
+  and the version/confirmation flow with a prior public schema fixture when one
+  exists. See [Persistence format](PERSISTENCE_FORMAT.md).
+- Exercise full-inventory crafting, bundle pickup, both faction phases and
+  waypoints, Scarab/Eclipse progression, Impossible boss skills and Xallarath
+  paths. Check effects and terrain in the actual client.
+- Remove native Object Editor stock lists for converted service NPCs and verify
+  that merchandise shops still open.
+
+## Offline
+
+Run the manifest check for source changes and both Lua number layouts for
+persistence changes.
+
+```powershell
+pwsh -File cotlua/tools/check_architecture.ps1
+python cotlua/tools/check_persistence_runtimes.py --lua32 <lua32.exe> --lua64 <lua64.exe>
+```
+
+Use Lua 5.3 built with `-DLUA_32BITS` for the Warcraft layout. The desktop
+runner accepts regular Lua or the Lua Language Server executable. The script
+checks both number layouts before running the save tests.

@@ -7,6 +7,10 @@
   announcing what is being omitted.
 - The owner packages beta maps. Work on sources and editable assets unless a
   build or packaging step is explicitly requested.
+- Keep release notes in the changelog and durable maintenance instructions in
+  the existing docs. Use commits or task reports for one-off investigations.
+- Prefer in-game verification for Warcraft UI, input, visuals and multiplayer.
+  Keep standalone tests focused on regressions they can catch reliably.
 
 # Map terrain and scenery
 
