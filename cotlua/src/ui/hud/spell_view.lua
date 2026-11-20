@@ -51,8 +51,7 @@ OnInit.final("SpellView", function(Require)
     }
 
     TasSpellView = {
-        AutoRun = true --(true) will create Itself at 0s, (false) you need to InitSpellView() or InitTasSpellView()
-        ,ParentFuncSimple = function()
+        ParentFuncSimple = function()
             -- The native bar is gated by NPC cards and can be hidden by the
             -- engine for inspected enemies. Spell View must own its visibility.
             return BlzGetFrameByName("ConsoleUI", 0)
@@ -694,6 +693,7 @@ OnInit.final("SpellView", function(Require)
         end
     end
     function InitTasSpellView()
+        if this.Group then return end
         for i= 0,11 do this.Data[i] = {} end
         this.Group = CreateGroup()
         this.Timer = CreateTimer()
@@ -767,20 +767,9 @@ OnInit.final("SpellView", function(Require)
                 TriggerRegisterAnyUnitEventBJ(this.TriggerId2, EVENT_PLAYER_HERO_SKILL)
             end
         end
-        --TimerStart(this.Timer, this.UpdateTime, true,function()  xpcall(this.Update, print) end)
-        TimerStart(this.Timer, this.UpdateTime, true, this.Update)
         InitFramesPre()
+        TimerStart(this.Timer, this.UpdateTime, true, this.Update)
     end
     InitSpellView = InitTasSpellView
-    if this.AutoRun then
-        if OnInit then -- Total Initialization
-            OnInit.final(InitTasSpellView)
-        else -- without
-            local real = MarkGameStarted
-            function MarkGameStarted()
-                real()
-                InitTasSpellView()
-            end
-        end
-    end
+    InitTasSpellView()
 end, Debug and Debug.getLine())

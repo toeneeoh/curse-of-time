@@ -35,12 +35,15 @@ OnInit.final("SocketServices", function(Require)
         if operation == 'unsocket' then
             local socket = item.sockets[choice]
             if not socket then quote.reason = 'That socket is no longer present.'; return quote end
-            local free = false
-            for slot = 1, MAX_INVENTORY_SLOTS do
-                if not Profile[pid].hero.items[slot] and VerifySlotForType(slot, socket.type)
-                    and ValidateItemSlot(socket, slot) then free = true; break end
+            local items = Profile[pid].hero.items
+            local free, reason = false, nil
+            for slot = BACKPACK_INDEX, MAX_INVENTORY_SLOTS do
+                if not items[slot] then
+                    free, reason = ValidateItemSlot(socket, slot)
+                    if free or reason then break end
+                end
             end
-            if not free then quote.reason = 'Free a backpack slot for the removed gem.'; return quote end
+            if not free then quote.reason = reason or 'Free a backpack slot for the removed gem.'; return quote end
             quote.socket = socket
             quote.price, quote.crystals = Socketables.UNSOCKET_GOLD, Socketables.UNSOCKET_CRYSTALS
         elseif operation == 'refine' then

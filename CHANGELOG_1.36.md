@@ -331,4 +331,5 @@ Working release notes for changes since 1.35/1.35c.
 - Removed the duplicate item-only Drop Chance row from Stat View; total Drop Rate still includes socket and item bonuses.
 - Fixed Oblivion Guard's Meteor effect by explicitly playing its Birth animation through the impact and tail.
 - Fixed Blade Spin and Blood Leap impact effects being destroyed before their Stand animations could finish.
-- Fixed enemy spell inspection disappearing or becoming unhoverable after NPC interactions. Owned and shared-control units retain native commands, and merchants retain their shop interfaces.
+- Fixed enemy spell inspection failing to initialize at map startup or becoming unhoverable after NPC interactions. Owned and shared-control units retain native commands, and merchants retain their shop interfaces.
+- The Anvil now reports the required pickup level when a gem cannot be returned to the backpack. The unsocket confirmation fits the selected gem and price in the dialog.

@@ -25,13 +25,11 @@ OnInit.final("SocketServiceDialogs", function(Require)
         if index == -1 then return false end
         local quote = SocketServices.quote(pid, data.item, data.operation, data.choice)
         if not quote.available then failure(pid, quote.reason); return false end
-        local warning = data.operation == 'refine'
-            and '|nOnly this property can be refined on this gem. The new roll may be lower.'
-            or '|nThe removed gem is returned intact to your backpack. Chisels are still needed to insert it again.'
-        local confirm = DialogWindow.create(pid,
-            (data.operation == 'refine' and 'Refine ' .. STAT_TAG[data.choice].tag
-                or 'Remove ' .. quote.socket:name()) .. ' for ' .. SocketServices.formatPrice(quote) .. '?' .. warning,
-            commit, 'socket-service-confirm')
+        local price = SocketServices.formatPrice(quote)
+        local title = data.operation == 'refine'
+            and ('Refine ' .. STAT_TAG[data.choice].tag .. ' for ' .. price .. '?|nThe new roll may be lower.')
+            or ('Remove ' .. quote.socket:name() .. '?|nCost: ' .. price)
+        local confirm = DialogWindow.create(pid, title, commit, 'socket-service-confirm')
         confirm:addButton('Confirm', quote)
         return confirm:display()
     end

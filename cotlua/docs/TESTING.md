@@ -68,9 +68,12 @@ pwsh -File cotlua/tools/read_runtime_log.ps1 -WaitFor '[TEST_STATE] token=town01
 The snapshot reports the selected unit type and the hero's level, position,
 life, mana and current order. Unit types are hexadecimal rawcodes and
 `hero=none` means no hero exists yet. Use the fields to check the expected
-change. Use AppShots to verify appearance.
-After the map loads, press a key at Warcraft's continue prompt and wait for the
-intro cinematic to finish. Send the first probe once the lobby is visible.
+change. For visual checks, press Print Screen in the windowed client and read
+the new file in `Documents/Warcraft III/ScreenShots`. Warcraft saves the game
+client area even if desktop capture times out. Account for the title bar when
+using its image coordinates for window clicks. After the map loads, press a key
+at Warcraft's continue prompt and wait for the intro to finish. Send the first
+probe once the lobby is visible.
 
 ### Smoke checks
 

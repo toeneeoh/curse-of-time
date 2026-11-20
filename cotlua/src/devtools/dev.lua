@@ -1030,6 +1030,10 @@ modifiers:
         end,
 
         ["go"] = function(p, pid, args)
+            if not Profile[pid] then
+                DisplayTextToPlayer(p, 0., 0., 'Start or load a test profile before choosing a hero.')
+                return
+            end
             local hero = (args[2]) or "oblivion"
 
             for _, v in pairs(HERO_STATS) do
