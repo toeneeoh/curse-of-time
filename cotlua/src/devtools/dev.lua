@@ -43,6 +43,18 @@
     local searchable = {} ---@type boolean[]
     local dev_cmds, wipe_item_stats, find_item, event_setup
 
+    -- Outdoor camera anchors from the town and Spell View smoke routes.
+    local test_scenes = {
+        town = {x = -690., y = -238.},
+        huntsman = {x = 657.75, y = -158.17},
+        mystic = {x = 592.76, y = 705.56},
+        anvil = {x = 679., y = 3296.},
+    }
+
+    local function valid_test_token(token)
+        return token and #token <= 24 and token:match("^[%w_-]+$") ~= nil
+    end
+
     local help_table = {
         ["nocd"] = "Toggles spell and item cooldowns off",
         ["cd"] = "Toggles spell and item cooldowns on",
@@ -59,6 +71,7 @@
         ["rewardmetrics"] = "Print reward HUD counters, or reset them with -rewardmetrics reset.",
         ["levelmetrics"] = "Print level-up timing stages, or reset them with -levelmetrics reset.",
         ["teststate"] = "Log a read-only snapshot of your hero and selection. Usage: -teststate [unique token]",
+        ["testscene"] = "Frame a smoke test location. Usage: -testscene town|huntsman|mystic|anvil|hellfire <token> [near]. The near option moves your hero; Hellfire is camera only.",
         ["balance"] = "Balance tools: -balance items, -balance start [seconds] [label], -balance stop, -balance snapshot [label], or -balance equip [average|perfect] [six rawcodes].",
         ["scarab"] = "Larger floor preview: -scarab kitfloors [seed] [5-10 floors], gather at a numbered hole, then -scarab descend [hole number]. Comparisons: -scarab kit [scale] [floor lift] or -scarab kitseed [seed] [room count], -scarab n/e/s/w for seeded room transitions. -scarab kitstatus, -scarab kitleave, -scarab kitstop. Crawl prototype: -scarab ready (after clearing/flattening the corner), -scarab start [seed], -scarab n/e/s/w, -scarab status, -scarab visibility, -scarab leave, -scarab stop, -scarab graph [seed], or -scarab encounters [on|off] before starting.",
         ["sf"] = "Set the amount of faction points you have to #. usage: -sf [#]",
@@ -653,9 +666,45 @@ modifiers:
         end,
         ["print"] = function(p, pid, args) print(StringHash(args[2])) end,
         ["printc"] = function(p, pid, args) print(FourCC(args[2])) end,
+        ["testscene"] = function(p, pid, args)
+            local name, token, mode = args[2], args[3], args[4]
+            local scene = test_scenes[name]
+            if (not scene and name ~= 'hellfire') or not valid_test_token(token)
+                or (mode and (mode ~= 'near' or name == 'hellfire')) or args[5] then
+                DisplayTextToPlayer(p, 0., 0., help_table.testscene)
+                return
+            end
+
+            for slot = 0, PLAYER_CAP - 1 do
+                local player = Player(slot)
+                if player ~= p and GetPlayerController(player) == MAP_CONTROL_USER
+                    and GetPlayerSlotState(player) == PLAYER_SLOT_STATE_PLAYING then
+                    DisplayTextToPlayer(p, 0., 0., 'Use -testscene in a solo development game.')
+                    return
+                end
+            end
+
+            local hero = Hero[pid]
+            if not hero or not UnitAlive(hero) or IsUnitPaused(hero) then
+                DisplayTextToPlayer(p, 0., 0., 'Enter the world on a living hero before using -testscene.')
+                return
+            end
+
+            local x = scene and scene.x or GetRectCenterX(gg_rct_Hell_Boss_Spawn)
+            local y = scene and scene.y or GetRectCenterY(gg_rct_Hell_Boss_Spawn)
+            if mode == 'near' then
+                IssueImmediateOrder(hero, 'stop')
+                SetUnitPosition(hero, x, y)
+            end
+            PanCameraToTimedForPlayer(p, x, y, 0.)
+            if GetLocalPlayer() == p then
+                DevLog.write('TEST_SCENE', string.format('token=%s scene=%s camera=%.2f,%.2f hero=%.2f,%.2f',
+                    token, name, x, y, GetUnitX(hero), GetUnitY(hero)))
+            end
+        end,
         ["teststate"] = function(p, pid, args)
             local token = args[2]
-            if not token or #token > 24 or not token:match("^[%w_-]+$") then
+            if not valid_test_token(token) then
                 DisplayTimedTextToPlayer(p, 0., 0., 8., help_table.teststate)
                 return
             end

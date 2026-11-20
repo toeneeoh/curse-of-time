@@ -13,9 +13,9 @@
    commands below, then reopen the map browser. Keep the same game session
    for quick iterations. Record the map revision and client version.
 3. Use a test profile. Check the save namespace before writing or deleting a
-   character. Check the screen after each action. For desktop automation, use a
-   windowed client, locate controls in fresh screenshots and send input while
-   the game is focused. Record the failing step, screenshot and fresh log.
+   character. For desktop automation, use a windowed client and check the
+   layout when it changes. Batch predictable inputs and check the outcome of
+   each batch. Record the failing step, screenshot and fresh log.
 
 From the source repository root:
 
@@ -75,6 +75,56 @@ using its image coordinates for window clicks. After the map loads, press a key
 at Warcraft's continue prompt and wait for the intro to finish. Send the first
 probe once the lobby is visible.
 
+### Fast single-player route
+
+Use one local build per source revision. Group checks by hero, location and
+fixture. Do town panels, bundle pickup and combat effects on the same hero
+before repicking. Group save checks together so they need one restart. Use
+normal movement when the route, pathing or discoverability is under review.
+
+After entering the overworld, `-testscene <name> <token> near` moves the hero
+and frames a known location. Leave off `near` to pan with the hero in place,
+for example to verify that the Huntsman card still shows out of range.
+`hellfire` pans to the boss arena. Use `-vision` when the area is still fogged.
+Leave any church, dungeon or cinematic camera before using these anchors.
+The log reports the requested camera target and actual hero position. Confirm
+the selected unit or effect through its own checkpoint.
+
+| Scene | Repeatable setup | Checkpoint |
+| --- | --- | --- |
+| `town` | Use `-lvl 20` for unspent points and `-loottest 8 I01V` for a clickable bundle. | Hover a long spell, leave it, open the bundle and select an item. Check the stat icon returns and the blue border follows selection. |
+| `huntsman` | Pan from `anvil` for the distant case. Use `near` to retry in range. | Q adds Trolls and clicking W adds Tuskarr. The locked D action leaves the tracker unchanged. Check one tooltip and the tracker. |
+| `mystic` | Select the Mystic Merchant. | The shop opens and the inspection card clears. |
+| `anvil` | Use `-invtest`, `-sp 25`, `-sc 10` and `near`. Try level 20 and then level 500. | Unsocket reports the pickup level first. At level 500 cancel once, then confirm and check the gem, Platinum and Crystals. |
+| `hellfire` | Pan with vision. Select Hellfire Magi after the Huntsman and the Mystic Merchant, then select the hero again. | Chain Lightning appears with the correct tooltip. The hero regains the native command card. |
+
+For a camera jump, send the command and wait for a fresh scene token while
+keeping the same game session and fixture.
+
+```powershell
+# In Warcraft chat: -testscene anvil anvil01 near
+pwsh -File cotlua/tools/read_runtime_log.ps1 -WaitFor '[TEST_SCENE] token=anvil01 ' -TimeoutSeconds 5
+```
+
+Record the timestamp just before sending Print Screen. The capture reader
+waits for a new, complete PNG and returns its path. Use one calibration shot
+per client size and UI scale. At 1440×780, the card columns were approximately
+1028/1084/1140/1197 and rows 632/689/746 in the client image. The window click
+offset was +1/+31 px. Recheck after a resize, UI scale change or relaunch. If
+window input fails after a relaunch, reconnect to the new window and retry a
+read-only probe before continuing the route.
+
+```powershell
+$captureStart = [datetime]::UtcNow
+# Send Print Screen to Warcraft here.
+pwsh -File cotlua/tools/read_smoke_capture.ps1 -WrittenAfter $captureStart
+```
+
+Record **setup**, **input to checkpoint** and **settling or restart** times
+separately. If the setup or input interval dominates, batch the same route
+again before adding a delay. Use a few timed captures for short effects, and
+record a brief clip when animation speed or timing is the question.
+
 ### Smoke checks
 
 - **Hero startup and flask hotkey.** Create a disposable profile and use
@@ -110,6 +160,25 @@ probe once the lobby is visible.
   switch selection. Use potions, drag items, open a shop and try simultaneous
   trades or saves. Repeat with roles swapped. Compare host and guest logs and
   resulting items, currency and character state.
+
+### Visual gameplay passes
+
+Run the first pass through each route at normal speed with the player's usual
+camera and settings. Use test shortcuts to reach later progression and replay
+specific moments. Include a smaller window or a different UI scale on a repeat
+pass when readability is at issue.
+
+| Player and route | What to observe |
+| --- | --- |
+| **First session.** Start a fresh profile and pick a hero with the tutorial on. Find the fountain and Huntsman, complete the Troll hunt, equip the first drop, allocate stats and return to town. | Record the first missed prompt, wrong turn or unnecessary panel close. Can the player tell which direction to go, why the plus appeared and when the quest is ready to turn in? Compare a melee hero and a ranged caster. |
+| **Returning player.** Reload a stocked character, find an old item, swap gear, unsocket or refine, make a purchase and return through a waypoint. | Check whether version, item changes, prices, blocked actions and the next destination read quickly. Try with an already crowded HUD. Record repeated trips and inputs separately from aesthetic issues. |
+| **Loot and combat.** Play a single target, a dense pack and a boss while using potions, movement skills and active/passive effects. Let drops reach the bundle threshold during the fight. | Check whether loot, damage numbers and spell effects obscure danger or the character. Compare how quickly players notice a new bundle and find the item they want. Watch for effects that vanish before the result or linger after it. |
+| **Exploration and difficulty.** Enter Chaos, find a faction and its waypoint, then run Scarab, Eclipse and one Impossible boss. Walk the Xallarath route and both side paths. | Check path boundaries, destination cues and camera framing. Time the warning before a boss hit and record whether its source and safe space are readable. Look for places players can skip a tier because the next route is clearer than the intended one. |
+
+For each issue, keep the player goal, first observable point of friction, a
+screenshot or clip, and one suggested change. Flag a missed action or combat
+cue separately from a preference about color, spacing or effect size. Compare
+suggestions against a repeat of the same route before changing the map.
 
 ### Release checks still open
 
