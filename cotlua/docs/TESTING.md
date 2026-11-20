@@ -57,6 +57,10 @@ so the log reader cannot match an earlier result. For example, after sending
 `-teststate town01`, wait for its matching snapshot. The waiter prints the
 matching line and fails on timeout.
 
+For Computer Use, open chat with Return, send the entire command with
+`app.typeText()`, then press Return again. Use the log waiter for completion
+instead of a fixed delay.
+
 ```powershell
 pwsh -File cotlua/tools/read_runtime_log.ps1 -WaitFor '[TEST_STATE] token=town01 ' -TimeoutSeconds 5
 ```
@@ -79,6 +83,19 @@ intro cinematic to finish. Send the first probe once the lobby is visible.
   ZXCV and C/V on pages. Check a locked or distant action, typing in chat,
   selecting a hero, inspecting an enemy spell and switching back to the NPC.
   Verify tooltips, disabled icons and the same outcome from click and hotkey.
+- **Card ownership.** Switch from a hero to a hostile caster, the Huntsman,
+  a merchandise shop, and back to the hostile caster. Verify spells reappear,
+  hover targets match their icons, and the command card returns to the hero.
+  Keep unspent stat points visible while checking long spell tooltips.
+- **Combat visuals.** Record short clips of active and passive Blade Spin,
+  Blood Leap landing, and Oblivion Guard Meteor. Check each effect against
+  its impact or damage timing. Check Blink Strike at both ends and repeat
+  casts to inspect cleanup. Compare other spells using ThunderClapCaster or
+  InfernalBirth if the same effect appears absent.
+- **Crafting.** At the Anvil, check the Upgrade, Unsocket and Refine buttons,
+  and the Unsocket cost row. Cancel once and verify the items and currency
+  stay intact. Test a recipe with a full inventory where an ingredient slot
+  is freed, then verify the output and balances.
 - **Inventory and saves.** On a disposable hero, run `-invtest` on a development
   map and keep its printed slot list. Drag between inventory, backpack and
   stash, then use `-save` and wait for **Save verified**. Change an item or its

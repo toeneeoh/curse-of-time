@@ -42,20 +42,26 @@ if (-not $WaitFor) {
 }
 
 $clock = [Diagnostics.Stopwatch]::StartNew()
+$writtenAfterUtc = $WrittenAfter.ToUniversalTime()
+$lastReadTime = [datetime]::MinValue
+$lastReadLength = -1
 do {
     try {
         $file = Get-Item -LiteralPath $Path
-        $readError = $null
-        if ($file.LastWriteTimeUtc -gt $WrittenAfter.ToUniversalTime()) {
+        if ($file.LastWriteTimeUtc -gt $writtenAfterUtc -and
+            ($file.LastWriteTimeUtc -ne $lastReadTime -or $file.Length -ne $lastReadLength)) {
             $lines = Read-LogLines -CompleteOnly
+            $lastReadTime = $file.LastWriteTimeUtc
+            $lastReadLength = $file.Length
             $match = $lines | Where-Object { $_.Contains($WaitFor) } | Select-Object -Last 1
             if ($match) { return $match }
         }
+        $readError = $null
     } catch {
         # Warcraft can replace the preload file while we are reading it.
         $readError = $_.Exception.Message
     }
-    Start-Sleep -Milliseconds 200
+    Start-Sleep -Milliseconds 100
 } while ($clock.Elapsed.TotalSeconds -lt $TimeoutSeconds)
 
 $message = "Timed out after $TimeoutSeconds seconds waiting for '$WaitFor' in $Path"
