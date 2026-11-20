@@ -65,11 +65,16 @@ The snapshot reports the selected unit type and the hero's level, position,
 life, mana and current order. Unit types are hexadecimal rawcodes and
 `hero=none` means no hero exists yet. Use the fields to check the expected
 change. Use AppShots to verify appearance.
-If chat is still initializing, wait until the lobby is visible and retry with
-a fresh token.
+After the map loads, press a key at Warcraft's continue prompt and wait for the
+intro cinematic to finish. Send the first probe once the lobby is visible.
 
 ### Smoke checks
 
+- **Hero startup and flask hotkey.** Create a disposable profile and use
+  `-go assassin` at hero selection. A snapshot should show a selected level-one
+  Assassin (`45303032`). Use `-lvl 2` and verify level two. Injure the hero
+  with `-hurt 50`, take a fresh snapshot, press `3`, and take another
+  snapshot. Health should recover by more than passive regeneration accounts for.
 - **NPCs and HUD.** Select the Huntsman, hover actions, and try QWER / ASDF /
   ZXCV and C/V on pages. Check a locked or distant action, typing in chat,
   selecting a hero, inspecting an enemy spell and switching back to the NPC.
