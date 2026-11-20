@@ -7,8 +7,9 @@ param(
     [int] $Tail = 40,
     [ValidateNotNullOrEmpty()]
     [string] $WaitFor,
-    [ValidateRange(1, 60)]
-    [int] $TimeoutSeconds = 10
+    [ValidateRange(1, 180)]
+    [int] $TimeoutSeconds = 10,
+    [datetime] $WrittenAfter = [datetime]::MinValue
 )
 
 $ErrorActionPreference = 'Stop'
@@ -43,10 +44,13 @@ if (-not $WaitFor) {
 $clock = [Diagnostics.Stopwatch]::StartNew()
 do {
     try {
-        $lines = Read-LogLines -CompleteOnly
+        $file = Get-Item -LiteralPath $Path
         $readError = $null
-        $match = $lines | Where-Object { $_.Contains($WaitFor) } | Select-Object -Last 1
-        if ($match) { return $match }
+        if ($file.LastWriteTimeUtc -gt $WrittenAfter.ToUniversalTime()) {
+            $lines = Read-LogLines -CompleteOnly
+            $match = $lines | Where-Object { $_.Contains($WaitFor) } | Select-Object -Last 1
+            if ($match) { return $match }
+        }
     } catch {
         # Warcraft can replace the preload file while we are reading it.
         $readError = $_.Exception.Message

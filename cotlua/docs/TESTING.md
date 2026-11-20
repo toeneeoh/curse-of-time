@@ -28,6 +28,15 @@ Copy-Item -LiteralPath '../builder/.build/_warcraft_vscode_test.w3x' -Destinatio
 Single-player is the default for smoke tests. Host/guest checks need a second
 compatible client and can be run separately before release.
 
+To build, stage, and launch from PowerShell, close Warcraft and pass its
+executable path. If prompted, complete Battle.net sign-in. The script waits
+for a fresh map startup record. Omit `-GameExe` to build and stage for the
+in-game browser, or pass `-Archive` to reuse a specific build.
+
+```powershell
+pwsh -File cotlua/tools/start_smoke_map.ps1 -GameExe 'B:\Warcraft III\_retail_\x86_64\Warcraft III.exe'
+```
+
 ```powershell
 pwsh -File cotlua/tools/read_runtime_log.ps1
 pwsh -File cotlua/tools/read_runtime_log.ps1 -MapName 'CoT Nevermore BETA' -PlayerSlot 2
@@ -56,6 +65,8 @@ The snapshot reports the selected unit type and the hero's level, position,
 life, mana and current order. Unit types are hexadecimal rawcodes and
 `hero=none` means no hero exists yet. Use the fields to check the expected
 change. Use AppShots to verify appearance.
+If chat is still initializing, wait until the lobby is visible and retry with
+a fresh token.
 
 ### Smoke checks
 
