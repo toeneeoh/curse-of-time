@@ -150,8 +150,11 @@ record a brief clip when animation speed or timing is the question.
   stay intact. Test a recipe with a full inventory where an ingredient slot
   is freed, then verify the output and balances.
 - **Inventory and saves.** On a disposable hero, run `-invtest` on a development
-  map and keep its printed slot list. Drag between inventory, backpack and
-  stash, then use `-save` and wait for **Save verified**. Change an item or its
+  map and keep its printed slot list. Open Details for the three-socket
+  Medallion of Courage. Scroll over the text and drag the scrollbar to the last
+  gem, then open a short description and check that scroll controls are hidden.
+  Drag between inventory, backpack and stash, then use `-save` and wait for
+  **Save verified**. Change an item or its
   charges and save again. Restart Warcraft, use `-load`, and verify the newest
   state, including slot gaps, stash rows, sockets, rolls and zero/partial
   charges. Colosseum tickets should be absent. Check first-save and repeat-save

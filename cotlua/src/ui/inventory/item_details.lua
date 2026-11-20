@@ -10,17 +10,18 @@ OnInit.final("ItemDetails", function(Require)
     local HEADER_HEIGHT = 0.06
     local PADDING = 0.018
     local VIEW_HEIGHT = HEIGHT - HEADER_HEIGHT - 0.018
-    local SCROLL_GUTTER_WIDTH = 0.012
+    local VIEW_WIDTH = WIDTH - PADDING * 2.
+    local SCROLLBAR_WIDTH = 0.012
+    local SCROLL_TEXT_WIDTH = VIEW_WIDTH - SCROLLBAR_WIDTH - 0.004
 
     local frame = BlzCreateFrame("ListBoxWar3", BlzGetFrameByName("ConsoleUIBackdrop", 0), 0, 0)
     local icon = BlzCreateFrameByType("BACKDROP", "", frame, "", 0)
     local title = BlzCreateFrame("TitleText", frame, 0, 0)
-    local scroll_frame = BlzCreateFrameByType("FRAME", "", frame, "", 0)
+    local text = BlzCreateFrameByType("TEXT", "", frame, "", 0)
     local scroll_input = BlzCreateFrameByType("BUTTON", "", frame, "", 0)
-    local text = BlzCreateFrameByType("TEXT", "", scroll_frame, "", 0)
+    local scrollbar = BlzCreateFrameByType("SLIDER", "", frame, "QuestMainListScrollBar", 0)
     local lines = {}
-    local first = 1
-    local has_more = false
+    local first, last_first = 1, 1
 
     BlzFrameSetAbsPoint(frame, FRAMEPOINT_TOP, 0.41, 0.52)
     BlzFrameSetSize(frame, WIDTH, HEIGHT)
@@ -37,16 +38,18 @@ OnInit.final("ItemDetails", function(Require)
     BlzFrameSetScale(title, 0.8)
     BlzFrameSetEnable(title, false)
 
-    BlzFrameSetPoint(scroll_frame, FRAMEPOINT_TOPLEFT, frame, FRAMEPOINT_TOPLEFT, PADDING, -HEADER_HEIGHT)
-    BlzFrameSetSize(scroll_frame, WIDTH - PADDING * 2., VIEW_HEIGHT)
-    BlzFrameSetEnable(scroll_frame, false)
-    -- Warcraft requires an enabled frame to receive wheel events. Keep that
-    -- unavoidable hitbox in a narrow gutter so the description remains
-    -- scrollable without consuming world clicks across the whole panel.
-    BlzFrameSetPoint(scroll_input, FRAMEPOINT_TOPRIGHT, scroll_frame, FRAMEPOINT_TOPRIGHT, 0., 0.)
-    BlzFrameSetSize(scroll_input, SCROLL_GUTTER_WIDTH, VIEW_HEIGHT)
-    BlzFrameSetPoint(text, FRAMEPOINT_TOPLEFT, scroll_frame, FRAMEPOINT_TOPLEFT, 0., 0.)
-    BlzFrameSetSize(text, WIDTH - PADDING * 2., 0.)
+    BlzFrameSetPoint(scroll_input, FRAMEPOINT_TOPLEFT, frame, FRAMEPOINT_TOPLEFT, PADDING, -HEADER_HEIGHT)
+    BlzFrameSetSize(scroll_input, SCROLL_TEXT_WIDTH, VIEW_HEIGHT)
+    BlzFrameSetLevel(scroll_input, 21)
+    BlzFrameSetVisible(scroll_input, false)
+    BlzFrameClearAllPoints(scrollbar)
+    BlzFrameSetPoint(scrollbar, FRAMEPOINT_TOPRIGHT, frame, FRAMEPOINT_TOPRIGHT, -PADDING, -HEADER_HEIGHT)
+    BlzFrameSetSize(scrollbar, SCROLLBAR_WIDTH, VIEW_HEIGHT)
+    BlzFrameSetStepSize(scrollbar, 1.)
+    BlzFrameSetLevel(scrollbar, 22)
+    BlzFrameSetVisible(scrollbar, false)
+
+    BlzFrameSetPoint(text, FRAMEPOINT_TOPLEFT, frame, FRAMEPOINT_TOPLEFT, PADDING, -HEADER_HEIGHT)
     BlzFrameSetFont(text, "MasterFont", 0.010, 0)
     BlzFrameSetTextAlignment(text, TEXT_JUSTIFY_TOP, TEXT_JUSTIFY_LEFT)
     BlzFrameSetEnable(text, false)
@@ -72,46 +75,45 @@ OnInit.final("ItemDetails", function(Require)
         "Close", FRAMEPOINT_BOTTOM, FRAMEPOINT_TOP, 0., 0.01)
     AddToEsc(ItemDetails.hide)
 
-    local function refresh()
-        local visible = {}
-        has_more = false
-
-        for index = first, #lines do
-            visible[#visible + 1] = lines[index]
-            BlzFrameSetText(text, table.concat(visible, "|n"))
-
-            if BlzFrameGetHeight(text) > VIEW_HEIGHT then
-                visible[#visible] = nil
-                has_more = true
-                break
-            end
-        end
-
-        if #visible == 0 and lines[first] then
-            visible[1] = lines[first]
-            has_more = first < #lines
-        end
-
-        BlzFrameSetText(text, table.concat(visible, "|n"))
+    local function show_lines(from, to)
+        BlzFrameSetText(text, table.concat(lines, "|n", from, to))
+        return BlzFrameGetHeight(text) <= VIEW_HEIGHT
     end
 
-    local scroll_trigger = CreateTrigger()
-    BlzTriggerRegisterFrameEvent(scroll_trigger, scroll_input, FRAMEEVENT_MOUSE_WHEEL)
-    TriggerAddAction(scroll_trigger, function()
-        local trigger_frame = BlzGetTriggerFrame()
-        BlzFrameSetEnable(trigger_frame, false)
-        BlzFrameSetEnable(trigger_frame, true)
+    local function refresh()
+        local last = first
+        while last < #lines and show_lines(first, last + 1) do
+            last = last + 1
+        end
+        show_lines(first, last)
+    end
 
-        if GetLocalPlayer() == GetTriggerPlayer() then
-            local down = BlzGetTriggerFrameValue() < 0.
+    local function scroll_to(line)
+        line = math.max(1, math.min(line, last_first))
+        if first == line then return end
+        first = line
+        refresh()
+    end
 
-            if down and has_more then
-                first = first + 1
-                refresh()
-            elseif not down and first > 1 then
-                first = first - 1
-                refresh()
-            end
+    local wheel_trigger = CreateTrigger()
+    BlzTriggerRegisterFrameEvent(wheel_trigger, scroll_input, FRAMEEVENT_MOUSE_WHEEL)
+    BlzTriggerRegisterFrameEvent(wheel_trigger, scrollbar, FRAMEEVENT_MOUSE_WHEEL)
+    TriggerAddAction(wheel_trigger, function()
+        if GetLocalPlayer() ~= GetTriggerPlayer() or not BlzFrameIsVisible(frame) or last_first == 1 then return end
+        local delta = BlzGetTriggerFrameValue()
+        if delta == 0. then return end
+        local clicked = BlzGetTriggerFrame()
+        BlzFrameSetEnable(clicked, false)
+        BlzFrameSetEnable(clicked, true)
+        scroll_to(first + (delta < 0. and 1 or -1))
+        BlzFrameSetValue(scrollbar, last_first - first + 1)
+    end)
+
+    local slider_trigger = CreateTrigger()
+    BlzTriggerRegisterFrameEvent(slider_trigger, scrollbar, FRAMEEVENT_SLIDER_VALUE_CHANGED)
+    TriggerAddAction(slider_trigger, function()
+        if GetLocalPlayer() == GetTriggerPlayer() and BlzFrameIsVisible(frame) and BlzFrameIsVisible(scrollbar) then
+            scroll_to(last_first + 1 - math.floor(BlzFrameGetValue(scrollbar) + 0.5))
         end
     end)
 
@@ -127,8 +129,25 @@ OnInit.final("ItemDetails", function(Require)
         for line in (description .. "|n"):gmatch("(.-)|n") do
             lines[#lines + 1] = line
         end
-        first = 1
-        refresh()
         BlzFrameSetVisible(frame, true)
+        BlzFrameSetVisible(scroll_input, false)
+        BlzFrameSetVisible(scrollbar, false)
+        BlzFrameSetSize(text, VIEW_WIDTH, 0.)
+        first, last_first = 1, 1
+        if show_lines(1, #lines) then return end
+
+        BlzFrameSetSize(text, SCROLL_TEXT_WIDTH, 0.)
+        -- Stop at the last full viewport, with the final socket or stat in view.
+        last_first = #lines
+        while last_first > 1 and show_lines(last_first - 1, #lines) do
+            last_first = last_first - 1
+        end
+        refresh()
+        if last_first > 1 then
+            BlzFrameSetMinMaxValue(scrollbar, 1., last_first)
+            BlzFrameSetValue(scrollbar, last_first)
+            BlzFrameSetVisible(scroll_input, true)
+            BlzFrameSetVisible(scrollbar, true)
+        end
     end
 end, Debug and Debug.getLine())
