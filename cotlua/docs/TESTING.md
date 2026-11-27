@@ -209,9 +209,10 @@ suggestions against a repeat of the same route before changing the map.
 4. **Sign off the advertised progression.** In a normal hero session, verify
    the tutorial and first hunt, the transition into Chaos, and waypoint return.
    Run Scarab from the level-450 guide through the ready check, crawl, nest,
-   rewards and exit. Verify that an aborted expedition restores player state
-   and allows re-entry. Finish the Eclipse hunt and obtain a matching drop or
-   craft. Check that Impossible applies on the next respawn with stronger
+   rewards and exit. Split from the lantern until poison ramps, then regroup.
+   Check bearer death and departure, and verify the nest handoff and aborted
+   expedition restore sight and camera. Finish the Eclipse hunt and obtain a
+   matching drop or craft. Check that Impossible applies on the next respawn with stronger
    skills. Walk Xallarath's bridge and both platforms, destroy the gates, and
    check that ambush units spawn on the walking surface. Verify full-backpack
    crafting and boss bundle pickup through the normal UI.

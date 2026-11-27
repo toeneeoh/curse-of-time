@@ -97,7 +97,7 @@ Working release notes for changes since 1.35/1.35c.
 - Added level-400 Eclipse Ravagers in the Eclipse Reach, with a repeatable Huntsman quest, nine equipment drops, and five level-410 crafted Eclipse sets. Chaos Abyssals now occupy the eastern part of their previous territory.
 
 - Added a dungeon ready-check window showing party readiness, with controls to ready up and start the run.
-- Added the level-450 Scarab Tunnels expedition in Chaos, with seeded rooms, a controllable lamp, party entry into the Scarab King's nest, and normal challenge/leave controls.
+- Added the level-450 Scarab Tunnels expedition in Chaos, with seeded rooms, a shared expedition lantern, party entry into the Scarab King's nest, and normal challenge/leave controls. Darkness poison ramps from 2% to 10% of max health per second and clears when you return to the lantern.
 - Scarab completion awards the perk milestone, crystals, gold/XP and a personal Chaos Flask, plus shared affix donors. Full bags preserve the personal flask at the entrance; unclaimed arena drops return there when the expedition closes.
 
 ## Factions

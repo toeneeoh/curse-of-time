@@ -97,7 +97,7 @@ OnInit.final('ScarabDungeon', function(Require)
             current.members[pid].data.busy = true
             DisableBackpackTeleports(pid, true)
         end
-        DisplayTextToTable(self.players, 'Find and clear the Scarab\'s approach. Gather everyone there to enter the nest. You may leave using the expedition controls.')
+        DisplayTextToTable(self.players, 'Stay near the expedition lantern. Darkness poison grows stronger every second. Find and clear the Scarab\'s approach, then gather there to enter the nest.')
     end
     local function can_enter_nest(pid)
         if not run or run.phase ~= 'crawl' or not run.members[pid] then return false end
@@ -109,13 +109,15 @@ OnInit.final('ScarabDungeon', function(Require)
         if not current or id ~= current.id or not current.members[pid] or Hero[pid] ~= current.members[pid].hero then return false end
         if action == 'leave' then return self:leave(pid) end
         if not UnitAlive(Hero[pid]) then return false end
-        if action == 'lamp' and current.phase == 'crawl' then return ScarabCrawl.setLamp(pid) end
         if action == 'nest' and can_enter_nest(pid) then
             current.transferring = true
             for _, member_pid in ipairs(self.players) do
+                -- Restore crawl sight and camera before the arena saves its own view.
+                ScarabCrawl.leave(member_pid, false)
                 local ok, reason = ScarabBoss.enter(member_pid, true)
                 if not ok then abort(current, reason); return false end
             end
+            ScarabCrawl.stop()
             current.transferring, current.phase = false, 'arena'
             return true
         elseif action == 'challenge' and current.phase == 'arena' then
@@ -127,7 +129,7 @@ OnInit.final('ScarabDungeon', function(Require)
         if not run or not run.members[pid] then return nil end
         local state = ScarabBoss.state(pid)
         return {id = run.id, phase = run.phase,
-            lamp = ScarabCrawl.lampEnabled(pid),
+            lantern_status = run.phase == 'crawl' and ScarabCrawl.lanternStatus(pid) or '',
             objective = run.phase == 'crawl' and ScarabCrawl.objective()
                 or state == 'complete' and 'Victory! Collect the loot before leaving.'
                 or state == 'fighting' and 'Defeat the Scarab King.' or 'Challenge the Scarab when everyone is ready.',
