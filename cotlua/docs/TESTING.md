@@ -183,22 +183,44 @@ screenshot or clip, and one suggested change. Flag a missed action or combat
 cue separately from a preference about color, spacing or effect size. Compare
 suggestions against a repeat of the same route before changing the map.
 
-### Release checks still open
+### Release acceptance
 
-- Create a production build target with the public save namespace. Verify the
-  emitted archive excludes development commands, hotkeys, modules and assets.
-  Check normal guest permissions, hero selection and imported visuals.
-- Test persistence with a disposable full profile, corrupt and mismatched
-  records, an interrupted write and full-backup restoration. Check that the
-  newest complete generation survives restart, blocked saves report a reason,
-  and a damaged character leaves healthy slots usable. Verify beta rejection
-  and the version/confirmation flow with a prior public schema fixture when one
-  exists. See [Persistence format](PERSISTENCE_FORMAT.md).
-- Exercise full-inventory crafting, bundle pickup, both faction phases and
-  waypoints, Scarab/Eclipse progression, Impossible boss skills and Xallarath
-  paths. Check effects and terrain in the actual client.
-- Remove native Object Editor stock lists for converted service NPCs and verify
-  that merchandise shops still open.
+1. **Build a production candidate.** Add an explicit production target that
+   emits a local archive and checksum. Use channel 1 and the `CoT Nevermore`
+   save namespace. Exclude the dev console, commands, hotkeys, fixtures and
+   preview-only imports. Persistence currently requires `DevRuntimeLog`, so
+   make that dependency optional before excluding its module. Check the
+   bootstrap and both Lua and Object Editor references before removing imports.
+   The public Scarab crawl and the cave-kit preview share a feature name.
+   Check the production archive itself and launch it as an ordinary player.
+2. **Finish NPC stock cleanup.** The active unit data still has native Sell
+   Items stock on `h036`, `h03A`, `h009`, `h059`, `n00B`, `n006`, `n02Q`,
+   `n02S`, `n0A1` and `n01O`. Check each list against its registered Lua
+   actions before clearing it. Verify the custom cards and real merchandise
+   shops after the Object Editor update.
+3. **Sign off persistence and multiplayer on the candidate.** Use a disposable
+   public-channel profile. Save twice and reload the newest complete generation
+   after exiting Warcraft. Try one corrupt slot, a mismatched profile, an
+   interrupted write, and restoration from a matching backup. Healthy slots must
+   remain usable, and a failed save must preserve the previous generation and
+   explain the failure. Check that beta saves are rejected. Validate migration
+   with a prior-version fixture when available. In a two-client session, swap
+   host and guest roles and check rapid moves, bundle pickup, shops and saves.
+   Compare resulting items, charges and balances. See [Persistence format](PERSISTENCE_FORMAT.md).
+4. **Sign off the advertised progression.** In a normal hero session, verify
+   the tutorial and first hunt, the transition into Chaos, and waypoint return.
+   Run Scarab from the level-450 guide through the ready check, crawl, nest,
+   rewards and exit. Verify that an aborted expedition restores player state
+   and allows re-entry. Finish the Eclipse hunt and obtain a matching drop or
+   craft. Check that Impossible applies on the next respawn with stronger
+   skills. Walk Xallarath's bridge and both platforms, destroy the gates, and
+   check that ambush units spawn on the walking surface. Verify full-backpack
+   crafting and boss bundle pickup through the normal UI.
+5. **Freeze the candidate.** Rerun the affected checks after any change to the
+   archive. Release the verified checksum with the changelog and save/backup
+   instructions. Save loss, repeatable desyncs and progression softlocks block
+   release. Track visual polish and balance tuning separately unless they hide
+   a necessary cue or make a required encounter impractical.
 
 ## Offline
 
