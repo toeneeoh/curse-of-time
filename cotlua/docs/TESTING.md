@@ -164,6 +164,23 @@ record a brief clip when animation speed or timing is the question.
   trades or saves. Repeat with roles swapped. Compare host and guest logs and
   resulting items, currency and character state.
 
+### Scarab expedition checks
+
+In a development map, type `-scarab` or `-help scarab` for the checklist. Type
+`-scarab test` followed by a number or name for the steps and expected results.
+
+| Test | What to verify |
+| --- | --- |
+| `1` or `lantern` | Darkness warning, poison ramp, reset when relit. |
+| `2` or `party` | Separation and reunion, followed by bearer departure and death. Requires two players. |
+| `3` or `rooms` | Seed replay, passage travel, and cleared packs staying cleared. |
+| `4` or `boss` | King slam warning and dodge, brood waves and population cap. |
+| `5` or `expedition` | Guide and ready check, nest handoff, rewards, full inventory fallback, and exit and re-entry. |
+
+Use `-scarab tools` for the preview and diagnostic commands. `-scarab guide`
+takes your hero to the guide after the Chaos transition. Run test 5 through the
+guide for rewards and completion. Use `-novision` before checking darkness.
+
 ### Visual gameplay passes
 
 Run the first pass through each route at normal speed with the player's usual

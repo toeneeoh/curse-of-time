@@ -37,6 +37,7 @@
     Require('ScarabKitPreview')
     Require('ScarabBoss')
     Require('ScarabLayout')
+    Require('ScarabDungeon')
     Require('DevInventoryLoadout')
     Require('DevRuntimeLog')
     local pack, find, lower = string.pack, string.find, string.lower
@@ -53,6 +54,73 @@
 
     local function valid_test_token(token)
         return token and #token <= 24 and token:match("^[%w_-]+$") ~= nil
+    end
+
+    local scarab_checks = {
+        {key = 'lantern', title = 'Lantern and poison', steps = {
+            'Use -novision, then -scarab start 42 on a living hero.',
+            'Once you arrive, use -lamp off. Check for the darkness warning and increasing damage each second.',
+            'Use -scarab visibility to check the poison rate (2% up to 10% max health/sec).',
+            'Use -lamp on. Damage should stop and the poison should reset. Clean up with -scarab stop.',
+        }},
+        {key = 'party', title = 'Party split and bearer handoff', steps = {
+            'Use -novision once for the lobby. Have two players use -scarab start 42.',
+            'Split up in one room, then across a passage. Only the player outside the light takes poison.',
+            'Regroup to clear it. Have the bearer use -scarab leave and check that the other player gets the light.',
+            'Repeat with bearer death on a disposable hero. Use -scarab stop to clean up.',
+        }},
+        {key = 'rooms', title = 'Seed, doors, and encounter persistence', steps = {
+            'Use -scarab start 42. Walk through a passage, defeat a pack, then leave and revisit the chamber.',
+            'Check that defeated enemies stay gone. Use -scarab status for the seed, progress, and approach.',
+            'Use -scarab stop, then start seed 42 again after pathing restores. Compare entrances and forks.',
+        }},
+        {key = 'boss', title = 'Scarab King practice', steps = {
+            'From outside an expedition, use -scarabboss enter, then -scarabboss fight.',
+            'Check the slam warning. Dodge behind the King or outside the marked cone.',
+            'Watch the brood waves. Up to six spawn per wave, with at most twelve alive.',
+            'Use -scarabboss status for the fight state and -scarabboss stop to reset. Use the full run to test rewards.',
+        }},
+        {key = 'expedition', title = 'Full expedition, rewards, and exit', steps = {
+            'On a disposable hero, use -enterchaos and wait. Select your hero, then use -lvl 450 and -scarab guide.',
+            'Click Scarab Expedition, choose Scarab Tunnels, and complete the ready check.',
+            'Clear the approach and gather the party. Choose Enter Nest, then Challenge Scarab.',
+            'Check the flask, milestone and shared drops. Leave a drop behind and check for it at the guide.',
+            'Repeat with full carried slots to check the bound flask at the guide. Try an early Leave and re-entry.',
+        }},
+    }
+    local function show_scarab_checks(player, topic)
+        local lines = {'|cffffcc00Scarab test checklist|r'}
+        for index, check in ipairs(scarab_checks) do
+            if topic == check.key or topic == tostring(index) then
+                DisplayTimedTextToPlayer(player, 0., 0., 30.,
+                    '|cffffcc00' .. check.title .. '|r\n' .. table.concat(check.steps, '\n'))
+                return
+            end
+            lines[#lines + 1] = index .. '. ' .. check.title .. '   (-scarab test ' .. index .. ')'
+        end
+        if topic then lines[#lines + 1] = 'Unknown test. Pick a number from the list.' end
+        lines[#lines + 1] = 'More commands: -scarab tools'
+        DisplayTimedTextToPlayer(player, 0., 0., 25., table.concat(lines, '\n'))
+    end
+
+    local function go_to_scarab_guide(player, pid)
+        local hero = Hero[pid]
+        if not hero or not UnitAlive(hero) or IsUnitPaused(hero) then
+            return 'Enter the world on a living hero first.'
+        end
+        if Unit[hero].busy then return 'Leave the current encounter before moving to the guide.' end
+        local dungeon = DUNGEON_SCARAB
+        local available, reason = dungeon:canStart()
+        if not available then return reason end
+        local x, y = dungeon.queue_x, dungeon.queue_y - 180.
+        MoveHero(pid, x, y)
+        local backpack = Backpack[pid]
+        if backpack then
+            SetUnitXBounded(backpack, x)
+            SetUnitYBounded(backpack, y)
+        end
+        PanCameraToTimedForPlayer(player, x, dungeon.queue_y, 0.)
+        return 'Select Scarab Expedition and choose Scarab Tunnels.'
     end
 
     local help_table = {
@@ -73,7 +141,6 @@
         ["teststate"] = "Log a read-only snapshot of your hero and selection. Usage: -teststate [unique token]",
         ["testscene"] = "Frame a smoke test location. Usage: -testscene town|huntsman|mystic|anvil|hellfire <token> [near]. The near option moves your hero; Hellfire is camera only.",
         ["balance"] = "Balance tools: -balance items, -balance start [seconds] [label], -balance stop, -balance snapshot [label], or -balance equip [average|perfect] [six rawcodes].",
-        ["scarab"] = "Larger floor preview: -scarab kitfloors [seed] [5-10 floors], gather at a numbered hole, then -scarab descend [hole number]. Comparisons: -scarab kit [scale] [floor lift] or -scarab kitseed [seed] [room count], -scarab n/e/s/w for seeded room transitions. -scarab kitstatus, -scarab kitleave, -scarab kitstop. Crawl prototype: -scarab ready (after clearing/flattening the corner), -scarab start [seed], -scarab n/e/s/w, -scarab status, -scarab visibility, -scarab leave, -scarab stop, -scarab graph [seed], or -scarab encounters [on|off] before starting.",
         ["sf"] = "Set the amount of faction points you have to #. usage: -sf [#]",
         ["factionrep"] = "Set the active faction's lifetime Faction Points to #. usage: -factionrep [#]",
         ["leavefaction"] = "Immediately leave your active faction while preserving its progress.",
@@ -450,13 +517,26 @@ modifiers:
         end,
         ["scarab"] = function(p, pid, args)
             local action = string.lower(args[2] or "help")
+            if action == 'help' or action == 'test' then
+                show_scarab_checks(p, args[3] and string.lower(args[3]))
+                return
+            end
             local success, text
             local seed = tonumber((action == 'start' or action == 'graph' or action == 'kitseed' or action == 'kitfloors') and (args[3] or "1") or "1")
             if not seed or seed ~= seed or math.abs(seed) >= 2147483647 or seed % 1 ~= 0 then
                 DisplayTextToPlayer(p, 0, 0, "Scarab seed must be an integer between -2147483646 and 2147483646.")
                 return
             end
-            if action == "encounters" then
+            if action == 'guide' then
+                text = go_to_scarab_guide(p, pid)
+            elseif action == 'tools' then
+                text = table.concat({
+                    'Crawl: -scarab start [seed], status, visibility, n/e/s/w, leave, stop, graph [seed], encounters on/off.',
+                    'Light: -lamp on/off. Staging: -scarab ready. Public run: -scarab guide after entering Chaos.',
+                    'Cave-kit preview: -scarab kit [scale] [lift], kitseed [seed] [rooms], kitfloors [seed] [floors].',
+                    'Preview travel: -scarab descend [hole], n/e/s/w, kitstatus, kitleave, kitstop. Boss controls: -scarabboss.',
+                }, '\n')
+            elseif action == "encounters" then
                 local mode = string.lower(args[3] or '')
                 if mode ~= 'on' and mode ~= 'off' then
                     DisplayTextToPlayer(p, 0, 0, "Use -scarab encounters [on|off] before starting a run.")
@@ -486,7 +566,7 @@ modifiers:
             elseif action == "n" or action == "e" or action == "s" or action == "w" then
                 if ScarabKitPreview.containsPlayer(pid) then success, text = ScarabKitPreview.travel(pid,action)
                 else success, text = ScarabCrawl.travel(pid, action) end
-            else text = help_table.scarab end
+            else show_scarab_checks(p, action); return end
             if text then DisplayTextToPlayer(p, 0, 0, text) end
         end,
         ["scarabboss"] = function(p, pid, args)
@@ -643,6 +723,7 @@ modifiers:
             print("weather rate: " .. R2S(donation))
         end,
         ["help"] = function(p, pid, args)
+            if args[2] == 'scarab' then show_scarab_checks(p); return end
             local text = ""
 
             if help_table[args[2]] then

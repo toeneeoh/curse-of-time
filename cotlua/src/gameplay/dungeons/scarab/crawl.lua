@@ -447,10 +447,14 @@ OnInit.final("ScarabCrawl", function(Require)
         local hero, player = member.hero, Player(pid - 1)
         local lit = run.lantern_lit and run.bearer == pid
         local radius = lit and ScarabCrawl.vision.lamp or ScarabCrawl.vision.dark
-        local lines = {string.format('Scarab visibility | Lamp %s | Intended sight %d | Native sight %.0f | Backpack sight %.0f | Fog %s / Mask %s',
+        local lines = {string.format('Scarab visibility | Your lamp %s | Intended sight %d | Native sight %.0f | Backpack sight %.0f | Fog %s / Mask %s',
             lit and 'ON' or 'OFF', radius, BlzGetUnitRealField(hero, UNIT_RF_SIGHT_RADIUS),
             member.backpack and BlzGetUnitRealField(member.backpack, UNIT_RF_SIGHT_RADIUS) or 0,
             IsFogEnabled() and 'ON' or 'OFF', IsFogMaskEnabled() and 'ON' or 'OFF')}
+        local status = ScarabCrawl.lanternStatus(pid)
+        if status ~= '' then
+            lines[#lines + 1] = string.format('Lantern bearer: player %s | %s', tostring(run.bearer or 'none'), status)
+        end
         local enemies = {}
         for index, entry in ipairs(member.slot.enemies or {}) do
             if UnitAlive(entry.unit) then
