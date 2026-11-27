@@ -34,7 +34,6 @@ OnInit.final("Profile", function(Require)
     Require('CharacterBrowser')
     Require('TextHelpers')
     Require('ItemSchema')
-    Require('DevRuntimeLog')
 
     local cos, sin = math.cos, math.sin
     local SETUP_X = -690.
@@ -63,18 +62,20 @@ OnInit.final("Profile", function(Require)
             PauseUnit(hero, false)
         end
         if GetLocalPlayer() == Player(pid - 1) then
-            local was_selected = IsUnitSelected(hero, Player(pid - 1))
+            local was_selected = DevLog and DevLog.enabled and IsUnitSelected(hero, Player(pid - 1))
             -- Warcraft can retain stale command state when a selected unit's
             -- abilities or morph data change during the same setup frame.
             -- Refresh after every setup subscriber has finished; this is the
             -- same operation that manually deselecting/reselecting performs.
             ClearSelection()
             SelectUnit(hero, true)
-            DevLog.write("CHARACTER", string.format(
-                "post-setup hero=%s paused=%s selected=%s refreshed=true movespeed=%.1f order=%d move_ability=%d",
-                GetObjectName(GetUnitTypeId(hero)), tostring(was_paused),
-                tostring(was_selected), GetUnitMoveSpeed(hero), GetUnitCurrentOrder(hero),
-                GetUnitAbilityLevel(hero, FourCC('Amov'))))
+            if DevLog and DevLog.enabled then
+                DevLog.write("CHARACTER", string.format(
+                    "post-setup hero=%s paused=%s selected=%s refreshed=true movespeed=%.1f order=%d move_ability=%d",
+                    GetObjectName(GetUnitTypeId(hero)), tostring(was_paused),
+                    tostring(was_selected), GetUnitMoveSpeed(hero), GetUnitCurrentOrder(hero),
+                    GetUnitAbilityLevel(hero, FourCC('Amov'))))
+            end
         end
     end
 
@@ -1412,7 +1413,7 @@ OnInit.final("Profile", function(Require)
             SetHeroXP(Hero[pid], Progression.getCumulativeXP(self.level,
                 self.experience or 0), false)
 
-            if GetLocalPlayer() == owner then
+            if GetLocalPlayer() == owner and DevLog and DevLog.enabled then
                 local item_count, socket_count, stash_count,
                     stash_socket_count = self:get_saved_item_counts()
                 DevLog.write("PERSISTENCE", string.format(

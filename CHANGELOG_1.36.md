@@ -165,6 +165,7 @@ Working release notes for changes since 1.35/1.35c.
 - Sparse drops use direct powerup pickups, replacing the extra-inventory pickup experiment. Bundle contents preserve their rolled data without hidden native items, with shared expiration scheduling and explicit pickup-proxy cleanup.
 - Item tooltips list abilities after all stats, including Spell Area and Spell Duration, and before flavor text. Potion ground models now match their inventory rarity borders.
 - Long Item Details descriptions scroll with the mouse wheel over the text or the visible scrollbar, so all socketed gem stats can be inspected.
+- Retired obsolete native shop stock for NPCs that now use custom quest and service cards.
 - Increased loot bundling radius to 450. Successful potion use now plays a health, mana, or restoration effect on the hero, including buff-only potions.
 - Complete revamp of item rarity system as well as formulas for boss item stats and upgrade prices
 - The enhancer may now Salvage your items for 25% of its gold/platinum cost (can be viewed with Item Info)

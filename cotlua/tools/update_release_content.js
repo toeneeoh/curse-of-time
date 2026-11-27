@@ -36,11 +36,6 @@ function objectChanges(input,kind,strings){
             if(skin)assert(resolve(record.fields.find(f=>f.field==='unam').value).includes('Eclipse'),'Unrelated item '+old[i]);
             data.tables[1].splice(index,1);
         }
-        clone(data,'I05W','I1IM',skin?{
-            unam:[3,'Select Difficulty - [|cffff5050IMPOSSIBLE|r]'],utip:[3,'Select Impossible'],
-            iico:[3,'ReplaceableTextures\\CommandButtons\\BTNInfernal.blp'],
-            utub:[3,'Four times Normal health, Strength, base attack damage and magic damage scaling.\nAll skills are empowered: 50% more spell damage, 25% shorter scripted cooldowns, and 50% longer effects. Native skills use an upgraded level where available.\nThree equipment rolls and crystal/XP reward multiplier.\nRespawn time: 7.5 minutes.']
-        }:{});
         for(const [source,id] of E.items){
             const values={};
             if(skin){
@@ -55,8 +50,6 @@ function objectChanges(input,kind,strings){
             }
             clone(data,source,id,values);
         }
-        clone(data,'I0Q1','I1EQ',skin?{unam:[3,'Killcount Quest - Eclipse Ravagers'],utip:[3,'Hunt Eclipse Ravagers'],
-            utub:[3,'Hunt Eclipse Ravagers in the Eclipse Reach and return to the Huntsman.\n|cffff0000Level Requirement:|r 390']}:{ });
     }else{
         for(const [source,id,name] of [['n0sl','n0SC','Scarab Broodling'],['n0ss','n0SR','Tunnel Spitter']]){
             clone(data,source,id,skin?{unam:[3,name]}:{ulev:[0,450],ubba:[0,0],ubdi:[0,0],ubsi:[0,0]});
@@ -65,15 +58,6 @@ function objectChanges(input,kind,strings){
             unam:[3,'Eclipse Ravager'],umdl:[3,'units\\creeps\\ForgottenOne\\ForgottenOne.mdl'],
             uico:[3,'ReplaceableTextures\\CommandButtons\\BTNFacelessOne.blp'],usca:[1,1.15],ussc:[1,1.5],uclr:[0,120],uclg:[0,95],uclb:[0,180]
         }:{ulev:[0,E.level],uhpm:[0,E.health],uhpr:[2,E.health*.01],ua1b:[0,E.damage],ua1c:[2,E.attackTime],udef:[0,E.armor]});
-        if(!skin){
-            const selector=data.tables.flat().find(r=>r.id==='n00B');assert(selector);
-            const choices=selector.fields.find(f=>f.field==='usei').value.split(',');
-            if(!choices.includes('I1IM'))choices.push('I1IM');update(selector,{usei:[3,choices.join(',')]});
-            const huntsman=data.tables.flat().find(r=>r.fields.some(f=>f.field==='usei'&&String(f.value).includes('I0Q1')));
-            assert(huntsman,'Missing Chaos Huntsman catalog');
-            const stock=huntsman.fields.find(f=>f.field==='usei').value.split(',');
-            if(!stock.includes('I1EQ'))stock.push('I1EQ');update(huntsman,{usei:[3,stock.join(',')]});
-        }
     }
     return N.encodeObjects(data);
 }

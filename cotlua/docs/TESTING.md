@@ -185,23 +185,22 @@ suggestions against a repeat of the same route before changing the map.
 
 ### Release acceptance
 
-1. **Build a production candidate.** Add an explicit production target that
-   emits a local archive and checksum. Use channel 1 and the `CoT Nevermore`
-   save namespace. Exclude the dev console, commands, hotkeys, fixtures and
-   preview-only imports. Persistence currently requires `DevRuntimeLog`, so
-   make that dependency optional before excluding its module. Check the
-   bootstrap and both Lua and Object Editor references before removing imports.
-   The public Scarab crawl and the cave-kit preview share a feature name.
-   Check the production archive itself and launch it as an ordinary player.
-2. **Finish NPC stock cleanup.** The active unit data still has native Sell
-   Items stock on `h036`, `h03A`, `h009`, `h059`, `n00B`, `n006`, `n02Q`,
-   `n02S`, `n0A1` and `n01O`. Check each list against its registered Lua
-   actions before clearing it. Verify the custom cards and real merchandise
-   shops after the Object Editor update.
-3. **Sign off persistence and multiplayer on the candidate.** Use a disposable
-   public-channel profile. Save twice and reload the newest complete generation
-   after exiting Warcraft. Try one corrupt slot, a mismatched profile, an
-   interrupted write, and restoration from a matching backup. Healthy slots must
+1. **Build a production candidate.** Run **Warcraft: Package Production** in
+   the builder workspace, or run the command below from the source repository.
+   Open the resulting archive from `builder/dist/release` as an ordinary player.
+   The build report includes the checksum, public channel and removed imports.
+   Check character creation, game commands and Scarab entry in this archive.
+2. **Verify NPC cards and real merchandise shops.** The service-stock cleanup
+   removes the obsolete native stock and prunes its unreferenced service item
+   records. Use the cleanup command below without `--apply` for a preview.
+   To update the editable data, close World Editor and pass `--apply`.
+   Original object files are backed up to `output/service-shop-object-backup`.
+3. **Sign off persistence and multiplayer on the candidate.** Host the map in
+   Warcraft multiplayer and use a disposable public-channel profile. The normal
+   production rules disable saves in single-player mode. Save twice and reload
+   the newest complete generation after exiting Warcraft. Try one corrupt
+   slot, a mismatched profile, an interrupted write, and restoration from a
+   matching backup. Healthy slots must
    remain usable, and a failed save must preserve the previous generation and
    explain the failure. Check that beta saves are rejected. Validate migration
    with a prior-version fixture when available. In a two-client session, swap
@@ -221,6 +220,11 @@ suggestions against a repeat of the same route before changing the map.
    instructions. Save loss, repeatable desyncs and progression softlocks block
    release. Track visual polish and balance tuning separately unless they hide
    a necessary cue or make a required encounter impractical.
+
+```powershell
+node cotlua/tools/package_map.js --release
+node cotlua/tools/clean_legacy_shop_objects.js ../builder/CoTN-RPG-1.36.w3x
+```
 
 ## Offline
 
