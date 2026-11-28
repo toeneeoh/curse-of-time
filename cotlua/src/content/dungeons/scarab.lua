@@ -83,7 +83,7 @@ OnInit.final('ScarabDungeon', function(Require)
     end
     function dungeon:onStart()
         generation = generation + 1
-        local current = {id = generation, members = {}, phase = 'crawl', seed = GetRandomInt(1, 2147483646)}
+        local current = {id = generation, members = {}, phase = 'crawl'}
         run = current
         -- Record the whole party before entry so a partial failure rolls back
         -- both entered and not-yet-entered members, including event registrations.
@@ -93,7 +93,7 @@ OnInit.final('ScarabDungeon', function(Require)
             EVENT_ON_REVIVE:register_unit_action(hero, self.playerRevive)
         end
         for _, pid in ipairs(self.players) do
-            local ok, reason = ScarabCrawl.enter(pid, current.seed, true)
+            local ok, reason = ScarabCrawl.enter(pid, nil, true)
             if not ok then abort(current, reason); return end
             current.members[pid].data.busy = true
             DisableBackpackTeleports(pid, true)

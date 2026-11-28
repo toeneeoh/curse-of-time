@@ -338,19 +338,18 @@ OnInit.final("ScarabCrawl", function(Require)
         end
         local block = ScarabKitRenderAssets.blocker
         local b = block.bounds
-        for y = -HALF_HEIGHT + 128, HALF_HEIGHT - 128, 256 do
-            for x = -HALF_WIDTH + 128, HALF_WIDTH - 128, 256 do
-                if ScarabKitGeometry.exterior(plan, x, y, 128) then
-                    local sx, sy, sz = 256 / (b[4] - b[1]), 256 / (b[5] - b[2]), 140 / (b[6] - b[3])
-                    local px, py = slot.x + x - (b[1] + b[4]) * .5 * sx, slot.y + y - (b[2] + b[5]) * .5 * sy
-                    local effect = AddSpecialEffect(block.model, px, py)
-                    BlzSetSpecialEffectColor(effect, 0, 0, 0)
-                    BlzSetSpecialEffectMatrixScale(effect, sx, sy, sz)
-                    BlzSetSpecialEffectZ(effect, GetTerrainZ(px, py) - b[3] * sz)
-                    slot.effects[#slot.effects + 1] = effect
-                end
-            end
-        end
+        -- The cover meets the wall at its base and leaves the rock face visible.
+        local sz = 24 / (b[6] - b[3])
+        ScarabKitGeometry.coverVoid(plan, -HALF_WIDTH, -HALF_HEIGHT, HALF_WIDTH, HALF_HEIGHT, function(left, bottom, right, top)
+            local sx, sy = (right - left) / (b[4] - b[1]), (top - bottom) / (b[5] - b[2])
+            local px = slot.x + (left + right - (b[1] + b[4]) * sx) * .5
+            local py = slot.y + (bottom + top - (b[2] + b[5]) * sy) * .5
+            local effect = AddSpecialEffect(block.model, px, py)
+            BlzSetSpecialEffectColor(effect, 0, 0, 0)
+            BlzSetSpecialEffectMatrixScale(effect, sx, sy, sz)
+            BlzSetSpecialEffectZ(effect, GetTerrainZ(px, py) - b[3] * sz)
+            slot.effects[#slot.effects + 1] = effect
+        end)
     end
 
     local function build(slot, room)
@@ -387,8 +386,7 @@ OnInit.final("ScarabCrawl", function(Require)
     function ScarabCrawl.enter(pid, seed, expedition)
         if area_owner then return false, 'Close the cave-kit preview before entering the crawl.' end
         if restoring then return false, "Scarab pathing is still being restored; try again shortly." end
-        if not seed then seed = 1 end
-        if type(seed) ~= "number" or seed ~= seed or seed % 1 ~= 0 or math.abs(seed) >= 2147483647 then
+        if seed ~= nil and (type(seed) ~= "number" or seed ~= seed or seed % 1 ~= 0 or math.abs(seed) >= 2147483647) then
             return false, "Invalid Scarab seed."
         end
         if pid < 1 or pid > PLAYER_CAP or pid % 1 ~= 0 then return false, "Invalid participant." end
@@ -396,7 +394,7 @@ OnInit.final("ScarabCrawl", function(Require)
         if not Hero[pid] or not UnitAlive(Hero[pid]) then return false, "A living hero is required." end
         if participants[pid] then return false, "Already exploring the Scarab crawl." end
         if not run then
-            run = ScarabLayout.generate(seed or 1)
+            run = ScarabLayout.generate(seed or GetRandomInt(1, 2147483646))
             run.room_slots, run.slots, run.visited, run.party_size = {}, {}, {}, 1
             run.stopwatch = Stopwatch.create(true)
             for _, center in ipairs(ScarabLayout.buffers()) do

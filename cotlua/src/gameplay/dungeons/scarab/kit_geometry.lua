@@ -237,6 +237,55 @@ OnInit.global('ScarabKitGeometry', function(Require)
         end
         return false
     end
+    -- Refine only the cells that touch the floor. Large tiles cover the void
+    -- cheaply, while small ones tuck under the rock and follow narrow tunnels.
+    function ScarabKitGeometry.coverVoid(plan, left, bottom, right, top, draw)
+        local span, minimum = 256, 16
+        local function subdivide(rows, x, y, size)
+            if not ScarabKitGeometry.intersectsFloor(plan, x, y, x + size, y + size) then
+                for row = y, y + size - minimum, minimum do
+                    local runs = rows[row]
+                    if not runs then runs = {}; rows[row] = runs end
+                    local last = runs[#runs]
+                    if last and last[2] == x then last[2] = x + size
+                    else runs[#runs + 1] = {x, x + size} end
+                end
+            elseif size > minimum then
+                local half = size / 2
+                subdivide(rows, x, y, half)
+                subdivide(rows, x + half, y, half)
+                subdivide(rows, x, y + half, half)
+                subdivide(rows, x + half, y + half, half)
+            end
+        end
+        for y = bottom, top - span, span do
+            for x = left, right - span, span do
+                if not ScarabKitGeometry.intersectsFloor(plan, x, y, x + span, y + span) then
+                    draw(x, y, x + span, y + span)
+                else
+                    local rows, rectangles, previous = {}, {}, {}
+                    subdivide(rows, x, y, span)
+                    -- Merge equal runs vertically so fine edges do not need an
+                    -- effect for every 16-unit cell. Keep origins near the mesh.
+                    for row = y, y + span - minimum, minimum do
+                        local active = {}
+                        for _, run in ipairs(rows[row] or {}) do
+                            local key = run[1] .. ':' .. run[2]
+                            local rect = previous[key]
+                            if rect then rect[4] = row + minimum
+                            else
+                                rect = {run[1], row, run[2], row + minimum}
+                                rectangles[#rectangles + 1] = rect
+                            end
+                            active[key] = rect
+                        end
+                        previous = active
+                    end
+                    for _, rect in ipairs(rectangles) do draw(rect[1], rect[2], rect[3], rect[4]) end
+                end
+            end
+        end
+    end
     -- Covers only terrain outside every scenery section, never a floor or wall.
     function ScarabKitGeometry.exterior(plan,x,y,half,half_y)
         half_y = half_y or half

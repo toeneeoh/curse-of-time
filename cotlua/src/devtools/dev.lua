@@ -71,10 +71,12 @@
             'Regroup to clear the poison. On a disposable hero, check that bearer death passes the lantern automatically.',
         }},
         {key = 'rooms', title = 'Seed, doors, and encounter persistence', steps = {
-            'Use -scarab start 42. Walk through a passage, defeat a pack, then leave and revisit the chamber.',
+            'Use -novision, then -scarab start 42. Walk along walls and check for exposed terrain, especially at bends.',
+            'Walk through a passage, defeat a pack, then leave and revisit the chamber.',
             'Check that defeated enemies stay gone. Use -scarab status for the seed, progress, and approach.',
             'With a party, dodge Hive Guard slams and move the lantern away from a Tunnel Spitter’s acid pool.',
             'Use -scarab stop, then start seed 42 again after pathing restores. Compare entrances and forks.',
+            'Stop and start without a seed. Use -scarab status to check that the new run rolled a seed.',
         }},
         {key = 'boss', title = 'Scarab King practice', steps = {
             'From outside an expedition, use -scarabboss enter, then -scarabboss fight.',
@@ -526,10 +528,14 @@ modifiers:
                 return
             end
             local success, text
-            local seed = tonumber((action == 'start' or action == 'graph' or action == 'kitseed' or action == 'kitfloors') and (args[3] or "1") or "1")
-            if not seed or seed ~= seed or math.abs(seed) >= 2147483647 or seed % 1 ~= 0 then
-                DisplayTextToPlayer(p, 0, 0, "Scarab seed must be an integer between -2147483646 and 2147483646.")
-                return
+            local seed
+            if action == 'start' or action == 'graph' or action == 'kitseed' or action == 'kitfloors' then
+                seed = args[3] and tonumber(args[3])
+                if args[3] and (not seed or seed ~= seed or math.abs(seed) >= 2147483647 or seed % 1 ~= 0) then
+                    DisplayTextToPlayer(p, 0, 0, "Scarab seed must be an integer between -2147483646 and 2147483646.")
+                    return
+                end
+                if action ~= 'start' then seed = seed or 1 end
             end
             if action == 'guide' then
                 text = go_to_scarab_guide(p, pid)
@@ -537,7 +543,7 @@ modifiers:
                 success, text = BalanceHarness.equipAssassin(pid)
             elseif action == 'tools' then
                 text = table.concat({
-                    'Crawl: -scarab start [seed], status, visibility, n/e/s/w, leave, stop, graph [seed], encounters on/off.',
+                    'Crawl: -scarab start [seed] (random by default), status, visibility, n/e/s/w, leave, stop, graph [seed], encounters on/off.',
                     'Light: -lamp on/off. Staging: -scarab ready. Public run: -scarab guide after entering Chaos.',
                     'Assassin benchmark: -scarab build. Leave space in the backpack for existing gear.',
                     'Cave-kit preview: -scarab kit [scale] [lift], kitseed [seed] [rooms], kitfloors [seed] [floors].',
