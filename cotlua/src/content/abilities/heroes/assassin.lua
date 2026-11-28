@@ -9,15 +9,6 @@ OnInit.final("AssassinSpells", function(Require)
     local atan = math.atan
     local distance = MISSILE_DISTANCE
 
-    local function configure_quick_cast(unit, id)
-        local ability = BlzGetUnitAbility(unit, id)
-        if not ability then return end
-        for rank = 0, BlzGetAbilityIntegerField(ability, ABILITY_IF_LEVELS) - 1 do
-            BlzSetAbilityBooleanLevelField(ability, ABILITY_BLF_DISABLE_OTHER_ABILITIES, rank, false)
-            BlzSetAbilityRealLevelField(ability, ABILITY_RLF_FOLLOW_THROUGH_TIME, rank, 0.)
-        end
-    end
-
     ---@class SHADOWSHURIKEN : Spell
     ---@field dmg function
     SHADOWSHURIKEN = Spell.define("A0BG")
@@ -102,12 +93,7 @@ OnInit.final("AssassinSpells", function(Require)
             end
         end
 
-        function thistype.onSetup(source)
-            configure_quick_cast(source, thistype.id)
-        end
-
         function thistype.onLearn(source)
-            thistype.onSetup(source)
             EVENT_STAT_CHANGE:register_unit_action(source, manacost)
         end
     end
@@ -165,12 +151,7 @@ OnInit.final("AssassinSpells", function(Require)
             end
         end
 
-        function thistype.onSetup(source)
-            configure_quick_cast(source, thistype.id)
-        end
-
         function thistype.onLearn(source)
-            thistype.onSetup(source)
             EVENT_STAT_CHANGE:register_unit_action(source, manacost)
         end
     end
