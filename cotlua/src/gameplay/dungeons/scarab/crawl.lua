@@ -10,12 +10,28 @@ OnInit.final("ScarabCrawl", function(Require)
     Require('UnitTable')
     Require('Damage')
     Require('ScarabCombat')
+    Require('BuffSystem')
     ScarabCrawl = {}
     -- Reveal the edge of a chamber before reaching the poison boundary.
     ScarabCrawl.vision = {dark = 256, lamp = 448}
     local LANTERN_RANGE, PASS_RANGE = 384, 256
-    local BEARER_DAMAGE_TAKEN = 25
+    local BEARER_DAMAGE_TAKEN, BEARER_SPEED = 25, 300
     local BEARER_MULTIPLIER = 1 + BEARER_DAMAGE_TAKEN / 100
+    local lantern_buff = Buff.new()
+    lantern_buff.NAME = 'Expedition Lantern'
+    lantern_buff.ICON = 'ReplaceableTextures\\CommandButtons\\BTNFlameStrike.blp'
+    lantern_buff.DESC = string.format('You take |cffffcc00%d%%|r more damage. Movement speed is fixed at |cffffcc00%d|r.',
+        BEARER_DAMAGE_TAKEN, BEARER_SPEED)
+    lantern_buff.CANNOT_PURGE = true
+    function lantern_buff:onApply()
+        self.stats = Unit[self.target]
+        self.stats.dr = self.stats.dr * BEARER_MULTIPLIER
+        self.stats.movespeed_lock = BEARER_SPEED
+    end
+    function lantern_buff:onRemove()
+        self.stats.dr = self.stats.dr / BEARER_MULTIPLIER
+        self.stats.movespeed_lock = nil
+    end
     local POLL_PERIOD = .2
     local POISON_INTERVAL = 5 -- Five crawl polls per second.
     local POISON_STEP = 2 -- Percent of max health per stack.
@@ -188,7 +204,8 @@ OnInit.final("ScarabCrawl", function(Require)
         if run.bearer == pid then return end
         local previous = participants[run.bearer]
         if previous then
-            previous.data.dr = previous.data.dr / BEARER_MULTIPLIER
+            previous.bearer_buff:remove()
+            previous.bearer_buff = nil
             if previous.marker then remove_effect(previous.marker) end
             previous.marker = nil
             set_lantern_light(previous, false)
@@ -196,12 +213,12 @@ OnInit.final("ScarabCrawl", function(Require)
         run.bearer, run.lantern_lit = pid, pid ~= nil
         if not pid then return end
         local member = participants[pid]
-        member.data.dr = member.data.dr * BEARER_MULTIPLIER
+        member.bearer_buff = lantern_buff:add(member.hero, member.hero)
         member.marker = AddSpecialEffectTarget('Abilities\\Spells\\Human\\InnerFire\\InnerFireTarget.mdl',
             member.hero, 'overhead')
         set_lantern_light(member, true)
         message(pid, '|cffffcc00You carry the expedition lantern!|r Keep the party in its light. '
-            .. 'You take ' .. BEARER_DAMAGE_TAKEN .. '% more damage while carrying it.')
+            .. 'You take ' .. BEARER_DAMAGE_TAKEN .. '% more damage and move at ' .. BEARER_SPEED .. ' speed.')
         local name = GetPlayerName(Player(pid - 1))
         for id in pairs(participants) do
             if id ~= pid then message(id, '|cffffcc00' .. name .. '|r carries the expedition lantern.') end
@@ -445,7 +462,7 @@ OnInit.final("ScarabCrawl", function(Require)
             TimerQueue:callPeriodically(POLL_PERIOD, function() return run ~= active_run end, poll)
         end
         local hero, backpack = Hero[pid], Backpack[pid]
-        participants[pid] = {x = GetUnitX(hero), y = GetUnitY(hero), hero = hero, backpack = backpack, data = Unit[hero],
+        participants[pid] = {x = GetUnitX(hero), y = GetUnitY(hero), hero = hero, backpack = backpack,
             expedition = expedition,
             dark_polls = 0, poison_stacks = 0,
             sight = BlzGetUnitRealField(hero, UNIT_RF_SIGHT_RADIUS),

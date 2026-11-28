@@ -65,8 +65,9 @@
         }},
         {key = 'party', title = 'Party split and bearer handoff', steps = {
             'Use -novision, then start a two-player expedition through the guide (see -scarab test 5).',
-            'Check the bearer marker and +25% damage taken. Select the other hero nearby and click Pass Lantern.',
-            'Check that the marker and penalty transfer. Try passing from across the room or to a nonmember.',
+            'Check the overhead marker and Expedition Lantern buff (+25% damage taken, 300 movement speed).',
+            'Select the other hero nearby and click Pass Lantern. Check that the buff transfers and the previous bearer regains their speed.',
+            'Try passing from across the room or to a nonmember.',
             'Split up in one room, then across a passage. Only the player outside the light takes poison.',
             'Regroup to clear the poison. On a disposable hero, check that bearer death passes the lantern automatically.',
         }},

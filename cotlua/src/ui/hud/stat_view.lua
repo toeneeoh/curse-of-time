@@ -44,6 +44,7 @@
         ms = ITEM_MOVESPEED,
         ms_percent = ITEM_MOVESPEED,
         overmovespeed = ITEM_MOVESPEED,
+        movespeed_lock = ITEM_MOVESPEED,
         regen_ = ITEM_REGENERATION,
         regen_percent = ITEM_REGENERATION,
         regen_max = ITEM_REGENERATION,

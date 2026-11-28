@@ -60,6 +60,7 @@
     ---@field regen_flat number
     ---@field movespeed number
     ---@field overmovespeed number
+    ---@field movespeed_lock number?
     ---@field ms_flat number
     ---@field ms_percent number
     ---@field armor_pen_percent number
@@ -214,6 +215,13 @@
             recalc_armor(self)
         end
 
+        local function recalc_movespeed(tbl)
+            local proxy = tbl.proxy
+            proxy.movespeed = proxy.movespeed_lock or proxy.overmovespeed or
+                math.min(MOVESPEED_CAP, math.ceil(proxy.ms_flat * proxy.ms_percent))
+            UnitSetBonus(tbl.unit, BONUS_MOVE_SPEED, proxy.movespeed)
+        end
+
         -- dot method set operators
         local set_operators = {
             str = function(tbl, val)
@@ -347,26 +355,10 @@
                            thistype.MAX_STATUS_RESISTANCE,
                            math.max(0., val * 0.01)))
             end,
-            ms_flat = function(tbl, val)
-                tbl.proxy.movespeed = tbl.proxy.overmovespeed or
-                                          math.min(MOVESPEED_CAP, math.ceil(
-                                                       val *
-                                                           tbl.proxy.ms_percent))
-                UnitSetBonus(tbl.unit, BONUS_MOVE_SPEED, tbl.proxy.movespeed)
-            end,
-            ms_percent = function(tbl, val)
-                tbl.proxy.movespeed = tbl.proxy.overmovespeed or
-                                          math.min(MOVESPEED_CAP, math.ceil(
-                                                       tbl.proxy.ms_flat * val))
-                UnitSetBonus(tbl.unit, BONUS_MOVE_SPEED, tbl.proxy.movespeed)
-            end,
-            overmovespeed = function(tbl, val)
-                tbl.proxy.movespeed = val or
-                                          math.min(MOVESPEED_CAP, math.ceil(
-                                                       tbl.proxy.ms_flat *
-                                                           tbl.proxy.ms_percent))
-                UnitSetBonus(tbl.unit, BONUS_MOVE_SPEED, tbl.proxy.movespeed)
-            end,
+            ms_flat = recalc_movespeed,
+            ms_percent = recalc_movespeed,
+            overmovespeed = recalc_movespeed,
+            movespeed_lock = recalc_movespeed,
             regen_flat = function(tbl, val)
                 local new_regen = (tbl.proxy.noregen and 0) or
                                       (val + tbl.proxy.regen_max * tbl.proxy.hp *
