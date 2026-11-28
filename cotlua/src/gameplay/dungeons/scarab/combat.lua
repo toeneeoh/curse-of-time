@@ -82,13 +82,14 @@ OnInit.final('ScarabCombat', function(Require)
         return (GetUnitX(unit) - x)^2 + (GetUnitY(unit) - y)^2
     end
 
-    local function target_for(entry, spec, heroes, bearer)
+    local function target_for(entry, spec, heroes, bearer, waiting)
         local unit = entry.unit
         local x, y, owner = GetUnitX(unit), GetUnitY(unit), GetOwningPlayer(unit)
         local target, closest = nil, spec.range^2
         for _, hero in ipairs(heroes) do
             local distance = distance_squared(hero, x, y)
-            if distance <= spec.range^2 and GetUnitAbilityLevel(hero, ABIL_AVUL) == 0 and IsUnitVisible(hero, owner) then
+            if distance <= spec.range^2 and not (waiting and waiting[hero])
+                and GetUnitAbilityLevel(hero, ABIL_AVUL) == 0 and IsUnitVisible(hero, owner) then
                 if hero == bearer and spec.pool then return hero end
                 if distance <= closest then target, closest = hero, distance end
             end
@@ -96,7 +97,7 @@ OnInit.final('ScarabCombat', function(Require)
         return target
     end
 
-    function ScarabCombat.tick(slot, heroes, bearer, period)
+    function ScarabCombat.tick(slot, heroes, bearer, period, waiting)
         local now = slot.combat_time + period
         slot.combat_time = now
         local cast = slot.cast
@@ -125,7 +126,7 @@ OnInit.final('ScarabCombat', function(Require)
         for _, entry in ipairs(slot.enemies) do
             local spec = spells[entry.state.role]
             if spec and UnitAlive(entry.unit) and now + .00001 >= (entry.cast_ready or 0) then
-                local candidate = target_for(entry, spec, heroes, bearer)
+                local candidate = target_for(entry, spec, heroes, bearer, waiting)
                 if candidate and (not chosen or entry.state.role ~= slot.last_cast_role) then
                     chosen, target = entry, candidate
                     if entry.state.role ~= slot.last_cast_role then break end
@@ -159,7 +160,7 @@ OnInit.final('ScarabCombat', function(Require)
         -- pathing enabled: SetUnitPathing(false) would bypass chamber walls too.
         if phase then UnitAddAbility(unit, FourCC('Aeth')) end
     end
-    function ScarabCombat.pursue(unit, heroes, acquisition_range)
+    function ScarabCombat.pursue(unit, heroes, acquisition_range, waiting)
         local data = Unit[unit]
         local current = data.target and data.target.unit
         local limit = acquisition_range and acquisition_range^2 or math.huge
@@ -169,7 +170,9 @@ OnInit.final('ScarabCombat', function(Require)
                 and IsUnitVisible(hero, GetOwningPlayer(unit)) then
                 if hero == current then target = hero; break end
                 local d = (GetUnitX(hero) - GetUnitX(unit))^2 + (GetUnitY(hero) - GetUnitY(unit))^2
-                if d <= limit and (not distance or d < distance) then target, distance = hero, d end
+                if d <= limit and not (waiting and waiting[hero]) and (not distance or d < distance) then
+                    target, distance = hero, d
+                end
             end
         end
         if not target then

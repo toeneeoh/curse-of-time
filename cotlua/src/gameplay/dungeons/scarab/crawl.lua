@@ -15,24 +15,28 @@ OnInit.final("ScarabCrawl", function(Require)
     -- Reveal the edge of a chamber before reaching the poison boundary.
     ScarabCrawl.vision = {dark = 256, lamp = 448}
     local LANTERN_RANGE, PASS_RANGE = 384, 256
+    local PASSAGE_RANGE, GATHER_RANGE, ARRIVAL_RANGE = 100, 300, 224
     local BEARER_DAMAGE_TAKEN, BEARER_SPEED = 25, 300
     local BEARER_MULTIPLIER = 1 + BEARER_DAMAGE_TAKEN / 100
     local lantern_buff = Buff.new()
     lantern_buff.NAME = 'Expedition Lantern'
-    lantern_buff.ICON = 'ReplaceableTextures\\CommandButtons\\BTNFlameStrike.blp'
-    lantern_buff.DESC = string.format('You take |cffffcc00%d%%|r more damage. Movement speed is fixed at |cffffcc00%d|r.',
-        BEARER_DAMAGE_TAKEN, BEARER_SPEED)
+    lantern_buff.ICON = 'ReplaceableTextures\\CommandButtons\\BTNSunlight.blp'
+    lantern_buff.DESC = 'This unit has -^#dr% damage resist and always has $ms movespeed.'
+    lantern_buff.dr = BEARER_MULTIPLIER
+    lantern_buff.ms = BEARER_SPEED
+    lantern_buff.DISPEL_TYPE = BUFF_NEGATIVE
     lantern_buff.CANNOT_PURGE = true
     function lantern_buff:onApply()
         self.stats = Unit[self.target]
-        self.stats.dr = self.stats.dr * BEARER_MULTIPLIER
-        self.stats.movespeed_lock = BEARER_SPEED
+        self.stats.dr = self.stats.dr * self.dr
+        self.stats.movespeed_lock = self.ms
     end
     function lantern_buff:onRemove()
-        self.stats.dr = self.stats.dr / BEARER_MULTIPLIER
+        self.stats.dr = self.stats.dr / self.dr
         self.stats.movespeed_lock = nil
     end
     local POLL_PERIOD = .2
+    local ARRIVAL_POLLS = 15 -- Three seconds to regroup at the entrance.
     local POISON_INTERVAL = 5 -- Five crawl polls per second.
     local POISON_STEP = 2 -- Percent of max health per stack.
     local MAX_POISON_STACKS = 5
@@ -151,7 +155,8 @@ OnInit.final("ScarabCrawl", function(Require)
                 if spec.projectile then
                     BlzSetUnitWeaponStringField(unit, UNIT_WEAPON_SF_ATTACK_PROJECTILE_ART, 0, spec.projectile)
                 end
-                BlzSetUnitRealField(unit, UNIT_RF_ACQUISITION_RANGE, ACQUISITION_RANGE)
+                -- The crawl's target selection lets arrivals prepare at the door.
+                SetUnitAcquireRange(unit, 0.)
                 -- Ghost (Visible) handles melee overlap without bypassing walls.
                 BlzSetUnitName(unit, spec.name)
                 SetUnitScale(unit, spec.scale, spec.scale, spec.scale)
@@ -199,6 +204,9 @@ OnInit.final("ScarabCrawl", function(Require)
     local function living_member(pid)
         local member = participants[pid]
         if member and Hero[pid] == member.hero and UnitAlive(member.hero) then return member end
+    end
+    local function within_point(hero, x, y, radius)
+        return (GetUnitX(hero) - x)^2 + (GetUnitY(hero) - y)^2 <= radius^2
     end
     local function set_bearer(pid)
         if run.bearer == pid then return end
@@ -303,6 +311,9 @@ OnInit.final("ScarabCrawl", function(Require)
         local portal = direction and slot.layout.portals[direction]
         local x = slot.x + (portal and portal.spawn_x or slot.layout.x)
         local y = slot.y + (portal and portal.spawn_y or slot.layout.y)
+        member.arrival_x, member.arrival_y = portal and x, portal and y
+        member.arrival_polls = portal and ARRIVAL_POLLS
+        member.passage_wait = nil
         -- MoveHero can apply a regional camera; capture the old view first.
         if not member.camera_captured then
             PreviewPlayerCamera(pid, slot.rect, x, y, true)
@@ -486,12 +497,31 @@ OnInit.final("ScarabCrawl", function(Require)
         return run and run.approach_found and 'Clear the approach and gather the party there.' or 'Explore the tunnels and find the Scarab\'s approach.'
     end
     function ScarabCrawl.travel(pid, direction)
-        local member = participants[pid]
-        if not member or not member.arrived then return false, "Not in a ready Scarab chamber." end
-        local portal = member.slot.layout.portals[direction]
+        local member = living_member(pid)
+        if not member or not member.arrived then return false, "A living hero in a ready Scarab chamber is required." end
+        local slot = member.slot
+        local portal = slot.layout.portals[direction]
         if not portal then return false, "There is no exit in that direction." end
-        if not UnitAlive(Hero[pid]) then return false, "A living hero is required." end
-        attach(pid, portal.target, portal.opposite)
+        if not member.expedition then
+            attach(pid, portal.target, portal.opposite)
+            return true
+        end
+        if run.bearer ~= pid then return false, 'Wait for the lantern bearer to lead you through.' end
+        local x, y = slot.x + portal.x, slot.y + portal.y
+        if not within_point(member.hero, x, y, PASSAGE_RANGE) then
+            return false, 'Walk up to the passage to lead the party through.'
+        end
+        local party = {}
+        for id = 1, PLAYER_CAP do
+            local ally = living_member(id)
+            if ally and ally.expedition then
+                if ally.slot ~= slot or not ally.arrived or not within_point(ally.hero, x, y, GATHER_RANGE) then
+                    return false, 'Gather the party at this passage before moving on.'
+                end
+                party[#party + 1] = id
+            end
+        end
+        for _, id in ipairs(party) do attach(id, portal.target, portal.opposite) end
         return true
     end
     function ScarabCrawl.status()
@@ -620,11 +650,19 @@ OnInit.final("ScarabCrawl", function(Require)
         for _, slot in ipairs(run.slots) do
             if slot.ready then
                 slot.ai_ticks = slot.ai_ticks + 1
-                local heroes = {}
+                local heroes, waiting = {}, {}
                 for pid = 1, PLAYER_CAP do
-                    local member = participants[pid]
-                    if member and member.slot == slot and member.arrived and Hero[pid] == member.hero
-                        and UnitAlive(member.hero) then heroes[#heroes + 1] = member.hero end
+                    local member = living_member(pid)
+                    if member and member.slot == slot and member.arrived then
+                        local hero = member.hero
+                        heroes[#heroes + 1] = hero
+                        if member.arrival_polls then
+                            if member.arrival_polls > 0 and within_point(hero, member.arrival_x, member.arrival_y, ARRIVAL_RANGE) then
+                                member.arrival_polls = member.arrival_polls - 1
+                                waiting[hero] = true
+                            else member.arrival_polls = nil end
+                        end
+                    end
                 end
                 for _, entry in ipairs(slot.enemies) do
                     if UnitAlive(entry.unit) then
@@ -635,11 +673,11 @@ OnInit.final("ScarabCrawl", function(Require)
                         end
                         local cast = slot.cast
                         if slot.ai_ticks % 3 == 0 and (not cast or cast.entry ~= entry or cast.active) then
-                            ScarabCombat.pursue(entry.unit, heroes, ACQUISITION_RANGE)
+                            ScarabCombat.pursue(entry.unit, heroes, ACQUISITION_RANGE, waiting)
                         end
                     end
                 end
-                ScarabCombat.tick(slot, heroes, bearer and bearer.slot == slot and bearer.hero or nil, POLL_PERIOD)
+                ScarabCombat.tick(slot, heroes, bearer and bearer.slot == slot and bearer.hero or nil, POLL_PERIOD, waiting)
                 if run ~= current then return end
             end
         end
@@ -660,13 +698,17 @@ OnInit.final("ScarabCrawl", function(Require)
                         if run ~= current then return end
                         -- Damage can kill or remove a participant before portal checks.
                         if participants[pid] == member and UnitAlive(hero) then
+                            local wait
                             for _, d in ipairs(ScarabLayout.directions) do
                                 local portal = member.slot.layout.portals[d[1]]
-                                if portal then
-                                    local px, py = member.slot.x + portal.x, member.slot.y + portal.y
-                                    if (x - px)^2 + (y - py)^2 <= 100^2 then ScarabCrawl.travel(pid, d[1]); break end
+                                if portal and within_point(hero, member.slot.x + portal.x, member.slot.y + portal.y, PASSAGE_RANGE) then
+                                    local ok, reason = ScarabCrawl.travel(pid, d[1])
+                                    if not ok then wait = reason end
+                                    break
                                 end
                             end
+                            if wait and wait ~= member.passage_wait then message(pid, wait) end
+                            member.passage_wait = wait
                         end
                     end
                 end

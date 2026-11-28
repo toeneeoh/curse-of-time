@@ -60,6 +60,7 @@ OnInit.final("BuffSystem", function(Require)
     ---@field create function
     ---@field duration function
     ---@field IGNORE_STATUS_RESISTANCE boolean? Preserve the supplied duration for technical effects.
+    ---@field CANNOT_PURGE boolean? Exempt from dispels unless explicitly forced.
     ---@field base_duration number? Last duration requested by the caller.
     ---@field applied_duration number? Duration after status resistance.
     ---@field refresh function
@@ -305,7 +306,7 @@ OnInit.final("BuffSystem", function(Require)
         function thistype.dispelType(u, dispelType)
             local i = 1
             while i <= #buffs do
-                if buffs[i].target == u and buffs[i].DISPEL_TYPE == dispelType then
+                if buffs[i].target == u and buffs[i].DISPEL_TYPE == dispelType and not buffs[i].CANNOT_PURGE then
                     buffs[i]:remove()
                 else
                     i = i + 1
@@ -317,7 +318,7 @@ OnInit.final("BuffSystem", function(Require)
         function thistype.dispelBoth(u)
             local i = 1
             while i <= #buffs do
-                if buffs[i].target == u and
+                if buffs[i].target == u and not buffs[i].CANNOT_PURGE and
                     (buffs[i].DISPEL_TYPE == BUFF_POSITIVE or
                         buffs[i].DISPEL_TYPE == BUFF_NEGATIVE) then
                     buffs[i]:remove()

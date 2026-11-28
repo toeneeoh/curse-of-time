@@ -381,7 +381,7 @@ OnInit.global('ScarabKitGeometry', function(Require)
             if (compact and (x - plan.x)^2 + (y - plan.y)^2 < 240^2)
                 or not ScarabKitGeometry.walkable(plan, x, y, 32) then return false end
             for _, portal in pairs(plan.portals) do
-                if (x - portal.spawn_x)^2 + (y - portal.spawn_y)^2 < 192^2
+                if (x - portal.spawn_x)^2 + (y - portal.spawn_y)^2 < 384^2
                     or (x - portal.x)^2 + (y - portal.y)^2 < 192^2 then return false end
             end
             return true

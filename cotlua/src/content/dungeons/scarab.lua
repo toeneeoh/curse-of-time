@@ -98,7 +98,8 @@ OnInit.final('ScarabDungeon', function(Require)
             current.members[pid].data.busy = true
             DisableBackpackTeleports(pid, true)
         end
-        DisplayTextToTable(self.players, 'Stay near the expedition lantern. Darkness poison grows stronger every second. Find and clear the Scarab\'s approach, then gather there to enter the nest.')
+        DisplayTextToTable(self.players, 'Stay near the expedition lantern. Darkness poison grows stronger every second. '
+            .. 'Gather at passages so the bearer can lead you through. Clear the Scarab\'s approach, then gather there to enter the nest.')
     end
     local function can_enter_nest(pid)
         if not run or run.phase ~= 'crawl' or not run.members[pid] then return false end
