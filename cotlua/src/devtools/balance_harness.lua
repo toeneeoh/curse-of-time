@@ -109,7 +109,6 @@ OnInit.final("BalanceHarness", function(Require)
         for index = 1, ITEM_ABILITY2 do
             item.quality[index] = quality
         end
-        item:cache_stats()
     end
 
     local function copy_export_stats(item)
@@ -125,9 +124,7 @@ OnInit.final("BalanceHarness", function(Require)
         for index = 1, #EXPORT_STATS do values[index] = 0. end
 
         for quality = 0, 63 do
-            for index = 1, ITEM_ABILITY2 do
-                item.quality[index] = quality
-            end
+            set_quality(item, quality)
             for index, definition in ipairs(EXPORT_STATS) do
                 values[index] = values[index] + item:calculateValue(definition[1])
             end
@@ -155,6 +152,7 @@ OnInit.final("BalanceHarness", function(Require)
 
         local average = average_export_stats(item)
         set_quality(item, 63.)
+        item:cache_stats()
         local perfect = copy_export_stats(item)
 
         local row = {
@@ -659,6 +657,7 @@ OnInit.final("BalanceHarness", function(Require)
                     local named_gem = index == 1 and spec.gem
                     local socket = gear(named_gem or 'socket_finesse_sorcery', not named_gem)
                     socket.parent, socket.socketed = item, true
+                    socket:update(true)
                     item.sockets[index] = socket
                 end
             end
@@ -820,9 +819,7 @@ OnInit.final("BalanceHarness", function(Require)
         for _, id in ipairs(ids) do
             local item = ItemRuntime.create(id, GetUnitX(Hero[pid]), GetUnitY(Hero[pid]))
             item.level = ItemData[id][ITEM_UPGRADE_MAX]
-            for index = 1, ITEM_ABILITY2 do
-                item.quality[index] = quality
-            end
+            set_quality(item, quality)
             item:update()
             PlayerAddItem(pid, item)
         end
