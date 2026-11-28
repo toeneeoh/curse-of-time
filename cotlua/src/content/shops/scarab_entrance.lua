@@ -19,11 +19,12 @@ OnInit.final('ScarabEntranceShop', function(Require)
             key = 'assemble_scarab', name = 'Scarab Tunnels',
             level_requirement = dungeon.level,
             icon = 'ReplaceableTextures\\CommandButtons\\BTNCarrionScarabs.blp',
-            detail = 'Follow the expedition lantern through poisonous darkness and defeat the Scarab King.\n'
-                .. 'Enemies take 10 percentage points less damage per player, up to 60%. '
-                .. 'Each additional player adds 200,000 attack damage to tunnel enemies and broodlings, '
-                .. 'and 20% of the King\'s base attack damage.\n'
-                .. 'Nearby eligible heroes join. All players must be ready before starting.',
+            detail = 'Explore the depths of the Scarab Tunnels and defeat the |cffffcc00Scarab King|r.\n\n'
+                .. '|cffffcc00Party Scaling|r\n'
+                .. 'Enemies gain |cffffcc00+10%|r damage reduction per player, up to |cffffcc0060%|r.\n'
+                .. 'Per extra player, tunnel enemies and broodlings gain |cffffcc00+200,000|r attack damage '
+                .. 'and the King gains |cffffcc00+20%|r of his base attack damage.\n\n'
+                .. 'Nearby eligible heroes join. |cffffcc00All players must be ready before starting.|r',
             available = function(pid)
                 if not CHAOS_MODE or CHAOS_LOADING then return false, 'Requires Chaos.' end
                 if not dungeon:isEligible(pid) then return false, 'Move closer to the entrance.' end

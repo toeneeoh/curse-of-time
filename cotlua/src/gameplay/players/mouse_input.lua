@@ -40,10 +40,6 @@ OnInit.final("Mouse", function(Require)
     function RefreshPlayerSelection(pid)
         local u = player_selected_unit[pid]
         if u then
-            local data = Unit[u]
-            if GetLocalPlayer() == Player(pid - 1) then
-                BlzFrameSetVisible(HIDE_HEALTH_FRAME, data and data.hidehp or false)
-            end
             event_on_unit_select:trigger(u, pid)
             event_on_select:trigger(pid, u)
         end

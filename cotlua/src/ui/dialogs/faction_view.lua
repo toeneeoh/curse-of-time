@@ -253,6 +253,7 @@ OnInit.final("FactionView", function(Require)
 
     local event_hud = BlzCreateFrame("QuestButtonDisabledBackdropTemplate",
         BlzGetFrameByName("ConsoleUIBackdrop", 0), 0, 0)
+    FACTION_EVENT_HUD = event_hud
     BlzFrameSetPoint(event_hud, FRAMEPOINT_TOP, RESOURCE_BAR, FRAMEPOINT_BOTTOM, 0., -0.006)
     BlzFrameSetSize(event_hud, 0.235, 0.052)
     BlzFrameSetLevel(event_hud, 5)

@@ -2,12 +2,12 @@
 OnInit.final('ScarabExpeditionView', function(Require)
     Require('ScarabDungeon')
     Require('Frames')
+    Require('FactionView')
     Require('FrameHelpers')
     Require('PlayerSync')
     Require('TimerQueue')
     local dungeon = DUNGEON_SCARAB
     local frame = BlzCreateFrame('ListBoxWar3', BlzGetFrameByName('ConsoleUIBackdrop', 0), 0, 0)
-    BlzFrameSetAbsPoint(frame, FRAMEPOINT_TOP, .4, .57)
     BlzFrameSetLevel(frame, 15)
     BlzFrameSetEnable(frame, false); BlzFrameSetVisible(frame, false)
     local hint = BlzCreateFrameByType('TEXT', '', frame, '', 0)
@@ -50,11 +50,17 @@ OnInit.final('ScarabExpeditionView', function(Require)
     end
     local advance, pass = button(false), button(true)
     BlzFrameSetText(pass, 'Pass Lantern')
-    local last_height, last_pair
+    local last_height, last_pair, last_anchor
     TimerQueue:callPeriodically(.25, nil, function()
         local view = dungeon:view(GetPlayerId(GetLocalPlayer()) + 1)
         BlzFrameSetVisible(frame, view ~= nil)
         if not view then return end
+        local anchor = BlzFrameIsVisible(FACTION_EVENT_HUD) and FACTION_EVENT_HUD or RESOURCE_BAR
+        if anchor ~= last_anchor then
+            last_anchor = anchor
+            BlzFrameClearAllPoints(frame)
+            BlzFrameSetPoint(frame, FRAMEPOINT_TOP, anchor, FRAMEPOINT_BOTTOM, 0., -.012)
+        end
         BlzFrameSetText(hint, view.objective)
         local has_action, can_pass = view.action ~= nil, view.can_pass == true
         local status = view.lantern_status or ''

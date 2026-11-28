@@ -431,11 +431,6 @@
                                                  0, val)
                 end
             end,
-            hidehp = function(tbl, val)
-                if GetMainSelectedUnit() == tbl.unit then
-                    BlzFrameSetVisible(HIDE_HEALTH_FRAME, val)
-                end
-            end,
             range = function(tbl, val)
                 local current_range = BlzGetUnitWeaponRealField(tbl.unit,
                                                                 UNIT_WEAPON_RF_ATTACK_RANGE,
