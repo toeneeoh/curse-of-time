@@ -98,8 +98,6 @@ OnInit.final('ScarabDungeon', function(Require)
             current.members[pid].data.busy = true
             DisableBackpackTeleports(pid, true)
         end
-        DisplayTextToTable(self.players, 'Stay near the expedition lantern. Darkness poison grows stronger every second. '
-            .. 'Gather at passages so the bearer can lead you through. Clear the Scarab\'s approach, then gather there to enter the nest.')
     end
     local function can_enter_nest(pid)
         if not run or run.phase ~= 'crawl' or not run.members[pid] then return false end
@@ -133,21 +131,21 @@ OnInit.final('ScarabDungeon', function(Require)
         if not run.members[target] then return false, 'Select a nearby member of your expedition.' end
         return ScarabCrawl.passLantern(pid, target)
     end
-    function dungeon:view(pid)
+    function dungeon:view(pid, target)
         if not run or not run.members[pid] then return nil end
         if run.phase == 'crawl' then
             local ready = can_enter_nest(pid)
-            return {id = run.id, objective = ready and 'The party is ready to enter the nest.' or ScarabCrawl.objective(),
-                lantern_status = ScarabCrawl.lanternStatus(pid),
-                can_pass = #self.players > 1 and ScarabCrawl.lanternBearer() == pid and UnitAlive(Hero[pid]),
-                action = ready and 'nest' or nil, label = 'Enter Nest'}
+            local pass = target and run.members[target] and ScarabCrawl.canPassLantern(pid, target)
+            if ready or pass then
+                return {id = run.id, pass_target = pass and target or nil, action = ready and 'nest' or nil, label = 'Enter Nest'}
+            end
+            return nil
         end
         if run.phase == 'complete' then
-            return {id = run.id, objective = 'Victory! Collect the loot before leaving.', action = 'exit', label = 'Exit'}
+            return {id = run.id, action = 'exit', label = 'Exit'}
         end
         if ScarabBoss.state(pid) == 'staged' and UnitAlive(Hero[pid]) then
-            return {id = run.id, objective = 'Challenge the Scarab King when the party is ready.',
-                action = 'challenge', label = 'Challenge Scarab'}
+            return {id = run.id, action = 'challenge', label = 'Challenge Scarab'}
         end
     end
     ScarabCrawl.subscribeKill(function(unit, killer)

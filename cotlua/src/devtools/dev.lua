@@ -92,7 +92,7 @@
             'On a test hero, use -enterchaos and wait. Use -scarab build on Assassin, or select your hero and use -lvl 450.',
             'Use -scarab guide to reach the expedition.',
             'Try attacking Delver Bram. He should take no damage. Select him, choose Scarab Tunnels, and ready up.',
-            'Check that the expedition cannot start until everyone is ready, and has no exit during the run.',
+            'Check that everyone must be ready to start, and that the crawl has no objective panel or exit button.',
             'Clear the approach and gather the party. Choose Enter Nest, then Challenge Scarab.',
             'Check the flask, milestone and shared drops. Leave a drop behind and check for it at the guide.',
             'After victory, use Exit. Repeat with full carried slots to check the bound flask at the guide.',

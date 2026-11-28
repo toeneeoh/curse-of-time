@@ -106,6 +106,7 @@ Working release notes for changes since 1.35/1.35c.
 - Scarab tunnel mouths are 22% wider, with floor pathing and walls generated from the same widened meshes.
 - The lantern bearer is marked overhead and gains the unpurgeable Expedition Lantern debuff, taking 25% more damage and moving at a fixed 300 speed. Select a nearby party member and use Pass Lantern to hand it over. Expedition members leave on death or after victory.
 - The lantern bearer leads the party through passages once all living members are nearby. Enemy packs spawn farther from arrivals so the party can regroup before advancing.
+- Removed the Scarab expedition's persistent objective overlay. Lantern handoffs and progression use contextual buttons.
 - Scarab completion awards the perk milestone, crystals, gold/XP and a personal Chaos Flask, plus shared affix donors. Full bags preserve the personal flask at the entrance; unclaimed arena drops return there when the expedition closes.
 
 ## Factions

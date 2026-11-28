@@ -225,8 +225,7 @@ OnInit.final("ScarabCrawl", function(Require)
         member.marker = AddSpecialEffectTarget('Abilities\\Spells\\Human\\InnerFire\\InnerFireTarget.mdl',
             member.hero, 'overhead')
         set_lantern_light(member, true)
-        message(pid, '|cffffcc00You carry the expedition lantern!|r Keep the party in its light. '
-            .. 'You take ' .. BEARER_DAMAGE_TAKEN .. '% more damage and move at ' .. BEARER_SPEED .. ' speed.')
+        message(pid, '|cffffcc00You carry the expedition lantern.|r')
         local name = GetPlayerName(Player(pid - 1))
         for id in pairs(participants) do
             if id ~= pid then message(id, '|cffffcc00' .. name .. '|r carries the expedition lantern.') end
@@ -245,13 +244,18 @@ OnInit.final("ScarabCrawl", function(Require)
     function ScarabCrawl.lanternBearer()
         return run and run.bearer
     end
-    function ScarabCrawl.passLantern(pid, target_pid)
+    function ScarabCrawl.canPassLantern(pid, target_pid)
         local member, target = living_member(pid), living_member(target_pid)
         if not run or run.bearer ~= pid or not member or not member.arrived then return false end
         if not target or target_pid == pid or not target.arrived or target.slot ~= member.slot
             or not IsUnitInRange(member.hero, target.hero, PASS_RANGE) then
             return false, 'Select a nearby living expedition member in this chamber to pass the lantern.'
         end
+        return true
+    end
+    function ScarabCrawl.passLantern(pid, target_pid)
+        local allowed, reason = ScarabCrawl.canPassLantern(pid, target_pid)
+        if not allowed then return false, reason end
         set_bearer(target_pid)
         return true
     end
@@ -290,7 +294,7 @@ OnInit.final("ScarabCrawl", function(Require)
             return
         end
         if member.dark_polls == 0 and member.poison_stacks == 0 then
-            message(pid, '|cffffb86aThe darkness is poisonous. Return to the expedition lantern.|r')
+            message(pid, '|cffffb86aThe darkness is poisonous.|r')
         end
         member.dark_polls = member.dark_polls + 1
         if member.dark_polls < POISON_INTERVAL then return end
@@ -331,7 +335,7 @@ OnInit.final("ScarabCrawl", function(Require)
             run.approach_found = true
             run.approach_time = run.stopwatch:getElapsed()
             for id in pairs(participants) do
-                message(id, "The Scarab's approach has been discovered! Clear it and gather the party there to enter the nest.")
+                message(id, "The entrance to the Scarab King has been discovered!")
             end
         end
     end
@@ -492,9 +496,6 @@ OnInit.final("ScarabCrawl", function(Require)
         if not UnitAlive(member.hero) then return false end
         for _, enemy in ipairs(run.rooms[run.approach].encounter or {}) do if not enemy.dead then return false end end
         return true
-    end
-    function ScarabCrawl.objective()
-        return run and run.approach_found and 'Clear the approach and gather the party there.' or 'Explore the tunnels and find the Scarab\'s approach.'
     end
     function ScarabCrawl.travel(pid, direction)
         local member = living_member(pid)
