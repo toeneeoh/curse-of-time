@@ -99,6 +99,7 @@ Working release notes for changes since 1.35/1.35c.
 
 - Added a dungeon ready-check window showing party readiness, with controls to ready up and start the run.
 - Added the level-450 Scarab Tunnels expedition in Chaos. Delver Bram opens the ready check and shows how enemy strength scales with party size. Explore seeded chambers and gather at the Scarab King's nest. Darkness poison ramps from 2% to 10% of max health per second and clears when you return to the lantern.
+- Scarab chambers use modular cave meshes with floor and pathing derived from the same geometry. Hive Guards warn before slamming nearby ground, and Tunnel Spitters leave acid pools where the lantern bearer was standing.
 - The lantern bearer is marked overhead and takes 25% more damage. Select a nearby party member and use Pass Lantern to hand it over. Expedition members leave on death or after victory.
 - Scarab completion awards the perk milestone, crystals, gold/XP and a personal Chaos Flask, plus shared affix donors. Full bags preserve the personal flask at the entrance; unclaimed arena drops return there when the expedition closes.
 
@@ -224,6 +225,7 @@ Working release notes for changes since 1.35/1.35c.
 - Arcanist Arcane Shift (R) - Increased stun duration to 4 seconds (from 3), now keeps enemies stunned over the entire duration (even after second casting), Reduced cooldown to 30 seconds (from 80)
 - Arcanist Arcanosphere (T) - Movement is much smoother, arcane comets now randomly target nearby enemies instead of landing where your cursor was, Reduced cooldown to 60 seconds (from 300)
 - Assassin Smoke Bomb (E) - Now casts instantly around Assassin and follows him. Increased radius to 450 (from 300), reduced mana cost to 15% of maximum (from 20%), and sped up its smoke effect by 50%. Grants Assassin 100% physical evasion for the first three seconds; allied evasion is unchanged. Enemy slow is 30/32/34/36/38/40% (from 25/30/35/40/45/50%).
+- Cut Smoke Bomb’s particle lifetime in half so the cloud trails the Assassin less during movement.
 - Assassin Blink Strike (W) - Replaced the old burst with a darker green dust wave, played at 2x speed and enlarged by 45%, with Blink effects at departure and arrival.
 - Shadow Shuriken and Blink Strike recover immediately so Assassin can chain spells. The manual Blade Spin button replaces the passive button while ready.
 - Marked for Death preserves Scarab enemies' Ghost collision, and clearing ordinary chambers no longer posts a message.

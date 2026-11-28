@@ -1,6 +1,8 @@
 -- Seeded expedition rooms; logical encounter state survives buffer recycling.
 OnInit.final("ScarabCrawl", function(Require)
     Require('ScarabLayout')
+    Require('ScarabKitGeometry')
+    Require('ScarabKitRenderAssets')
     Require('PlayerLifecycle')
     Require('PlayerCamera')
     Require('TimerQueue')
@@ -24,10 +26,7 @@ OnInit.final("ScarabCrawl", function(Require)
         leave_listeners[#leave_listeners + 1] = callback
     end
     function ScarabCrawl.subscribeKill(callback) kill_listeners[#kill_listeners + 1] = callback end
-    -- Standard Warcraft doodad models, not the tiny imported pebble mesh.
-    -- The prepared editor floor is retained; no runtime terrain texture edits.
-    ScarabCrawl.art = {wall = "Doodads\\LordaeronSummer\\Rocks\\Lords_Rock\\Lords_Rock0.mdx", scale = 1.49,
-        wall_offset = 48, lamp = "LightYellow30.mdx"}
+    ScarabCrawl.art = {lamp = "LightYellow30.mdx"}
     -- Existing insect units are visual/attack templates, not new editor objects.
     ScarabCrawl.enemies = {
         swarm = {id = FourCC('n0SC'), skin = FourCC('u002'), name = 'Scarab Broodling', health = 40000000, damage = 300000,
@@ -39,7 +38,7 @@ OnInit.final("ScarabCrawl", function(Require)
             projectile = 'Abilities\\Weapons\\ChimaeraAcidMissile\\ChimaeraAcidMissile.mdl'}
     }
     -- Optional natives must bypass strict-global warnings. Reading a missing
-    -- global once per rock used to print AND flush the entire log per cleanup.
+    -- global once per model used to print and flush the log during cleanup.
     local remove_native = rawget(_G, 'BlzRemoveEffect')
     local run, participants, prepared, restoring = nil, {}, false, false
     local area_owner
@@ -67,13 +66,10 @@ OnInit.final("ScarabCrawl", function(Require)
         return count
     end
     local poll
-    local cell, width, height = ScarabLayout.cell, ScarabLayout.width, ScarabLayout.height
+    local HALF_WIDTH, HALF_HEIGHT, KIT_SCALE = 1408, 2176, 1.25
     local encounters_enabled = true
     local walk, fly = PATHING_TYPE_WALKABILITY, PATHING_TYPE_FLYABILITY
     local function message(pid, text) DisplayTimedTextToPlayer(Player(pid - 1), 0, 0, 8, text) end
-    local function coords(slot, x, y)
-        return slot.x + (x - 21) * cell, slot.y + (y - 25) * cell
-    end
     function ScarabCrawl.setPrepared(value)
         if run or restoring or area_owner then return false, "Stop the crawl or preview and wait for cleanup before changing area readiness." end
         prepared = value == true
@@ -108,6 +104,7 @@ OnInit.final("ScarabCrawl", function(Require)
                 state.health = GetWidgetLife(unit) / BlzGetUnitMaxHP(unit)
             else state.dead = true end
             -- Remove, rather than kill: recycling must not trigger rewards/deaths.
+            ScarabCombat.forget(entry)
             EVENT_ON_UNIT_DEATH:unregister_unit_action(unit, entry.on_death)
             RemoveUnit(unit)
         end
@@ -116,11 +113,11 @@ OnInit.final("ScarabCrawl", function(Require)
     local function spawn_enemies(slot, room)
         slot.enemies = {}
         if not encounters_enabled then return end
-        room.encounter = room.encounter or ScarabLayout.encounter(room, room.layout)
+        room.encounter = room.encounter or ScarabKitGeometry.encounter(room, slot.layout)
         for _, state in ipairs(room.encounter) do
             if not state.dead then
                 local spec = ScarabCrawl.enemies[state.role]
-                local x, y = coords(slot, state.x, state.y)
+                local x, y = slot.x + state.x, slot.y + state.y
                 -- u002 is the existing Naga swarm's Carrion Beetle (ucs1 base).
                 -- Create with a presentation skin; preserve the attack template.
                 local unit = BlzCreateUnitWithSkin(PLAYER_CREEP, spec.id, x, y, state.facing, spec.skin)
@@ -143,11 +140,13 @@ OnInit.final("ScarabCrawl", function(Require)
                 SetUnitScale(unit, spec.scale, spec.scale, spec.scale)
                 SetWidgetLife(unit, spec.health * (state.health or 1))
                 -- Enemies cannot wander across recycled buffers; polling leashes them.
-                local entry = {unit = unit, state = state, x = x, y = y}
+                local entry = {unit = unit, state = state, x = x, y = y, slot = slot}
+                ScarabCombat.bind(entry)
                 scale_enemy(entry)
                 entry.on_death = function(_, killer)
                     if state.dead then return end
                     state.dead, state.health = true, 0
+                    ScarabCombat.forget(entry)
                     SetUnitPathing(unit, false)
                     for _, callback in ipairs(kill_listeners) do callback(unit, killer) end
                 end
@@ -275,7 +274,6 @@ OnInit.final("ScarabCrawl", function(Require)
         DamageTarget(DUMMY_UNIT, member.hero, amount, ATTACK_TYPE_NORMAL, PURE, 'Scarab Darkness', poison_options)
     end
     local function release(slot)
-        slot.generation = slot.generation + 1
         clear_enemies(slot)
         clear_effects(slot)
         if slot.room then run.room_slots[slot.room] = nil end
@@ -285,11 +283,8 @@ OnInit.final("ScarabCrawl", function(Require)
         local member = participants[pid]
         if not member or member.slot ~= slot or not slot.ready or not UnitAlive(Hero[pid]) then return end
         local portal = direction and slot.layout.portals[direction]
-        -- Spawn further inside than the trigger radius so returning never bounces.
-        local x, y = portal and portal.x or 21, portal and portal.y or 25
-        if direction == 'n' then y = y - 4 elseif direction == 's' then y = y + 4
-        elseif direction == 'e' then x = x - 4 elseif direction == 'w' then x = x + 4 end
-        x, y = coords(slot, x, y)
+        local x = slot.x + (portal and portal.spawn_x or slot.layout.x)
+        local y = slot.y + (portal and portal.spawn_y or slot.layout.y)
         -- MoveHero can apply a regional camera; capture the old view first.
         if not member.camera_captured then
             PreviewPlayerCamera(pid, slot.rect, x, y, true)
@@ -311,71 +306,68 @@ OnInit.final("ScarabCrawl", function(Require)
             end
         end
     end
-    local function build(slot, room)
-        slot.room, slot.layout, slot.ready = room.id, room.layout, false
-        run.room_slots[room.id] = slot
-        slot.generation = slot.generation + 1
-        -- Restrict camera targets to the chamber, not the entire staging buffer.
-        local min_x, min_y, max_x, max_y = width, height, 1, 1
-        for index in pairs(slot.layout.floor) do
-            local x, y = (index - 1) % width + 1, math.floor((index - 1) / width) + 1
-            min_x, min_y, max_x, max_y = math.min(min_x, x), math.min(min_y, y), math.max(max_x, x), math.max(max_y, y)
-        end
-        local left, bottom = coords(slot, min_x, min_y)
-        local right, top = coords(slot, max_x, max_y)
-        local inset_x, inset_y = math.min(384, (right - left) * .25), math.min(256, (top - bottom) * .25)
-        SetRect(slot.camera_rect, left + inset_x, bottom + inset_y, right - inset_x, top - inset_y)
-        local generation, active_run = slot.generation, run
-        local function tick()
-            if run ~= active_run or generation ~= slot.generation then return end
-            -- Delta pathing/art rebuild finishes in this same transition callback,
-            -- so no rendered frame shows the old chamber with its rocks removed.
-            for y = 1, height do
-                for x = 1, width do
-                    local cx, cy = coords(slot, x, y)
-                    local pathable = slot.layout.floor[(y - 1) * width + x] == true
-                    for sy = -16, 16, 32 do for sx = -16, 16, 32 do
-                        local px, py = cx + sx, cy + sy
-                        local key = (y - 1) * width * 4 + (x - 1) * 4 + (sy + 16) / 16 + (sx + 16) / 32 + 1
-                        if not slot.original[key] then
-                            slot.original[key] = {px, py, not IsTerrainPathable(px, py, walk), not IsTerrainPathable(px, py, fly)}
-                            slot.current[key] = {slot.original[key][3], slot.original[key][4]}
-                        end
-                        local current = slot.current[key]
-                        if current[1] ~= pathable then
-                            SetTerrainPathable(px, py, walk, pathable); current[1] = pathable
-                        end
-                        if current[2] ~= pathable then
-                            SetTerrainPathable(px, py, fly, pathable); current[2] = pathable
-                        end
-                    end end
+    local function set_chamber_pathing(slot, plan)
+        local key, bounds = 0, plan.bounds
+        for y = -HALF_HEIGHT + 16, HALF_HEIGHT - 16, 32 do
+            for x = -HALF_WIDTH + 16, HALF_WIDTH - 16, 32 do
+                key = key + 1
+                local px, py = slot.x + x, slot.y + y
+                local open = x >= bounds[1] and x <= bounds[3] and y >= bounds[2] and y <= bounds[4]
+                    and ScarabKitGeometry.walkable(plan, x, y, 16)
+                local current = slot.current[key]
+                if not current then
+                    local walkable, flyable = not IsTerrainPathable(px, py, walk), not IsTerrainPathable(px, py, fly)
+                    slot.original[key] = {px, py, walkable, flyable}
+                    current = {walkable, flyable}
+                    slot.current[key] = current
                 end
+                if current[1] ~= open then SetTerrainPathable(px, py, walk, open); current[1] = open end
+                if current[2] ~= open then SetTerrainPathable(px, py, fly, open); current[2] = open end
             end
-            -- Every blocked boundary cell needs a visible rock. A global cap
-            -- used to skip arbitrary cells, leaving invisible collision edges.
-            local walls = slot.layout.walls
-            local art, next_wall = ScarabCrawl.art, 1
-            local function decorate()
-                if run ~= active_run or generation ~= slot.generation then return end
-                for _ = 1, #walls do
-                    local point = walls[next_wall]
-                    if not point then break end
-                    local x, y = coords(slot, point.x, point.y)
-                    x, y = x + point.nx * art.wall_offset, y + point.ny * art.wall_offset
-                    local effect = AddSpecialEffect(art.wall, x, y)
-                    BlzSetSpecialEffectScale(effect, art.scale)
-                    BlzSetSpecialEffectYaw(effect, next_wall * 2.39996)
+        end
+    end
+
+    local function draw_chamber(slot, plan)
+        for _, part in ipairs(plan.render) do
+            local x, y = slot.x + part.x, slot.y + part.y
+            local effect = AddSpecialEffect('war3mapImported\\ScarabKit\\' .. part.file, x, y)
+            BlzSetSpecialEffectScale(effect, part.scale)
+            BlzSetSpecialEffectYaw(effect, part.angle)
+            BlzSetSpecialEffectZ(effect, GetTerrainZ(x, y) + 3.)
+            slot.effects[#slot.effects + 1] = effect
+        end
+        local block = ScarabKitRenderAssets.blocker
+        local b = block.bounds
+        for y = -HALF_HEIGHT + 128, HALF_HEIGHT - 128, 256 do
+            for x = -HALF_WIDTH + 128, HALF_WIDTH - 128, 256 do
+                if ScarabKitGeometry.exterior(plan, x, y, 128) then
+                    local sx, sy, sz = 256 / (b[4] - b[1]), 256 / (b[5] - b[2]), 140 / (b[6] - b[3])
+                    local px, py = slot.x + x - (b[1] + b[4]) * .5 * sx, slot.y + y - (b[2] + b[5]) * .5 * sy
+                    local effect = AddSpecialEffect(block.model, px, py)
+                    BlzSetSpecialEffectColor(effect, 0, 0, 0)
+                    BlzSetSpecialEffectMatrixScale(effect, sx, sy, sz)
+                    BlzSetSpecialEffectZ(effect, GetTerrainZ(px, py) - b[3] * sz)
                     slot.effects[#slot.effects + 1] = effect
-                    next_wall = next_wall + 1
                 end
-                slot.ready = true
-                spawn_enemies(slot, room)
-                for pid in pairs(slot.members) do move(pid, slot, participants[pid] and participants[pid].entering) end
             end
-            -- No glowing exit effects: illumination comes only from the lamp.
-            decorate()
         end
-        tick()
+    end
+
+    local function build(slot, room)
+        local plan = ScarabKitGeometry.assemble(KIT_SCALE, room, 0, 0)
+        slot.room, slot.layout, slot.ready = room.id, plan, false
+        slot.combat_time, slot.next_cast, slot.last_cast_role = 0., nil, nil
+        slot.ai_ticks = 0
+        run.room_slots[room.id] = slot
+        local b = plan.bounds
+        local inset_x, inset_y = math.min(320, (b[3] - b[1]) * .25), math.min(240, (b[4] - b[2]) * .25)
+        SetRect(slot.camera_rect, slot.x + b[1] + inset_x, slot.y + b[2] + inset_y,
+            slot.x + b[3] - inset_x, slot.y + b[4] - inset_y)
+        set_chamber_pathing(slot, plan)
+        draw_chamber(slot, plan)
+        slot.ready = true
+        spawn_enemies(slot, room)
+        for pid in pairs(slot.members) do move(pid, slot, participants[pid].entering) end
     end
     local function attach(pid, room_id, direction)
         local member, target = participants[pid], run.room_slots[room_id]
@@ -407,11 +399,9 @@ OnInit.final("ScarabCrawl", function(Require)
             run = ScarabLayout.generate(seed or 1)
             run.room_slots, run.slots, run.visited, run.party_size = {}, {}, {}, 1
             run.stopwatch = Stopwatch.create(true)
-            for _, room in ipairs(run.rooms) do room.layout = ScarabLayout.chamber(room) end
             for _, center in ipairs(ScarabLayout.buffers()) do
-                local slot = {x = center.x, y = center.y, members = {}, original = {}, current = {}, effects = {}, generation = 0}
-                slot.rect = Rect(slot.x - width * cell / 2, slot.y - height * cell / 2,
-                    slot.x + width * cell / 2, slot.y + height * cell / 2)
+                local slot = {x = center.x, y = center.y, members = {}, original = {}, current = {}, effects = {}}
+                slot.rect = Rect(slot.x - HALF_WIDTH, slot.y - HALF_HEIGHT, slot.x + HALF_WIDTH, slot.y + HALF_HEIGHT)
                 slot.camera_rect = Rect(slot.x - 640, slot.y - 640, slot.x + 640, slot.y + 640)
                 REGION_DATA[slot.rect] = {vision = slot.camera_rect, hide_minimap = true}
                 run.slots[#run.slots + 1] = slot
@@ -564,23 +554,31 @@ OnInit.final("ScarabCrawl", function(Require)
         if not run then return end
         local current = run
         ensure_bearer()
+        local bearer = living_member(run.bearer)
         for _, slot in ipairs(run.slots) do
-            slot.ai_ticks = (slot.ai_ticks or 0) + 1
-            local heroes = {}
-            if slot.ai_ticks % 3 == 0 then
+            if slot.ready then
+                slot.ai_ticks = slot.ai_ticks + 1
+                local heroes = {}
                 for pid = 1, PLAYER_CAP do
                     local member = participants[pid]
                     if member and member.slot == slot and member.arrived and Hero[pid] == member.hero
                         and UnitAlive(member.hero) then heroes[#heroes + 1] = member.hero end
                 end
-            end
-            for _, entry in ipairs(slot.enemies or {}) do
-                if UnitAlive(entry.unit) and not RectContainsCoords(slot.rect, GetUnitX(entry.unit), GetUnitY(entry.unit)) then
-                    IssueImmediateOrderById(entry.unit, ORDER_ID_STOP)
-                    SetUnitXBounded(entry.unit, entry.x)
-                    SetUnitYBounded(entry.unit, entry.y)
+                for _, entry in ipairs(slot.enemies) do
+                    if UnitAlive(entry.unit) then
+                        if not RectContainsCoords(slot.rect, GetUnitX(entry.unit), GetUnitY(entry.unit)) then
+                            IssueImmediateOrderById(entry.unit, ORDER_ID_STOP)
+                            SetUnitXBounded(entry.unit, entry.x)
+                            SetUnitYBounded(entry.unit, entry.y)
+                        end
+                        local cast = slot.cast
+                        if slot.ai_ticks % 3 == 0 and (not cast or cast.entry ~= entry or cast.active) then
+                            ScarabCombat.pursue(entry.unit, heroes)
+                        end
+                    end
                 end
-                if UnitAlive(entry.unit) and slot.ai_ticks % 3 == 0 then ScarabCombat.pursue(entry.unit, heroes) end
+                ScarabCombat.tick(slot, heroes, bearer and bearer.slot == slot and bearer.hero or nil, POLL_PERIOD)
+                if run ~= current then return end
             end
         end
         for pid = 1, PLAYER_CAP do
@@ -603,7 +601,7 @@ OnInit.final("ScarabCrawl", function(Require)
                             for _, d in ipairs(ScarabLayout.directions) do
                                 local portal = member.slot.layout.portals[d[1]]
                                 if portal then
-                                    local px, py = coords(member.slot, portal.x, portal.y)
+                                    local px, py = member.slot.x + portal.x, member.slot.y + portal.y
                                     if (x - px)^2 + (y - py)^2 <= 100^2 then ScarabCrawl.travel(pid, d[1]); break end
                                 end
                             end

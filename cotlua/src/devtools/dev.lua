@@ -73,6 +73,7 @@
         {key = 'rooms', title = 'Seed, doors, and encounter persistence', steps = {
             'Use -scarab start 42. Walk through a passage, defeat a pack, then leave and revisit the chamber.',
             'Check that defeated enemies stay gone. Use -scarab status for the seed, progress, and approach.',
+            'With a party, dodge Hive Guard slams and move the lantern away from a Tunnel Spitter’s acid pool.',
             'Use -scarab stop, then start seed 42 again after pathing restores. Compare entrances and forks.',
         }},
         {key = 'boss', title = 'Scarab King practice', steps = {

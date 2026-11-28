@@ -260,4 +260,55 @@ OnInit.global('ScarabKitGeometry', function(Require)
         end
         return false
     end
+
+    function ScarabKitGeometry.walkable(plan, x, y, clearance)
+        local contains = ScarabKitGeometry.contains
+        return contains(plan, x, y) and contains(plan, x - clearance, y) and contains(plan, x + clearance, y)
+            and contains(plan, x, y - clearance) and contains(plan, x, y + clearance)
+    end
+
+    -- Placements use the same transformed floor as pathing. Exits and their
+    -- arrival points stay clear even when a corridor ends in a narrow bend.
+    function ScarabKitGeometry.encounter(room, plan)
+        if room.id == 1 then return {} end
+        local random = ScarabLayout.random(room.seed + 719)
+        local candidates, selected, enemies = {}, {}, {}
+        local function open(x, y)
+            if (x - plan.x)^2 + (y - plan.y)^2 < 240^2
+                or not ScarabKitGeometry.walkable(plan, x, y, 32) then return false end
+            for _, portal in pairs(plan.portals) do
+                if (x - portal.spawn_x)^2 + (y - portal.spawn_y)^2 < 192^2
+                    or (x - portal.x)^2 + (y - portal.y)^2 < 192^2 then return false end
+            end
+            return true
+        end
+        local bounds = plan.bounds
+        for y = math.floor(bounds[2] / 96) * 96 + 16, bounds[4], 96 do
+            for x = math.floor(bounds[1] / 96) * 96 + 16, bounds[3], 96 do
+                if open(x, y) then candidates[#candidates + 1] = {x, y} end
+            end
+        end
+        local first = random(2)
+        for pack = 1, 3 do
+            local viable = {}
+            for _, point in ipairs(candidates) do
+                local far = true
+                for _, center in ipairs(selected) do
+                    if (point[1] - center[1])^2 + (point[2] - center[2])^2 < 320^2 then far = false; break end
+                end
+                if far then viable[#viable + 1] = point end
+            end
+            if #viable == 0 then break end
+            local center = viable[random(#viable)]
+            selected[#selected + 1] = center
+            local role = (pack + first) % 2 == 0 and 'guard' or 'spitter'
+            for index, offset in ipairs({{0, 0}, {96, 0}, {-96, 0}, {0, 96}, {0, -96}}) do
+                local x, y = center[1] + offset[1], center[2] + offset[2]
+                if open(x, y) then
+                    enemies[#enemies + 1] = {x = x, y = y, role = index == 1 and role or 'swarm', facing = random(360) - 1}
+                end
+            end
+        end
+        return enemies
+    end
 end)

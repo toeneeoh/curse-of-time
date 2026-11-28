@@ -19,11 +19,7 @@ const required = ['war3map.lua', 'war3map.w3i', 'war3map.w3e',
     'war3map.wpm', 'war3map.doo', 'war3map.wts', 'war3map.w3a', 'war3map.w3u', 'war3map.w3t'];
 
 function developmentModule(name) {
-    return name.startsWith('devtools/') || name.startsWith('gameplay/dungeons/scarab/kit_');
-}
-
-function developmentAsset(key) {
-    return key.startsWith('war3mapimported\\scarabkit\\');
+    return name.startsWith('devtools/') || name === 'gameplay/dungeons/scarab/kit_preview.lua';
 }
 
 function replaceFlag(source, name, before, after) {
@@ -166,7 +162,7 @@ function packageMap({ builderRoot = defaultBuilder, release = false } = {}) {
     for (const dir of [mapDir, ...importDirs.map(d => path.join(root, d))]) {
         for (const file of walk(dir)) {
             const name = path.relative(dir, file).replaceAll('/', '\\');
-            if (excluded.has(name.toLowerCase()) || (release && developmentAsset(name.toLowerCase()))
+            if (excluded.has(name.toLowerCase())
                 || /\.(bak|tmp|log|psd|xcf)$/i.test(name) ||
                 /(?:\.bak\.|\.backup\.|\.orig$|~$)/i.test(name)) {
                 omitted.push(name);
@@ -206,9 +202,6 @@ function packageMap({ builderRoot = defaultBuilder, release = false } = {}) {
     const archived = new Set(read(listFile).split(/\r?\n/).filter(Boolean).map(s => s.toLowerCase()));
     for (const key of entries.keys()) if (!archived.has(key)) throw new Error(`Archive is missing ${key}`);
     for (const key of excluded) if (archived.has(key)) throw new Error(`Archive still contains ${key}`);
-    for (const key of archived) {
-        if (release && developmentAsset(key)) throw new Error('Archived development asset: ' + key);
-    }
     for (const name of verifiedMembers) {
         const extracted = path.join(buildDir, 'verified-' + name);
         run(root, packer, ['extract', '-m', staged, '-f', name, '-o', extracted]);
