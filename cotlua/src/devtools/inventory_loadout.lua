@@ -5,12 +5,14 @@ OnInit.final("DevInventoryLoadout", function(Require)
     Require('ItemHelpers')
     Require('ItemEventRegistry')
     Require('PotionService')
+    Require('RuntimeItemDefinitions')
+    Require('Socketables')
     Require('StashUI')
 
     DevInventoryLoadout = {}
 
     local inventory = {
-        {slot = 1, id = 'I01V', kind = 'equipment', sockets = {'I0O1', 'I0OB', 'I0CH'}},
+        {slot = 1, id = 'I01V', kind = 'equipment', sockets = {'socket_finesse_sorcery', 'socket_guarding', 'socket_might'}},
         {slot = 3, id = 'I021', kind = 'equipment'},
         {slot = 7, id = 'I02F', kind = 'potion', charges = 1},
         {slot = 8, id = 'I00E', kind = 'potion', charges = 0},
@@ -68,6 +70,8 @@ OnInit.final("DevInventoryLoadout", function(Require)
             local item
             if spec.potion then
                 item = PotionService.create(PotionService.GREATER_HEALTH_KEY, 30000., 30000., nil, false)
+            elseif #spec.id > 4 then
+                item = RuntimeItemDefinitions.create(spec.id, 30000., 30000.)
             else
                 item = ItemRuntime.create(FourCC(spec.id), 30000., 30000.)
             end

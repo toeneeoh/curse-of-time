@@ -613,8 +613,8 @@ OnInit.final("BalanceHarness", function(Require)
     local assassin_equipment = {
         {id = 'I0NX'}, -- Eclipse Set Dagger
         {id = 'I0BE', gem = 'I0OB'}, -- Azazoth's Doom Dagger, Torture Jewel
-        {id = 'I0BK', gem = 'I0O1'}, -- Azazoth's Leather Armor, Vigor Gem
-        {id = 'I018', gem = 'I0CH'}, -- Ring of Existence, Lexium Crystal
+        {id = 'I0BK'}, -- Azazoth's Leather Armor
+        {id = 'I018'}, -- Ring of Existence
         {id = 'I04E'}, -- Thanatos's Wings
         {id = 'I0MR'}, -- Thanatos's Boots of Rift Walking
     }

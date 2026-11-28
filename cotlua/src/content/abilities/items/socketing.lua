@@ -79,10 +79,11 @@ OnInit.final("ItemSocketingAbilities", function(Require)
                     and is_socketable(socketable, self.pid)
                     and is_socket_target(to_socket, socket_limit, self.pid)
                 then
-                    if to_socket:socket(socketable) then
+                    local attached, reason = to_socket:socket(socketable)
+                    if attached then
                         chisel:destroy()
                     else
-                        DisplayTextToPlayer(Player(self.pid - 1), 0., 0., "The socketable item could not be transferred.")
+                        DisplayTextToPlayer(Player(self.pid - 1), 0., 0., reason or "The socketable item could not be transferred.")
                     end
                 else
                     DisplayTextToPlayer(Player(self.pid - 1), 0., 0., "The selected items are no longer valid for socketing.")

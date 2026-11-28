@@ -1347,6 +1347,49 @@ OnInit.final("Profile", function(Require)
             return itm
         end
 
+        -- Older loadouts could have several Forgotten jewels equipped.
+        -- Keep the first by slot order, and return the extras without changing their rolls.
+        local function recover_forgotten_jewels(inventory, stash, stash_rows)
+            local kept, count, overflow = false, 0, {}
+            local backpack_slot, stash_slot = BACKPACK_INDEX, 1
+            local last_stash_slot = (stash_rows or 1) * STASH_COLUMNS
+            for slot = 1, 6 do
+                local equipment = inventory[slot]
+                if equipment then
+                    local sockets, index = equipment.sockets, 1
+                    local original_count = #sockets
+                    while index <= #sockets do
+                        local gem = sockets[index]
+                        if gem.limit ~= ITEM_LIMIT_FORGOTTEN_JEWEL then
+                            index = index + 1
+                        elseif not kept then
+                            kept = true
+                            index = index + 1
+                        else
+                            table.remove(sockets, index)
+                            gem.parent, gem.socketed = nil, false
+                            count = count + 1
+                            while backpack_slot <= MAX_INVENTORY_SLOTS and inventory[backpack_slot] do
+                                backpack_slot = backpack_slot + 1
+                            end
+                            while stash_slot <= last_stash_slot and stash[stash_slot] do
+                                stash_slot = stash_slot + 1
+                            end
+                            if backpack_slot <= MAX_INVENTORY_SLOTS then
+                                inventory[backpack_slot] = gem
+                            elseif stash_slot <= last_stash_slot then
+                                stash[stash_slot] = gem
+                            else
+                                overflow[#overflow + 1] = gem
+                            end
+                        end
+                    end
+                    if #sockets ~= original_count then equipment:update(true) end
+                end
+            end
+            return count, overflow
+        end
+
         function thistype:load_data(pid)
             local valid, reason = self:validate_catalog()
             if not valid then return false, reason end
@@ -1371,6 +1414,7 @@ OnInit.final("Profile", function(Require)
                 end
             end
 
+            local returned, overflow = recover_forgotten_jewels(inventory, stash, self.stash_rows)
             local owner = Player(pid - 1)
             for slot = 1, MAX_INVENTORY_SLOTS do
                 local itm = inventory[slot]
@@ -1408,6 +1452,19 @@ OnInit.final("Profile", function(Require)
                         socket.owner = owner
                     end
                 end
+            end
+
+            if returned > #overflow then
+                DisplayTextToPlayer(owner, 0., 0., 'Extra Forgotten jewels were returned to your backpack or stash.')
+            end
+            if #overflow > 0 then
+                local hero = Hero[pid]
+                for _, gem in ipairs(overflow) do
+                    gem.pid, gem.owner = pid, owner
+                    gem.x, gem.y = GetUnitX(hero) + 96., GetUnitY(hero)
+                    LootService.add(gem)
+                end
+                DisplayTextToPlayer(owner, 0., 0., 'Your storage is full. Collect your extra Forgotten jewels at the church before saving.')
             end
 
             SetHeroXP(Hero[pid], Progression.getCumulativeXP(self.level,

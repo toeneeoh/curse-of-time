@@ -18,9 +18,9 @@ OnInit.final("Socketables", function(Require)
     -- IDs are authored save identities: append entries, never reorder/reuse.
     -- key, label, stat, minimum, maximum, fixed vendor value
     S.stats = {
-        {'might', 'Might', ITEM_STRENGTH, 20, 240, 100},
-        {'finesse', 'Finesse', ITEM_AGILITY, 20, 240, 100},
-        {'wisdom', 'Wisdom', ITEM_INTELLIGENCE, 20, 240, 100},
+        {'might', 'Might', ITEM_STRENGTH, 200, 4000, 800},
+        {'finesse', 'Finesse', ITEM_AGILITY, 200, 4000, 800},
+        {'wisdom', 'Wisdom', ITEM_INTELLIGENCE, 200, 4000, 800},
         {'vitality', 'Vitality', ITEM_HEALTH, 200, 2400, 1000},
         {'insight', 'Insight', ITEM_MANA, 100, 1200, 500},
         {'force', 'Force', ITEM_DAMAGE, 150, 1800, 750},
@@ -31,7 +31,7 @@ OnInit.final("Socketables", function(Require)
         {'elusion', 'Elusion', ITEM_EVASION, 1, 4, 2},
         {'fortitude', 'Fortitude', ITEM_DAMAGE_RESIST, 1, 4, 2},
         {'warding', 'Warding', ITEM_MAGIC_RESIST, 1, 4, 2},
-        {'sorcery', 'Sorcery', ITEM_SPELL_POWER, 1, 8, 3},
+        {'sorcery', 'Sorcery', ITEM_SPELL_POWER, 1, 16, 5},
         {'reach', 'Reach', ITEM_SPELL_AREA, 1, 8, 3},
         {'continuance', 'Continuance', ITEM_SPELL_DURATION, 1, 8, 3},
         {'precision', 'Precision', ITEM_CRIT_CHANCE, 1, 4, 2},
@@ -43,6 +43,7 @@ OnInit.final("Socketables", function(Require)
     }
     assert(#S.stats < 32, 'Socket stat IDs exceed their reserved pair stride.')
     local vendors, singles, pairs_by_index = {}, {}, {}
+    local pair_names = {finesse_sorcery = 'Spellblade Jewel'}
 
     local function formula(entry, fixed, paired)
         local syntax = STAT_TAG[entry[3]].syntax
@@ -88,8 +89,9 @@ OnInit.final("Socketables", function(Require)
         pairs_by_index[i] = {}
         for j = 1, i - 1 do
             local other = S.stats[j]
-            pairs_by_index[i][j] = define(2000 + i * 32 + j,
-                other[1] .. '_' .. entry[1], other[2] .. ' and ' .. entry[2] .. ' Jewel', {other, entry}, false)
+            local key = other[1] .. '_' .. entry[1]
+            pairs_by_index[i][j] = define(2000 + i * 32 + j, key,
+                pair_names[key] or (other[2] .. ' and ' .. entry[2] .. ' Jewel'), {other, entry}, false)
         end
     end
 

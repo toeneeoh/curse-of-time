@@ -182,6 +182,7 @@ OnInit.global("ItemSchema", function()
         160
     }
 
+    ITEM_LIMIT_FORGOTTEN_JEWEL = 13
     LIMIT_STRING = {
         "You can only wear one of this item.", "You only have two feet",
         "A second set of wings won't help you fly better",
@@ -194,7 +195,7 @@ OnInit.global("ItemSchema", function()
         "You can only wear one Azazoth armor",
         "You can only use one Azazoth weapon",
         "You can only use one Slaughterer weapon",
-        "You can only hold one Forgotten gem",
+        "You can only equip one Forgotten jewel at a time.",
         "You can only wear one Ursine Set", "You can only wear one Ogre Set",
         "You can only wear one Unbroken Set",
         "You can only wear one Magnataur Set",

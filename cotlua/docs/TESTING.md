@@ -147,8 +147,11 @@ record a brief clip when animation speed or timing is the question.
   InfernalBirth if the same effect appears absent.
 - **Crafting.** At the Anvil, check the Upgrade, Unsocket and Refine buttons,
   and the Unsocket cost row. Cancel once and verify the items and currency
-  stay intact. Test a recipe with a full inventory where an ingredient slot
-  is freed, then verify the output and balances.
+  stay intact. Inspect a rolled jewel in Item Details and compare the values
+  to its normal hover. Socket one Forgotten jewel and verify that adding a
+  second to the same piece or to another equipped piece is rejected. Test a
+  recipe with a full inventory where an ingredient slot is freed, then verify
+  the output and balances.
 - **Inventory and saves.** On a disposable hero, run `-invtest` on a development
   map and keep its printed slot list. Open Details for the three-socket
   Medallion of Courage. Scroll over the text and drag the scrollbar to the last

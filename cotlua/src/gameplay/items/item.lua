@@ -31,6 +31,11 @@
     local Spells = Spells
     local ITEM_ABILITY, ITEM_ABILITY2 = ITEM_ABILITY, ITEM_ABILITY2
     local TYPE_SOCKETABLE = 12
+    local forgotten_jewels = {
+        [FourCC('I0O1')] = true, -- Vigor Gem
+        [FourCC('I0OB')] = true, -- Torture Jewel
+        [FourCC('I0CH')] = true, -- Lexium Crystal
+    }
     local DISPLAY_STATS = {}
 
     for index = 1, ITEM_ABILITY - 1 do DISPLAY_STATS[#DISPLAY_STATS + 1] = index end
@@ -447,6 +452,7 @@
 
             local rarity = data[ITEM_RARITY]
             item.rarity = rarity == 0 and 4 or rarity
+            if forgotten_jewels[item.id] then data[ITEM_LIMIT] = ITEM_LIMIT_FORGOTTEN_JEWEL end
             item.limit = data[ITEM_LIMIT]
             item.type = data[ITEM_TYPE]
             item.abil = data[ITEM_ABILITY .. "id"]
@@ -885,7 +891,7 @@
 
         function thistype:info(viewer_pid)
             local details = {
-                self.alt_tooltip or self.tooltip or
+                self.tooltip or
                     (self.obj and BlzGetItemDescription(self.obj)) or ""
             }
             local data = item_data(self)
@@ -930,8 +936,7 @@
                 details[#details + 1] =
                     "|n|n|cffffcc00Socket " .. i .. ":|r " .. socket:name()
                 details[#details + 1] = "|n" ..
-                                            (socket.alt_tooltip or
-                                                socket.tooltip or
+                                            (socket.tooltip or
                                                 (socket.obj and BlzGetItemDescription(socket.obj)) or "")
             end
 
@@ -1309,25 +1314,24 @@
         ---@param itm Item
         ---@param ignore Item?
         ---@param inventory Item[]?
+        ---@param new_socket Item?
         ---@return boolean, string?
-        local function is_item_limited(itm, ignore, inventory)
+        local function is_item_limited(itm, ignore, inventory, new_socket)
             local candidates = {itm}
-            local has_limit = requires_unique_copy(itm)
-            for _, socket in ipairs(itm.sockets or {}) do
-                candidates[#candidates + 1] = socket
-                has_limit = has_limit or requires_unique_copy(socket)
-            end
+            for _, socket in ipairs(itm.sockets or {}) do candidates[#candidates + 1] = socket end
+            if new_socket then candidates[#candidates + 1] = new_socket end
 
-            if not has_limit then return false end
+            local items = inventory
 
-            local items = inventory or Profile[itm.pid].hero.items
-
-            for i = 1, 6 do
-                local itm2 = items[i]
-
-                if itm2 and itm2 ~= ignore and itm ~= itm2 then
-                    for _, candidate in ipairs(candidates) do
-                        if requires_unique_copy(candidate) then
+            for index, candidate in ipairs(candidates) do
+                if requires_unique_copy(candidate) then
+                    for previous = 1, index - 1 do
+                        if has_conflict(candidate, candidates[previous]) then return true, conflict_message(candidate) end
+                    end
+                    items = items or Profile[itm.pid].hero.items
+                    for slot = 1, 6 do
+                        local itm2 = items[slot]
+                        if itm2 and itm2 ~= ignore and itm ~= itm2 then
                             if has_conflict(candidate, itm2) then
                                 return true, conflict_message(candidate)
                             end
@@ -1345,16 +1349,20 @@
             return false
         end
 
+        local no_equipped_items = {}
+
         ---Moves an inventory item into this item's socket list.
         ---@param itm Item
-        ---@return boolean
+        ---@return boolean, string?
         function thistype:socket(itm)
             if not itm or itm == self or itm.socketed or itm.type ~=
                 TYPE_SOCKETABLE or self.type == TYPE_SOCKETABLE or itm.pid ~=
                 self.pid or not itm.holder or not itm.index or #self.sockets >=
-                MAX_SOCKETS or is_item_limited(itm) then return false end
+                MAX_SOCKETS then return false end
 
             local was_equipped = self.equipped
+            local limited, reason = is_item_limited(self, nil, not was_equipped and no_equipped_items or nil, itm)
+            if limited then return false, reason end
 
             -- Remove exactly the stats that are currently applied. The new
             -- socket-inclusive cache is applied after the mutation.
@@ -1800,8 +1808,9 @@
             end
 
             if self.limit > 0 then
-                text[#text + 1] = "|cff808080|nLimit: 1"
-                alt_text[#alt_text + 1] = "|cff808080|nLimit: 1"
+                local limit = self.limit == ITEM_LIMIT_FORGOTTEN_JEWEL and " Forgotten jewel equipped" or ""
+                local line = "|n|cff808080Limit: 1" .. limit .. "|r"
+                text[#text + 1], alt_text[#alt_text + 1] = line, line
             end
 
             local extra_info = ITEM_EXTRA_INFO[self.id]
