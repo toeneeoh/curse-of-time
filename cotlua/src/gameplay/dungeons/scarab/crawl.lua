@@ -66,7 +66,7 @@ OnInit.final("ScarabCrawl", function(Require)
         return count
     end
     local poll
-    local HALF_WIDTH, HALF_HEIGHT = 1408, 2176
+    local HALF_WIDTH, HALF_HEIGHT = ScarabLayout.buffer_half_width, ScarabLayout.buffer_half_height
     local ACQUISITION_RANGE = 650
     local encounters_enabled = true
     local walk, fly = PATHING_TYPE_WALKABILITY, PATHING_TYPE_FLYABILITY
@@ -165,9 +165,9 @@ OnInit.final("ScarabCrawl", function(Require)
             DestroyEffect(effect)
         end
     end
-    local function clear_effects(slot)
-        for _, effect in ipairs(slot.effects) do remove_effect(effect) end
-        slot.effects = {}
+    local function clear_effects(effects)
+        for _, effect in ipairs(effects) do remove_effect(effect) end
+        return {}
     end
     local function set_lantern_light(member, lit)
         if not member.arrived then return end
@@ -276,7 +276,7 @@ OnInit.final("ScarabCrawl", function(Require)
     end
     local function release(slot)
         clear_enemies(slot)
-        clear_effects(slot)
+        slot.effects = clear_effects(slot.effects)
         if slot.room then run.room_slots[slot.room] = nil end
         slot.room, slot.layout, slot.ready = nil, nil, false
     end
@@ -328,6 +328,47 @@ OnInit.final("ScarabCrawl", function(Require)
         end
     end
 
+    local blocker = ScarabKitRenderAssets.blocker
+    local COVER_HEIGHT, BACKDROP_WALL_HEIGHT = 24, 256
+    local function draw_cover(effects, left, bottom, right, top, height)
+        local b = blocker.bounds
+        local sx, sy, sz = (right - left) / (b[4] - b[1]), (top - bottom) / (b[5] - b[2]), height / (b[6] - b[3])
+        local x = (left + right - (b[1] + b[4]) * sx) * .5
+        local y = (bottom + top - (b[2] + b[5]) * sy) * .5
+        local effect = AddSpecialEffect(blocker.model, x, y)
+        BlzSetSpecialEffectColor(effect, 0, 0, 0)
+        BlzSetSpecialEffectMatrixScale(effect, sx, sy, sz)
+        BlzSetSpecialEffectZ(effect, GetTerrainZ(x, y) - b[3] * sz)
+        effects[#effects + 1] = effect
+    end
+    local function fill_cover(effects, left, bottom, right, top, height, span)
+        for y = bottom, top - 1, span do
+            for x = left, right - 1, span do
+                draw_cover(effects, x, y, math.min(x + span, right), math.min(y + span, top), height)
+            end
+        end
+    end
+    local function draw_backdrop(center)
+        local effects = run.backdrop
+        local left, bottom = center.x - HALF_WIDTH, center.y - HALF_HEIGHT
+        local right, top = center.x + HALF_WIDTH, center.y + HALF_HEIGHT
+        local west, south = left - center.west, bottom - center.south
+        local east, north = right + center.east, top + center.north
+        -- Low cover carries the chamber mask across the gutters. The raised
+        -- walls sit well beyond the playable rock faces at the outside edge.
+        fill_cover(effects, west, bottom, left, top, COVER_HEIGHT, 256)
+        fill_cover(effects, right, bottom, east, top, COVER_HEIGHT, 256)
+        fill_cover(effects, west, south, east, bottom, COVER_HEIGHT, 256)
+        fill_cover(effects, west, top, east, north, COVER_HEIGHT, 256)
+        if center.west >= 512 then fill_cover(effects, west, south, west + 128, north, BACKDROP_WALL_HEIGHT, 256) end
+        if center.east >= 512 then fill_cover(effects, east - 128, south, east, north, BACKDROP_WALL_HEIGHT, 256) end
+        if center.south >= 512 then fill_cover(effects, west, south, east, south + 128, BACKDROP_WALL_HEIGHT, 256) end
+        if center.north >= 512 then fill_cover(effects, west, north - 128, east, north, BACKDROP_WALL_HEIGHT, 256) end
+    end
+    local function cover_empty_slot(slot)
+        fill_cover(slot.idle_effects, slot.x - HALF_WIDTH, slot.y - HALF_HEIGHT,
+            slot.x + HALF_WIDTH, slot.y + HALF_HEIGHT, COVER_HEIGHT, 512)
+    end
     local function draw_chamber(slot, plan)
         for _, part in ipairs(plan.render) do
             local x, y = slot.x + part.x, slot.y + part.y
@@ -337,24 +378,15 @@ OnInit.final("ScarabCrawl", function(Require)
             BlzSetSpecialEffectZ(effect, GetTerrainZ(x, y) + 3.)
             slot.effects[#slot.effects + 1] = effect
         end
-        local block = ScarabKitRenderAssets.blocker
-        local b = block.bounds
         -- The cover meets the wall at its base and leaves the rock face visible.
-        local sz = 24 / (b[6] - b[3])
         ScarabKitGeometry.coverVoid(plan, -HALF_WIDTH, -HALF_HEIGHT, HALF_WIDTH, HALF_HEIGHT, function(left, bottom, right, top)
-            local sx, sy = (right - left) / (b[4] - b[1]), (top - bottom) / (b[5] - b[2])
-            local px = slot.x + (left + right - (b[1] + b[4]) * sx) * .5
-            local py = slot.y + (bottom + top - (b[2] + b[5]) * sy) * .5
-            local effect = AddSpecialEffect(block.model, px, py)
-            BlzSetSpecialEffectColor(effect, 0, 0, 0)
-            BlzSetSpecialEffectMatrixScale(effect, sx, sy, sz)
-            BlzSetSpecialEffectZ(effect, GetTerrainZ(px, py) - b[3] * sz)
-            slot.effects[#slot.effects + 1] = effect
+            draw_cover(slot.effects, slot.x + left, slot.y + bottom, slot.x + right, slot.y + top, COVER_HEIGHT)
         end)
     end
 
     local function build(slot, room)
         local plan = ScarabKitGeometry.chamber(room)
+        slot.idle_effects = clear_effects(slot.idle_effects)
         slot.room, slot.layout, slot.ready = room.id, plan, false
         slot.combat_time, slot.next_cast, slot.last_cast_role = 0., nil, nil
         slot.ai_ticks = 0
@@ -380,6 +412,7 @@ OnInit.final("ScarabCrawl", function(Require)
             for _, slot in ipairs(run.slots) do if not slot.room then target = slot; break end end
         end
         assert(target, "Scarab buffer pool exhausted")
+        if previous and not previous.room and previous ~= target then cover_empty_slot(previous) end
         member.slot, member.arrived, member.entering = target, false, direction
         target.members[pid] = true
         if target.room then move(pid, target, direction) else build(target, run.rooms[room_id]) end
@@ -394,16 +427,19 @@ OnInit.final("ScarabCrawl", function(Require)
         if not prepared then return false, "Clear/flatten the corner first, then use -scarab ready." end
         if not Hero[pid] or not UnitAlive(Hero[pid]) then return false, "A living hero is required." end
         if participants[pid] then return false, "Already exploring the Scarab crawl." end
-        if not run then
+        local starting = not run
+        if starting then
             run = ScarabLayout.generate(seed or GetRandomInt(1, 2147483646))
             run.room_slots, run.slots, run.visited, run.party_size = {}, {}, {}, 1
+            run.backdrop = {}
             run.stopwatch = Stopwatch.create(true)
             for _, center in ipairs(ScarabLayout.buffers()) do
-                local slot = {x = center.x, y = center.y, members = {}, original = {}, current = {}, effects = {}}
+                local slot = {x = center.x, y = center.y, members = {}, original = {}, current = {}, effects = {}, idle_effects = {}}
                 slot.rect = Rect(slot.x - HALF_WIDTH, slot.y - HALF_HEIGHT, slot.x + HALF_WIDTH, slot.y + HALF_HEIGHT)
                 slot.camera_rect = Rect(slot.x - 640, slot.y - 640, slot.x + 640, slot.y + 640)
                 REGION_DATA[slot.rect] = {vision = slot.camera_rect, hide_minimap = true}
                 run.slots[#run.slots + 1] = slot
+                draw_backdrop(center)
             end
             local active_run = run
             TimerQueue:callPeriodically(POLL_PERIOD, function() return run ~= active_run end, poll)
@@ -417,6 +453,9 @@ OnInit.final("ScarabCrawl", function(Require)
         ensure_bearer()
         update_party_size()
         attach(pid, run.start)
+        if starting then
+            for _, slot in ipairs(run.slots) do if not slot.room then cover_empty_slot(slot) end end
+        end
         return true, "Explore the tunnels and find the Scarab's approach. Walk into passages to travel between chambers."
     end
     function ScarabCrawl.atApproach(pid)
@@ -512,16 +551,22 @@ OnInit.final("ScarabCrawl", function(Require)
         BlzSetUnitRealField(member.hero, UNIT_RF_SIGHT_RADIUS, member.sight)
         if member.backpack then BlzSetUnitRealField(member.backpack, UNIT_RF_SIGHT_RADIUS, member.backpack_sight) end
         SetPlayerLightingOverride(pid, nil)
-        if not next(slot.members) then release(slot) end
+        if not next(slot.members) then
+            release(slot)
+            if not run.closing then cover_empty_slot(slot) end
+        end
         for _, callback in ipairs(leave_listeners) do callback(pid, relocate) end
         return true
     end
     function ScarabCrawl.stop()
         if not run then return end
         local saved_pathing = {}
+        run.closing = true
         for pid = 1, PLAYER_CAP do ScarabCrawl.leave(pid) end
+        clear_effects(run.backdrop)
         for _, slot in ipairs(run.slots) do
             release(slot)
+            clear_effects(slot.idle_effects)
             for key, saved in pairs(slot.original) do
                 local current = slot.current[key]
                 if current[1] ~= saved[3] or current[2] ~= saved[4] then

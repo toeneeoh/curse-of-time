@@ -71,11 +71,11 @@
             'Regroup to clear the poison. On a disposable hero, check that bearer death passes the lantern automatically.',
         }},
         {key = 'rooms', title = 'Seed, doors, and encounter persistence', steps = {
-            'Use -novision, then -scarab start 42. Walk along walls and check for exposed terrain, especially at bends.',
+            'Use -novision, then -scarab start 42. Check bends and dead ends for exposed terrain beyond the black backdrop.',
             'Explore several chambers. Use -scarab visibility for the junction count. Packs should be spread out in larger caverns.',
             'Walk through a passage, defeat a pack, then leave and revisit the chamber.',
             'Check that defeated enemies stay gone. Use -scarab status for the seed, progress, and approach.',
-            'Dodge Hive Guard slams. Move the lantern out of a Spitter’s warning ring and check that the flask and cloud stay at the marked spot.',
+            'Check that the Slam and Acid Pool warnings show textured circles. Move the lantern and check that the flask lands at the spot first marked.',
             'Use -scarab stop, then start seed 42 again after pathing restores. Compare entrances and forks.',
             'Stop and start without a seed. Use -scarab status to check that the new run rolled a seed.',
         }},

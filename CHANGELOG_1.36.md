@@ -101,6 +101,7 @@ Working release notes for changes since 1.35/1.35c.
 - Added the level-450 Scarab Tunnels expedition in Chaos. Delver Bram opens the ready check and shows how enemy strength scales with party size. Explore seeded chambers and gather at the Scarab King's nest. Darkness poison ramps from 2% to 10% of max health per second and clears when you return to the lantern.
 - Scarab chambers use modular cave meshes with floor and pathing derived from the same geometry. Hive Guards warn before slamming nearby ground. Tunnel Spitters mark the lantern bearer's position, then drop an alchemist's flask that leaves a lingering acid cloud.
 - Tightened the black terrain cover along Scarab tunnel walls to hide exposed ground and keep the rock faces visible.
+- Fixed the shared circular attack indicator's texture paths and extended the Scarab backdrop beyond dead ends and between chambers.
 - Scarab expeditions mix compact chambers, linked galleries, and looped caverns. Passage locations vary by seed, and larger chambers spread enemy packs across their junctions.
 - The lantern bearer is marked overhead and takes 25% more damage. Select a nearby party member and use Pass Lantern to hand it over. Expedition members leave on death or after victory.
 - Scarab completion awards the perk milestone, crystals, gold/XP and a personal Chaos Flask, plus shared affix donors. Full bags preserve the personal flask at the entrance; unclaimed arena drops return there when the expedition closes.

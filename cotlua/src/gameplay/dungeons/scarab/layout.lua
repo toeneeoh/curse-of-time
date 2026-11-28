@@ -64,13 +64,19 @@ OnInit.global("ScarabLayout", function()
         end
         return {seed = seed, rooms = rooms, start = 1, approach = approaches[random(#approaches)]}
     end
+    ScarabLayout.buffer_half_width, ScarabLayout.buffer_half_height = 1408, 2176
     function ScarabLayout.buffers()
+        local step_x, step_y = 2880, 4608
+        local gap_x = step_x / 2 - ScarabLayout.buffer_half_width
+        local gap_y = step_y / 2 - ScarabLayout.buffer_half_height
         local buffers = {}
         for row = 0, 1 do
             for column = 0, 2 do
-                -- Move the west edge 640 inward without pushing the eastmost
-                -- room out of the allocated corner; buffers still do not overlap.
-                buffers[#buffers + 1] = {x = -27712 + column * 2880, y = 22208 + row * 4608}
+                -- Share the gutters and extend coverage beyond the outer rooms.
+                -- The east apron stops 96 units short of the boss arena.
+                buffers[#buffers + 1] = {x = -27712 + column * step_x, y = 22208 + row * step_y,
+                    west = column == 0 and 768 or gap_x, east = column == 2 and 512 or gap_x,
+                    south = row == 0 and 768 or gap_y, north = row == 1 and 768 or gap_y}
             end
         end
         return buffers
