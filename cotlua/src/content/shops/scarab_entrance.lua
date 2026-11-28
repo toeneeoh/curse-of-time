@@ -23,8 +23,7 @@ OnInit.final('ScarabEntranceShop', function(Require)
                 .. '|cffffcc00Party Scaling|r\n'
                 .. 'Enemies gain |cffffcc00+10%|r damage reduction per player, up to |cffffcc0060%|r.\n'
                 .. 'Per extra player, tunnel enemies and broodlings gain |cffffcc00+200,000|r attack damage '
-                .. 'and the King gains |cffffcc00+20%|r of his base attack damage.\n\n'
-                .. 'Nearby eligible heroes join. |cffffcc00All players must be ready before starting.|r',
+                .. 'and the King gains |cffffcc00+20%|r of his base attack damage.',
             available = function(pid)
                 if not CHAOS_MODE or CHAOS_LOADING then return false, 'Requires Chaos.' end
                 if not dungeon:isEligible(pid) then return false, 'Move closer to the entrance.' end

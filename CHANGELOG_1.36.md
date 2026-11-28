@@ -97,7 +97,7 @@ Working release notes for changes since 1.35/1.35c.
 
 - Added level-400 Eclipse Ravagers in the Eclipse Reach, with a repeatable Huntsman quest, nine equipment drops, and five level-410 crafted Eclipse sets. Chaos Abyssals now occupy the eastern part of their previous territory.
 
-- Added a dungeon ready-check window showing party readiness, with controls to ready up and start the run.
+- Added a dungeon ready-check window showing party readiness, with controls to ready up and start the run. Naga and Scarab entrance tooltips list party scaling.
 - Added the level-450 Scarab Tunnels expedition in Chaos. Delver Bram opens the ready check and shows how enemy strength scales with party size. Explore seeded chambers and gather at the Scarab King's nest. Darkness poison ramps from 2% to 10% of max health per second and clears when you return to the lantern.
 - Scarab chambers use modular cave meshes with floor and pathing derived from the same geometry. Hive Guards warn before slamming nearby ground. Tunnel Spitters mark the lantern bearer's position, then drop an alchemist's flask that leaves a lingering acid cloud.
 - Tightened the black terrain cover along Scarab tunnel walls to hide exposed ground and keep the rock faces visible.

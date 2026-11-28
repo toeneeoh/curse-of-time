@@ -34,9 +34,10 @@ OnInit.final('NagaDungeon', function(Require)
         NPCInteractions.add(FourCC('n01K'), {key = 'assemble_naga', name = 'Ancient Naga Dungeon',
             level_requirement = thistype.level,
             icon = 'ReplaceableTextures\\CommandButtons\\BTNNagaSeaWitch.blp',
-            detail = 'Fight through three floors of Ancient Naga. Enemies take less damage in larger parties, '
-                .. 'and enemies on the second floor hit harder.\n'
-                .. 'Nearby eligible heroes join. All players must be ready before starting.',
+            detail = 'Fight through three floors and defeat the |cffffcc00Ancient Naga Terror|r.\n\n'
+                .. '|cffffcc00Party Scaling|r\n'
+                .. 'Enemies gain |cffffcc00+10%|r damage reduction per player, up to |cffffcc0060%|r.\n'
+                .. 'Second-floor enemies gain |cffffcc00+200,000|r attack damage per player.',
             available = function(pid)
                 if thistype.started then return false, 'In progress.' end
                 return thistype:isEligible(pid), 'Move closer to the entrance.'
