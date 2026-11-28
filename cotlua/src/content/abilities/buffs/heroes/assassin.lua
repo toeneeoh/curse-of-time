@@ -4,6 +4,7 @@ OnInit.final("BuffsHeroesAssassin", function(Require)
     Require('SpellTools')
 
     local Unit = Unit
+    local ghost_collision = FourCC('Aeth')
 
     ---@class MarkedForDeathDebuff : Buff
     MarkedForDeathDebuff = Buff.new()
@@ -17,7 +18,9 @@ OnInit.final("BuffsHeroesAssassin", function(Require)
 
         function thistype:onRemove()
             local u = Unit[self.target]
-            SetUnitPathing(self.target, true)
+            if self.changed_pathing and UnitAlive(self.target) then
+                SetUnitPathing(self.target, true)
+            end
 
             u.ms_percent = u.ms_percent + self.ms
 
@@ -27,7 +30,10 @@ OnInit.final("BuffsHeroesAssassin", function(Require)
 
         function thistype:onApply()
             local u = Unit[self.target]
-            SetUnitPathing(self.target, false)
+            -- Ghost units already overlap other units and need their terrain
+            -- pathing. Resetting pathing can bring their native collision back.
+            self.changed_pathing = GetUnitAbilityLevel(self.target, ghost_collision) == 0
+            if self.changed_pathing then SetUnitPathing(self.target, false) end
 
             self.ms = 0.5 * (math.min(1, u.ms_percent))
             self.sfx = u:addEffect("Abilities\\Spells\\Human\\Banish\\BanishTarget.mdl", "chest")

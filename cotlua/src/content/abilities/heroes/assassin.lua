@@ -9,6 +9,15 @@ OnInit.final("AssassinSpells", function(Require)
     local atan = math.atan
     local distance = MISSILE_DISTANCE
 
+    local function configure_quick_cast(unit, id)
+        local ability = BlzGetUnitAbility(unit, id)
+        if not ability then return end
+        for rank = 0, BlzGetAbilityIntegerField(ability, ABILITY_IF_LEVELS) - 1 do
+            BlzSetAbilityBooleanLevelField(ability, ABILITY_BLF_DISABLE_OTHER_ABILITIES, rank, false)
+            BlzSetAbilityRealLevelField(ability, ABILITY_RLF_FOLLOW_THROUGH_TIME, rank, 0.)
+        end
+    end
+
     ---@class SHADOWSHURIKEN : Spell
     ---@field dmg function
     SHADOWSHURIKEN = Spell.define("A0BG")
@@ -55,7 +64,6 @@ OnInit.final("AssassinSpells", function(Require)
                     end
 
                     SetUnitState(self.source, UNIT_STATE_MANA, GetUnitState(self.source, UNIT_STATE_MANA) + BlzGetUnitMaxMana(self.source) * mana * 0.01)
-                    SetUnitPathing(enemy, true)
 
                     if not self.mana_effect then
                         self.mana_effect = true
@@ -94,7 +102,12 @@ OnInit.final("AssassinSpells", function(Require)
             end
         end
 
-        function thistype.onLearn(source, ablev, pid)
+        function thistype.onSetup(source)
+            configure_quick_cast(source, thistype.id)
+        end
+
+        function thistype.onLearn(source)
+            thistype.onSetup(source)
             EVENT_STAT_CHANGE:register_unit_action(source, manacost)
         end
     end
@@ -132,7 +145,6 @@ OnInit.final("AssassinSpells", function(Require)
                 local debuff = MarkedForDeathDebuff:get(nil, target)
 
                 if debuff then
-                    SetUnitPathing(target, true)
                     debuff:remove()
                     BlinkStrikeBuff:add(Hero[self.pid], Hero[self.pid]):duration(6.)
                 end
@@ -153,7 +165,12 @@ OnInit.final("AssassinSpells", function(Require)
             end
         end
 
-        function thistype.onLearn(source, ablev, pid)
+        function thistype.onSetup(source)
+            configure_quick_cast(source, thistype.id)
+        end
+
+        function thistype.onLearn(source)
+            thistype.onSetup(source)
             EVENT_STAT_CHANGE:register_unit_action(source, manacost)
         end
     end
@@ -332,12 +349,34 @@ OnInit.final("AssassinSpells", function(Require)
             admg = function(pid, u) return 4. * GetHeroAgi(u, true) end,
         }
         thistype.count = __jarray(0)
-        function thistype.ready(caster)
-            if GetUnitAbilityLevel(caster, thistype.id) == 0 then
-                UnitAddAbility(caster, thistype.id)
-                SetUnitAbilityLevel(caster, thistype.id, math.min(4, GetHeroLevel(caster) // 100 + 1))
+
+        local function manacost(u, key)
+            if key == "int" or key == "bonus_mana" or key == "bonus_int" then
+                local level = GetUnitAbilityLevel(u, thistype.id)
+                if level > 0 then
+                    BlzSetUnitAbilityManaCost(u, thistype.id, level - 1, R2I(BlzGetUnitMaxMana(u) * 0.075))
+                end
             end
-            UnitDisableAbility(caster, thistype.id2, true)
+        end
+
+        local function update_level(u, level)
+            local rank = math.min(4, level // 100 + 1)
+            local id = GetUnitAbilityLevel(u, thistype.id) > 0 and thistype.id or thistype.id2
+            SetUnitAbilityLevel(u, id, rank)
+            manacost(u, "int")
+            thistype:setTooltip(u, id)
+        end
+
+        local function show_spin(caster, active)
+            local shown = active and thistype.id or thistype.id2
+            local replaced = active and thistype.id2 or thistype.id
+            if GetUnitAbilityLevel(caster, shown) == 0 then UnitAddAbility(caster, shown) end
+            UnitRemoveAbility(caster, replaced)
+            update_level(caster, GetHeroLevel(caster))
+        end
+
+        function thistype.ready(caster)
+            if GetUnitAbilityLevel(caster, thistype.id) == 0 then show_spin(caster, true) end
         end
 
         ---@type fun(caster: unit, active: boolean)
@@ -396,26 +435,13 @@ OnInit.final("AssassinSpells", function(Require)
                 if GetUnitState(source, UNIT_STATE_MANA) >= BlzGetUnitMaxMana(source) * 0.075 then
                     SetUnitState(source, UNIT_STATE_MANA, GetUnitState(source, UNIT_STATE_MANA) - BlzGetUnitMaxMana(source) * 0.075)
 
-                    UnitRemoveAbility(source, thistype.id)
-                    UnitDisableAbility(source, thistype.id2, false)
+                    show_spin(source, false)
                     spin(source, true)
                 else
                     UnitRemoveAbility(source, thistype.id)
-                    UnitAddAbility(source, thistype.id)
+                    show_spin(source, true)
                 end
             end
-        end
-
-        local manacost = function(u, key)
-            if key == "int" or key == "bonus_mana" or key == "bonus_int" then
-                BlzSetUnitAbilityManaCost(u, thistype.id, GetUnitAbilityLevel(u, thistype.id) - 1, R2I(BlzGetUnitMaxMana(u) * 0.075))
-            end
-        end
-
-        local function update_level(u, level)
-            local ability_level = math.min(4, level // 100 + 1)
-            SetUnitAbilityLevel(u, thistype.id, ability_level)
-            SetUnitAbilityLevel(u, thistype.id2, ability_level)
         end
 
         function thistype.onSetup(u)
@@ -424,9 +450,9 @@ OnInit.final("AssassinSpells", function(Require)
             EVENT_ON_ORDER:register_unit_action(u, on_order)
             EVENT_STAT_CHANGE:register_unit_action(u, manacost)
             EVENT_HERO_LEVEL_CHANGED:register_unit_action(u, update_level)
-            update_level(u, GetHeroLevel(u))
 
-            TQ:callDelayed(0.01, UnitRemoveAbility, u, thistype.id)
+            -- Wait until the unit indexer finishes enumerating abilities.
+            TQ:callDelayed(0.01, show_spin, u, false)
         end
     end
 

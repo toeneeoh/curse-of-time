@@ -150,11 +150,6 @@ OnInit.final("ScarabCrawl", function(Require)
                     state.dead, state.health = true, 0
                     SetUnitPathing(unit, false)
                     for _, callback in ipairs(kill_listeners) do callback(unit, killer) end
-                    local remaining = 0
-                    for _, enemy in ipairs(room.encounter) do if not enemy.dead then remaining = remaining + 1 end end
-                    if remaining == 0 then
-                        for pid in pairs(slot.members) do message(pid, "Scarab chamber cleared.") end
-                    end
                 end
                 EVENT_ON_UNIT_DEATH:register_unit_action(unit, entry.on_death)
                 slot.enemies[#slot.enemies + 1] = entry

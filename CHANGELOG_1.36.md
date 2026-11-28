@@ -225,6 +225,8 @@ Working release notes for changes since 1.35/1.35c.
 - Arcanist Arcanosphere (T) - Movement is much smoother, arcane comets now randomly target nearby enemies instead of landing where your cursor was, Reduced cooldown to 60 seconds (from 300)
 - Assassin Smoke Bomb (E) - Now casts instantly around Assassin and follows him. Increased radius to 450 (from 300), reduced mana cost to 15% of maximum (from 20%), and sped up its smoke effect by 50%. Grants Assassin 100% physical evasion for the first three seconds; allied evasion is unchanged. Enemy slow is 30/32/34/36/38/40% (from 25/30/35/40/45/50%).
 - Assassin Blink Strike (W) - Replaced the old burst with a darker green dust wave, played at 2x speed and enlarged by 45%, with Blink effects at departure and arrival.
+- Shadow Shuriken and Blink Strike recover immediately so Assassin can chain spells. The manual Blade Spin button replaces the passive button while ready.
+- Marked for Death preserves Scarab enemies' Ghost collision, and clearing ordinary chambers no longer posts a message.
 - Assassin Blade Spin - Increased radius to 350 (from 250). Both manual and passive spins deal 50% more damage when exactly one enemy is hit.
 - Assassin Dagger Storm (R) - Number of daggers reduced to 30 (from 60), damage scaling increased to 2x agi (from 1x), daggers are now immediately thrown without delay, increased dagger speed by 10%
 - Assassin Phantom Slash (T) - Can no longer be recast before completing a dash, increased dash speed by 20%, grants 100% evasion during the dash, reduced required level to learn to 50 (from 100), damage scaling upped to 1.5/3 x Agi (from 1.5 at all levels). Now readies one manual Blade Spin when the dash ends, including dashes that hit no enemies.
