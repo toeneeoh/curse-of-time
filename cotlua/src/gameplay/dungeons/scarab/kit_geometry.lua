@@ -35,13 +35,13 @@ OnInit.global('ScarabKitGeometry', function(Require)
         for id = 1,count do rooms[id] = {id = id,seed = random(2147483646),doors = {},floor = true,final = id == count} end
         return {seed = seed,rooms = rooms,start = 1,floors = true}
     end
-    function ScarabKitGeometry.assemble(scale,room,center_x,center_y)
+    function ScarabKitGeometry.assemble(scale,room,center_x,center_y,footprint)
         assert(scale >= .75 and scale <= 1.75)
         local random = room and ScarabLayout.random(room.seed)
         local hub,angle = room and 'g' or 'D',0
         local compass = {'e','n','w','s'}
         local function direction(a) return compass[math.floor(a/(math.pi/2)+.5)%4+1] end
-        if room then
+        if room and not room.floor and not footprint then
             local count = 0
             for _ in pairs(room.doors) do count = count+1 end
             if count == 2 then
@@ -52,6 +52,7 @@ OnInit.global('ScarabKitGeometry', function(Require)
             end
         end
         local pieces = {{kind = hub, x = 0, y = 0, angle = angle, scale = scale}}
+        local halls = {pieces[1]}
         local portals = {}
         local function attach(parent, outlet, kind, inlet, overlap)
             local a, b = ports[parent.kind][outlet], ports[kind][inlet]
@@ -67,27 +68,76 @@ OnInit.global('ScarabKitGeometry', function(Require)
             pieces[#pieces+1] = child
             return child
         end
-        if room and room.floor then
-            -- Joined modular intersections create a substantially larger floor,
-            -- not a larger copy of a single room. Every unused mouth is capped.
-            local size = random(2)+1
+        local function link_halls(columns, rows, overlap)
             local grid = {{pieces[1]}}
-            for row = 1,size do
+            for row = 1,rows do
                 grid[row] = grid[row] or {}
-                if row > 1 then grid[row][1] = attach(grid[row-1][1],'n','g','s') end
-                for col = 2,size do grid[row][col] = attach(grid[row][col-1],'e','g','w') end
+                if row > 1 then
+                    grid[row][1] = attach(grid[row-1][1], 'n', 'g', 's', overlap)
+                    halls[#halls + 1] = grid[row][1]
+                end
+                for col = 2,columns do
+                    grid[row][col] = attach(grid[row][col-1], 'e', 'g', 'w', overlap)
+                    halls[#halls + 1] = grid[row][col]
+                end
             end
-            local candidates = {}
-            for row = 1,size do
-                for col = 1,size do
+            local edges = {}
+            for row = 1,rows do
+                for col = 1,columns do
                     for _,d in ipairs(ScarabLayout.directions) do
-                        if (d[1] == 'n' and row == size) or (d[1] == 's' and row == 1)
-                            or (d[1] == 'e' and col == size) or (d[1] == 'w' and col == 1) then
-                            candidates[#candidates+1] = {piece = grid[row][col],direction = d}
+                        if (d[1] == 'n' and row == rows) or (d[1] == 's' and row == 1)
+                            or (d[1] == 'e' and col == columns) or (d[1] == 'w' and col == 1) then
+                            edges[#edges + 1] = {piece = grid[row][col], direction = d}
                         end
                     end
                 end
             end
+            return edges
+        end
+        local function tunnel_exit(parent, outlet, d, length)
+            for _ = 1,length do
+                parent = attach(parent, outlet, ({'a','b','c'})[random(3)], 's')
+                outlet = 'n'
+            end
+            local port = ports[parent.kind].n
+            local x, y = transform(parent, port[1], port[2])
+            portals[d[1]] = {x = x-64*scale*d[2], y = y-64*scale*d[3],
+                spawn_x = x-256*scale*d[2], spawn_y = y-256*scale*d[3],
+                target = room.doors[d[1]], opposite = d[4]}
+        end
+        if footprint then
+            local columns, rows = footprint[1], footprint[2]
+            -- Close the floor seam so native pathing connects the junctions.
+            local edges = link_halls(columns, rows, 8)
+            -- Any outside junction on this side can carry the graph passage.
+            -- Other mouths end in alcoves, including on sides with a passage.
+            local exits = {}
+            for _,d in ipairs(ScarabLayout.directions) do
+                if room.doors[d[1]] then
+                    local candidates = {}
+                    for _,edge in ipairs(edges) do
+                        if edge.direction == d then candidates[#candidates + 1] = edge end
+                    end
+                    exits[candidates[random(#candidates)]] = true
+                end
+            end
+            local wide_alcoves = {}
+            for _,edge in ipairs(edges) do
+                local d = edge.direction
+                if not exits[edge] and ((d[2] ~= 0 and columns == 1) or (d[3] ~= 0 and rows == 1)) then
+                    wide_alcoves[#wide_alcoves + 1] = edge
+                end
+            end
+            local wide = #wide_alcoves > 0 and wide_alcoves[random(#wide_alcoves)]
+            for _,edge in ipairs(edges) do
+                local d = edge.direction
+                if exits[edge] then tunnel_exit(edge.piece, d[1], d, 1)
+                elseif edge == wide then attach(edge.piece, d[1], 'h', 's', 4)
+                else attach(edge.piece, d[1], 'D', 'n') end
+            end
+        elseif room and room.floor then
+            local size = random(2)+1
+            local candidates = link_halls(size, size)
             local hole_count = room.final and 0 or random(2)+1
             local chosen = {}
             while #chosen < hole_count do
@@ -133,17 +183,8 @@ OnInit.global('ScarabKitGeometry', function(Require)
                 local socket = sockets[d[1]]
                 if socket then
                     if room.doors[d[1]] then
-                        local parent,outlet = pieces[1],socket
                         local count = (d[1] == 'n' or d[1] == 's') and random(2) or 1
-                        for _ = 1,count do
-                            parent = attach(parent,outlet,({'a','b','c'})[random(3)],'s')
-                            outlet = 'n'
-                        end
-                        local port = ports[parent.kind].n
-                        local x,y = transform(parent,port[1],port[2])
-                        portals[d[1]] = {x = x-64*scale*d[2],y = y-64*scale*d[3],
-                            spawn_x = x-256*scale*d[2],spawn_y = y-256*scale*d[3],
-                            target = room.doors[d[1]],opposite = d[4]}
+                        tunnel_exit(pieces[1], socket, d, count)
                     else
                         local wide = (d[1] == 'n' or d[1] == 's') and random(3) == 1
                         attach(pieces[1],socket,wide and 'h' or 'D',wide and 's' or 'n',wide and 4 or 0)
@@ -212,7 +253,20 @@ OnInit.global('ScarabKitGeometry', function(Require)
         end
         bounds = {bounds[1]+dx,bounds[2]+dy,bounds[3]+dx,bounds[4]+dy}
         local x,y = transform(pieces[1],hub == 'f' and -136 or 0,hub == 'f' and -180 or 100)
-        return {pieces = pieces, triangles = triangles, bounds = bounds, x = x, y = y,render = render,buckets = buckets,floor_buckets = floor_buckets,portals = portals}
+        return {pieces = pieces, halls = halls, triangles = triangles, bounds = bounds, x = x, y = y,
+            render = render, buckets = buckets, floor_buckets = floor_buckets, portals = portals}
+    end
+
+    -- The six live buffers are narrower than the full-floor preview. Compact
+    -- chambers keep their original scale. Two columns need a narrower scale
+    -- to leave masking space between the live buffers.
+    local galleries = {{1, 2}, {2, 1}, {1, 3}, {2, 2}}
+    function ScarabKitGeometry.chamber(room)
+        local random = ScarabLayout.random(room.seed + 1831)
+        local footprint = galleries[random(room.id == 1 and 2 or #galleries + 1)]
+        local scale = 1.25
+        if footprint then scale = footprint[1] == 2 and .82 or 1. end
+        return ScarabKitGeometry.assemble(scale, room, 0, 0, footprint)
     end
     -- Rectangle/triangle separating-axis test: overlapping visual covers must
     -- never obscure a floor, including the uncapped seeded transition mouths.
@@ -322,8 +376,9 @@ OnInit.global('ScarabKitGeometry', function(Require)
         if room.id == 1 then return {} end
         local random = ScarabLayout.random(room.seed + 719)
         local candidates, selected, enemies = {}, {}, {}
+        local compact = #plan.halls == 1
         local function open(x, y)
-            if (x - plan.x)^2 + (y - plan.y)^2 < 240^2
+            if (compact and (x - plan.x)^2 + (y - plan.y)^2 < 240^2)
                 or not ScarabKitGeometry.walkable(plan, x, y, 32) then return false end
             for _, portal in pairs(plan.portals) do
                 if (x - portal.spawn_x)^2 + (y - portal.spawn_y)^2 < 192^2
@@ -338,16 +393,23 @@ OnInit.global('ScarabKitGeometry', function(Require)
             end
         end
         local first = random(2)
-        for pack = 1, 3 do
-            local viable = {}
+        for pack = 1, math.max(3, #plan.halls) do
+            local hall = not compact and plan.halls[pack]
+            local viable, nearby = {}, {}
             for _, point in ipairs(candidates) do
                 local far = true
                 for _, center in ipairs(selected) do
                     if (point[1] - center[1])^2 + (point[2] - center[2])^2 < 320^2 then far = false; break end
                 end
-                if far then viable[#viable + 1] = point end
+                if far then
+                    viable[#viable + 1] = point
+                    if hall and (point[1] - hall.x)^2 + (point[2] - hall.y)^2 <= 224^2 then
+                        nearby[#nearby + 1] = point
+                    end
+                end
             end
             if #viable == 0 then break end
+            if #nearby > 0 then viable = nearby end
             local center = viable[random(#viable)]
             selected[#selected + 1] = center
             local role = (pack + first) % 2 == 0 and 'guard' or 'spitter'

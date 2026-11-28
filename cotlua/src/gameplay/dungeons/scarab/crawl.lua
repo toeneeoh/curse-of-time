@@ -66,7 +66,8 @@ OnInit.final("ScarabCrawl", function(Require)
         return count
     end
     local poll
-    local HALF_WIDTH, HALF_HEIGHT, KIT_SCALE = 1408, 2176, 1.25
+    local HALF_WIDTH, HALF_HEIGHT = 1408, 2176
+    local ACQUISITION_RANGE = 650
     local encounters_enabled = true
     local walk, fly = PATHING_TYPE_WALKABILITY, PATHING_TYPE_FLYABILITY
     local function message(pid, text) DisplayTimedTextToPlayer(Player(pid - 1), 0, 0, 8, text) end
@@ -134,7 +135,7 @@ OnInit.final("ScarabCrawl", function(Require)
                 if spec.projectile then
                     BlzSetUnitWeaponStringField(unit, UNIT_WEAPON_SF_ATTACK_PROJECTILE_ART, 0, spec.projectile)
                 end
-                BlzSetUnitRealField(unit, UNIT_RF_ACQUISITION_RANGE, 650.)
+                BlzSetUnitRealField(unit, UNIT_RF_ACQUISITION_RANGE, ACQUISITION_RANGE)
                 -- Ghost (Visible) handles melee overlap without bypassing walls.
                 BlzSetUnitName(unit, spec.name)
                 SetUnitScale(unit, spec.scale, spec.scale, spec.scale)
@@ -353,7 +354,7 @@ OnInit.final("ScarabCrawl", function(Require)
     end
 
     local function build(slot, room)
-        local plan = ScarabKitGeometry.assemble(KIT_SCALE, room, 0, 0)
+        local plan = ScarabKitGeometry.chamber(room)
         slot.room, slot.layout, slot.ready = room.id, plan, false
         slot.combat_time, slot.next_cast, slot.last_cast_role = 0., nil, nil
         slot.ai_ticks = 0
@@ -473,7 +474,8 @@ OnInit.final("ScarabCrawl", function(Require)
         for _, direction in ipairs(ScarabLayout.directions) do
             if member.slot.layout.portals[direction[1]] then exits[#exits + 1] = string.upper(direction[1]) end
         end
-        lines[#lines + 1] = 'Chamber ' .. member.slot.room .. ' | Exits: ' .. table.concat(exits, ', ')
+        lines[#lines + 1] = 'Chamber ' .. member.slot.room .. ' | Junctions: ' .. #member.slot.layout.halls
+            .. ' | Exits: ' .. table.concat(exits, ', ')
         local enemies = {}
         for index, entry in ipairs(member.slot.enemies or {}) do
             if UnitAlive(entry.unit) then
@@ -571,7 +573,7 @@ OnInit.final("ScarabCrawl", function(Require)
                         end
                         local cast = slot.cast
                         if slot.ai_ticks % 3 == 0 and (not cast or cast.entry ~= entry or cast.active) then
-                            ScarabCombat.pursue(entry.unit, heroes)
+                            ScarabCombat.pursue(entry.unit, heroes, ACQUISITION_RANGE)
                         end
                     end
                 end

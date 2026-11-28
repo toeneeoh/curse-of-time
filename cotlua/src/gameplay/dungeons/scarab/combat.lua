@@ -117,16 +117,17 @@ OnInit.final('ScarabCombat', function(Require)
         -- pathing enabled: SetUnitPathing(false) would bypass chamber walls too.
         if phase then UnitAddAbility(unit, FourCC('Aeth')) end
     end
-    function ScarabCombat.pursue(unit, heroes)
+    function ScarabCombat.pursue(unit, heroes, acquisition_range)
         local data = Unit[unit]
         local current = data.target and data.target.unit
+        local limit = acquisition_range and acquisition_range^2 or math.huge
         local target, distance
         for _, hero in ipairs(heroes) do
             if UnitAlive(hero) and GetUnitAbilityLevel(hero, ABIL_AVUL) == 0
                 and IsUnitVisible(hero, GetOwningPlayer(unit)) then
                 if hero == current then target = hero; break end
                 local d = (GetUnitX(hero) - GetUnitX(unit))^2 + (GetUnitY(hero) - GetUnitY(unit))^2
-                if not distance or d < distance then target, distance = hero, d end
+                if d <= limit and (not distance or d < distance) then target, distance = hero, d end
             end
         end
         if not target then

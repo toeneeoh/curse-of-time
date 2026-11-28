@@ -72,6 +72,7 @@
         }},
         {key = 'rooms', title = 'Seed, doors, and encounter persistence', steps = {
             'Use -novision, then -scarab start 42. Walk along walls and check for exposed terrain, especially at bends.',
+            'Explore several chambers. Use -scarab visibility for the junction count. Packs should be spread out in larger caverns.',
             'Walk through a passage, defeat a pack, then leave and revisit the chamber.',
             'Check that defeated enemies stay gone. Use -scarab status for the seed, progress, and approach.',
             'With a party, dodge Hive Guard slams and move the lantern away from a Tunnel Spitter’s acid pool.',
