@@ -82,7 +82,8 @@
             'Use -scarabboss status for the fight state and -scarabboss stop to reset. Use the full run to test rewards.',
         }},
         {key = 'expedition', title = 'Full expedition, rewards, and exit', steps = {
-            'On a disposable hero, use -enterchaos and wait. Select your hero, then use -lvl 450 and -scarab guide.',
+            'On a test hero, use -enterchaos and wait. Use -scarab build on Assassin, or select your hero and use -lvl 450.',
+            'Use -scarab guide to reach the expedition.',
             'Try attacking Delver Bram. He should take no damage. Select him, choose Scarab Tunnels, and ready up.',
             'Check that the expedition cannot start until everyone is ready, and has no exit during the run.',
             'Clear the approach and gather the party. Choose Enter Nest, then Challenge Scarab.',
@@ -531,10 +532,13 @@ modifiers:
             end
             if action == 'guide' then
                 text = go_to_scarab_guide(p, pid)
+            elseif action == 'build' then
+                success, text = BalanceHarness.equipAssassin(pid)
             elseif action == 'tools' then
                 text = table.concat({
                     'Crawl: -scarab start [seed], status, visibility, n/e/s/w, leave, stop, graph [seed], encounters on/off.',
                     'Light: -lamp on/off. Staging: -scarab ready. Public run: -scarab guide after entering Chaos.',
+                    'Assassin benchmark: -scarab build. Leave space in the backpack for existing gear.',
                     'Cave-kit preview: -scarab kit [scale] [lift], kitseed [seed] [rooms], kitfloors [seed] [floors].',
                     'Preview travel: -scarab descend [hole], n/e/s/w, kitstatus, kitleave, kitstop. Boss controls: -scarabboss.',
                 }, '\n')

@@ -181,6 +181,12 @@ Use `-scarab tools` for the preview and diagnostic commands. `-scarab guide`
 takes your hero to the guide after the Chaos transition. Run test 5 through the
 guide for rewards and completion. Use `-novision` before checking darkness.
 
+On a test Assassin, `-scarab build` sets level 500, learns the hero skills, fills
+the tome budget, and equips perfect pre-Scarab gear with legal sockets and two
+Legendary Flasks. Unspent attributes go to Strength and Agility in a 1:4 ratio.
+Existing allocations and automatic plans are respected. Displaced gear and
+flasks go into free backpack slots. Use a disposable character for benchmarking.
+
 ### Visual gameplay passes
 
 Run the first pass through each route at normal speed with the player's usual

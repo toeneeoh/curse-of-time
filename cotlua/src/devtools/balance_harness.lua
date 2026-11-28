@@ -18,6 +18,14 @@ OnInit.final("BalanceHarness", function(Require)
     Require("Quests")
     Require("ShopCatalog")
     Require("TimerQueue")
+    Require("Level")
+    Require("StatAllocation")
+    Require("StatAllocationModel")
+    Require("Socketables")
+    Require("PotionService")
+    Require("Spells")
+    Require("RuntimeItemDefinitions")
+    Require("ItemEventRegistry")
 
     local ITEM_SCAN_LIMIT = 9000
     local ITEM_EXPORT_BATCH = 50
@@ -600,6 +608,173 @@ OnInit.final("BalanceHarness", function(Require)
             .. (label or "current"):lower():gsub("[^%w%-]+", "-") .. ".pld"
         save_for_player(pid, filename, table.concat(lines, "\n") .. "\n")
         DisplayTextToPlayer(Player(pid - 1), 0., 0., "Balance snapshot saved to " .. filename .. ".")
+    end
+
+    local assassin_equipment = {
+        {id = 'I0NX'}, -- Eclipse Set Dagger
+        {id = 'I0BE', gem = 'I0OB'}, -- Azazoth's Doom Dagger, Torture Jewel
+        {id = 'I0BK', gem = 'I0O1'}, -- Azazoth's Leather Armor, Vigor Gem
+        {id = 'I018', gem = 'I0CH'}, -- Ring of Existence, Lexium Crystal
+        {id = 'I04E'}, -- Thanatos's Wings
+        {id = 'I0MR'}, -- Thanatos's Boots of Rift Walking
+    }
+    local assassin_fixtures = setmetatable({}, {__mode = "k"})
+
+    local function make_assassin_gear(pid, created)
+        local function prepare(item)
+            assert(item, "A preset item could not be created.")
+            created[#created + 1] = item
+            SetItemVisible(item.obj, false)
+            return item
+        end
+        local function gear(id, runtime)
+            local item
+            if runtime then item = RuntimeItemDefinitions.create(id, 30000., 30000.)
+            else item = ItemRuntime.create(FourCC(id), 30000., 30000.) end
+            prepare(item)
+            item.pid = pid
+            item.level = item.data[ITEM_UPGRADE_MAX]
+            set_quality(item, 63)
+            return item
+        end
+        local function flask(infusion, catalyst)
+            local potions = PotionService
+            local item = prepare(potions.create(potions.LEGENDARY_CHAOS_KEY, 30000., 30000., nil, false))
+            for _, stat in ipairs(potions.ROLLABLE_STATS) do
+                local index = item.data.quality_index[stat]
+                if index then item.quality[index] = 63 end
+            end
+            item.persistent_state[potions.COOLDOWN_QUALITY_STATE] = 63
+            potions.setInfusion(item, infusion, 63)
+            potions.setCatalyst(item, catalyst)
+            potions.refill(item)
+            item.pid = pid
+            return item
+        end
+        local loadout = {}
+        for slot, spec in ipairs(assassin_equipment) do
+            local item = gear(spec.id)
+            if item.level > 0 then
+                for index = 1, MAX_SOCKETS do
+                    local named_gem = index == 1 and spec.gem
+                    local socket = gear(named_gem or 'socket_finesse_sorcery', not named_gem)
+                    socket.parent, socket.socketed = item, true
+                    item.sockets[index] = socket
+                end
+            end
+            item:update(true)
+            loadout[slot] = item
+        end
+        local potions = PotionService
+        loadout[POTION_INDEX] = flask(potions.INFUSION_AEGIS, potions.CATALYST_POTENT)
+        loadout[POTION_INDEX + 1] = flask(potions.INFUSION_FURY, potions.CATALYST_ACCELERANT)
+        return loadout
+    end
+
+    local function finish_assassin_progression(pid, hero)
+        local definition = HERO_STATS[HERO_ASSASSIN]
+        local stats = StatAllocation.get(pid)
+        local base = definition.str + definition.agi + definition.int
+        local missing = TomeCap(MAX_LEVEL) - base - StatAllocationModel.budget(MAX_LEVEL, stats)
+        if missing > 0 then StatAllocation.addPurchased(pid, missing) end
+        local available = StatAllocation.available(pid)
+        if available > 0 then
+            local strength = available // 5
+            StatAllocation.commit(pid, StatAllocation.getGeneration(pid), stats.revision,
+                {strength, available - strength, 0})
+        end
+        -- The first ability is innate and levels itself. Learn the others
+        -- through Warcraft's hero-skill path so their learn hooks run.
+        for index = 2, #definition.skills do
+            local id = FourCC(definition.skills[index])
+            while GetHeroSkillPoints(hero) > 0 do
+                local previous = GetUnitAbilityLevel(hero, id)
+                SelectHeroSkill(hero, id)
+                if GetUnitAbilityLevel(hero, id) <= previous then break end
+            end
+        end
+        ExperienceControl(pid)
+        SetWidgetLife(hero, BlzGetUnitMaxHP(hero))
+        SetUnitState(hero, UNIT_STATE_MANA, BlzGetUnitMaxMana(hero))
+    end
+
+    ---Prepares a repeatable endgame Assassin with only pre-Scarab upgrades.
+    function BalanceHarness.equipAssassin(pid)
+        local hero, profile = Hero[pid], Profile[pid]
+        if not hero or GetUnitTypeId(hero) ~= HERO_ASSASSIN or not UnitAlive(hero)
+            or not profile or not profile.hero or not Backpack[pid] or not StatAllocation.get(pid) then
+            return false, "Enter the world on a living Assassin before using -scarab build."
+        end
+        if Unit[hero].busy or IsUnitPaused(hero) then
+            return false, "Set up the Assassin before entering an encounter."
+        end
+
+        local inventory, saved = profile.hero.items, {}
+        local backpack_slot = BACKPACK_INDEX
+        for slot = 1, POTION_INDEX + 1 do
+            local item = inventory[slot]
+            if item then
+                local entry = {item = item, slot = slot}
+                if not assassin_fixtures[item] then
+                    while backpack_slot <= MAX_INVENTORY_SLOTS and inventory[backpack_slot] do
+                        backpack_slot = backpack_slot + 1
+                    end
+                    if backpack_slot > MAX_INVENTORY_SLOTS then
+                        return false, "Free enough backpack slots to store your equipped gear and flasks."
+                    end
+                    entry.backpack = backpack_slot
+                    backpack_slot = backpack_slot + 1
+                end
+                saved[#saved + 1] = entry
+            end
+        end
+
+        local created, loadout = {}, nil
+        local ok, err = pcall(function()
+            loadout = make_assassin_gear(pid, created)
+            if GetHeroLevel(hero) < MAX_LEVEL then SetHeroLevel(hero, MAX_LEVEL, false) end
+            assert(GetHeroLevel(hero) == MAX_LEVEL, "Could not reach the maximum hero level.")
+            for slot, item in ipairs(loadout) do
+                local valid, reason = ValidateItemSlot(item, slot, nil, loadout)
+                assert(valid, reason or ("Cannot equip " .. item:name() .. "."))
+            end
+            for _, entry in ipairs(saved) do
+                if entry.backpack then
+                    local valid, reason = ValidateItemSlot(entry.item, entry.backpack)
+                    assert(valid, reason or ("Cannot store " .. entry.item:name() .. " in the backpack."))
+                end
+            end
+            for _, entry in ipairs(saved) do
+                if entry.backpack then
+                    assert(ItemRuntime.commit_slot(entry.item, entry.backpack, true), "Could not move existing gear.")
+                else
+                    entry.item:drop(30000., 30000., true, true)
+                end
+            end
+            for slot, item in ipairs(loadout) do
+                assert(ItemRuntime.commit_slot(item, slot, true), "Could not equip the preset item.")
+            end
+        end)
+        if not ok then
+            for _, item in ipairs(created) do
+                if item.alive then item:destroy(true) end
+            end
+            for _, entry in ipairs(saved) do
+                if inventory[entry.slot] ~= entry.item then
+                    ItemRuntime.commit_slot(entry.item, entry.slot, true)
+                end
+            end
+            NotifyItemChanged(pid)
+            return false, "Could not equip the Scarab test build. Previous gear retained. " .. tostring(err)
+        end
+        for _, entry in ipairs(saved) do
+            if not entry.backpack then entry.item:destroy(true) end
+        end
+        for _, item in ipairs(loadout) do assassin_fixtures[item] = true end
+        finish_assassin_progression(pid, hero)
+        NotifyItemChanged(pid)
+        return true, "Pre-Scarab Assassin ready at level " .. MAX_LEVEL
+            .. " with capped attributes, perfect gear and two Legendary Flasks."
     end
 
     ---Replaces the six equipped items with a generated benchmark loadout.
