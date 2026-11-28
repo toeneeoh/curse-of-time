@@ -73,7 +73,7 @@ OnInit.final('DungeonReadyView', function(Require)
         if not member then return end
         BlzFrameSetText(title, '|cffffcc00' .. dungeon.name .. '|r')
         BlzFrameSetText(hint, dungeon.starting and 'Setting out...'
-            or 'Nearby heroes join automatically. Everyone must be ready.')
+            or 'Nearby eligible heroes join automatically. All players must be ready before starting.')
         for i = 1, PLAYER_CAP do
             local id = QUEUE_GROUP[i]
             local user = id and User[id - 1]

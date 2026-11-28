@@ -34,7 +34,9 @@ OnInit.final('NagaDungeon', function(Require)
         NPCInteractions.add(FourCC('n01K'), {key = 'assemble_naga', name = 'Ancient Naga Dungeon',
             level_requirement = thistype.level,
             icon = 'ReplaceableTextures\\CommandButtons\\BTNNagaSeaWitch.blp',
-            detail = 'Assemble an expedition.',
+            detail = 'Fight through three floors of Ancient Naga. Enemies take less damage in larger parties, '
+                .. 'and enemies on the second floor hit harder.\n'
+                .. 'Nearby eligible heroes join. All players must be ready before starting.',
             available = function(pid)
                 if thistype.started then return false, 'In progress.' end
                 return thistype:isEligible(pid), 'Move closer to the entrance.'

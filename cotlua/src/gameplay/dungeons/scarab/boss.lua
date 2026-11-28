@@ -109,6 +109,7 @@ OnInit.final('ScarabBoss', function(Require)
         end
     end
     local function reset(e)
+        local was_active = e.active
         clear_cast(e)
         clear_brood(e)
         Buff.dispelAll(e.unit, true)
@@ -122,7 +123,7 @@ OnInit.final('ScarabBoss', function(Require)
         e.next_sting, e.next_brood = ScarabBoss.spec.sting_interval, ScarabBoss.spec.brood_interval
         scale(e)
         animate(e, 'stand')
-        message(e, 'The Scarab returns to its nest. The encounter has reset.')
+        if was_active then message(e, 'The Scarab returns to its nest. The encounter has reset.') end
     end
     local function targets(e)
         local result = {}
@@ -191,15 +192,24 @@ OnInit.final('ScarabBoss', function(Require)
         clear_cast(e)
         ResetUnitAnimation(e.unit)
     end
+    local function move_to_arena(e, pid)
+        local x, y = e.x, e.min_y + 650
+        MoveHero(pid, x, y)
+        if Backpack[pid] then SetUnitXBounded(Backpack[pid], x); SetUnitYBounded(Backpack[pid], y) end
+        PreviewPlayerCamera(pid, e.camera, x, y, true)
+    end
     local function poll(e)
         -- TimerQueue invokes callbacks once before checking their stop condition.
         if encounter ~= e then return end
         for pid = 1, PLAYER_CAP do
             local member = e.members[pid]
-            if member and (Hero[pid] ~= member.hero or
-                (not UnitAlive(member.hero) and not member.retain_dead) or
-                (UnitAlive(member.hero) and not inside(e, member.hero))) then
-                ScarabBoss.leave(pid, false)
+            if member then
+                local alive = UnitAlive(member.hero)
+                if Hero[pid] ~= member.hero or (not alive and not member.expedition) then
+                    ScarabBoss.leave(pid, false)
+                elseif alive and not inside(e, member.hero) then
+                    if member.expedition then move_to_arena(e, pid) else ScarabBoss.leave(pid, false) end
+                end
             end
         end
         if e.dead then return end
@@ -239,7 +249,7 @@ OnInit.final('ScarabBoss', function(Require)
         end
     end
 
-    function ScarabBoss.enter(pid, retain_dead)
+    function ScarabBoss.enter(pid, expedition)
         if type(pid) ~= 'number' or pid % 1 ~= 0 or pid < 1 or pid > PLAYER_CAP then
             return false, 'Invalid participant.'
         end
@@ -276,10 +286,8 @@ OnInit.final('ScarabBoss', function(Require)
             end, poll, e)
         end
         local e, hero = encounter, Hero[pid]
-        e.members[pid] = {hero = hero, x = GetUnitX(hero), y = GetUnitY(hero), retain_dead = retain_dead}
-        MoveHero(pid, e.x, e.min_y + 650)
-        if Backpack[pid] then SetUnitXBounded(Backpack[pid], e.x); SetUnitYBounded(Backpack[pid], e.min_y + 650) end
-        PreviewPlayerCamera(pid, e.camera, e.x, e.min_y + 650, true)
+        e.members[pid] = {hero = hero, x = GetUnitX(hero), y = GetUnitY(hero), expedition = expedition}
+        move_to_arena(e, pid)
         return true, 'The Scarab King awaits. Challenge him when the party is ready.'
     end
     function ScarabBoss.fight(pid)

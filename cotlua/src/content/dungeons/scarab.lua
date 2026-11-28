@@ -19,7 +19,8 @@ OnInit.final('ScarabDungeon', function(Require)
     function dungeon:canStart()
         if not CHAOS_MODE or CHAOS_LOADING then return false, 'The Scarab Expedition opens in Chaos.' end
         if run or not ScarabBoss.canStart() then return false, 'A Scarab expedition is already in progress.' end
-        return ScarabCrawl.canStart()
+        if not ScarabCrawl.canStart() then return false, 'The tunnels are unavailable. Try again shortly.' end
+        return true
     end
     ScarabCrawl.setPrepared(true)
 
@@ -107,7 +108,7 @@ OnInit.final('ScarabDungeon', function(Require)
     function dungeon:act(pid, action, id)
         local current = run
         if not current or id ~= current.id or not current.members[pid] or Hero[pid] ~= current.members[pid].hero then return false end
-        if action == 'leave' then return self:leave(pid) end
+        if action == 'exit' and current.phase == 'complete' then return self:leave(pid) end
         if not UnitAlive(Hero[pid]) then return false end
         if action == 'nest' and can_enter_nest(pid) then
             current.transferring = true
@@ -125,16 +126,28 @@ OnInit.final('ScarabDungeon', function(Require)
         end
         return false
     end
+    function dungeon:passLantern(pid, id, target)
+        if not run or run.id ~= id or run.phase ~= 'crawl' or not run.members[pid]
+            or ScarabCrawl.lanternBearer() ~= pid then return false end
+        if not run.members[target] then return false, 'Select a nearby member of your expedition.' end
+        return ScarabCrawl.passLantern(pid, target)
+    end
     function dungeon:view(pid)
         if not run or not run.members[pid] then return nil end
-        local state = ScarabBoss.state(pid)
-        return {id = run.id, phase = run.phase,
-            lantern_status = run.phase == 'crawl' and ScarabCrawl.lanternStatus(pid) or '',
-            objective = run.phase == 'crawl' and ScarabCrawl.objective()
-                or state == 'complete' and 'Victory! Collect the loot before leaving.'
-                or state == 'fighting' and 'Defeat the Scarab King.' or 'Challenge the Scarab when everyone is ready.',
-            action = run.phase == 'crawl' and 'nest' or 'challenge',
-            enabled = UnitAlive(Hero[pid]) and (run.phase == 'crawl' and can_enter_nest(pid) or state == 'staged')}
+        if run.phase == 'crawl' then
+            local ready = can_enter_nest(pid)
+            return {id = run.id, objective = ready and 'The party is ready to enter the nest.' or ScarabCrawl.objective(),
+                lantern_status = ScarabCrawl.lanternStatus(pid),
+                can_pass = #self.players > 1 and ScarabCrawl.lanternBearer() == pid and UnitAlive(Hero[pid]),
+                action = ready and 'nest' or nil, label = 'Enter Nest'}
+        end
+        if run.phase == 'complete' then
+            return {id = run.id, objective = 'Victory! Collect the loot before leaving.', action = 'exit', label = 'Exit'}
+        end
+        if ScarabBoss.state(pid) == 'staged' and UnitAlive(Hero[pid]) then
+            return {id = run.id, objective = 'Challenge the Scarab King when the party is ready.',
+                action = 'challenge', label = 'Challenge Scarab'}
+        end
     end
     ScarabCrawl.subscribeKill(function(unit, killer)
         if run and run.phase == 'crawl' then ScarabRewards.kill(run, unit, killer) end

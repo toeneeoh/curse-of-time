@@ -25,7 +25,8 @@ OnInit.final('AzazothDungeon', function(Require)
         NPCInteractions.add(FourCC('n00N'), {key = 'assemble_azazoth', name = "Azazoth's Lair",
             level_requirement = thistype.level,
             icon = 'ReplaceableTextures\\CommandButtons\\BTNLichVersion2.blp',
-            detail = 'Assemble an expedition.',
+            detail = 'Descend into the lair and defeat Azazoth while he is available.\n'
+                .. 'Nearby eligible heroes join. All players must be ready before starting.',
             available = function(pid)
                 if not CHAOS_MODE or CHAOS_LOADING then return false, 'Requires Chaos.' end
                 if thistype.started then return false, 'In progress.' end

@@ -9,9 +9,11 @@ OnInit.final("ScarabCrawl", function(Require)
     Require('Damage')
     Require('ScarabCombat')
     ScarabCrawl = {}
-    -- Sight must fit the lamp's useful bright core, not its faint outer glow.
-    -- Provisional calibration: native fog uses cells, not a pixel-exact circle.
-    ScarabCrawl.vision = {dark = 192, lamp = 384}
+    -- Reveal the edge of a chamber before reaching the poison boundary.
+    ScarabCrawl.vision = {dark = 256, lamp = 448}
+    local LANTERN_RANGE, PASS_RANGE = 384, 256
+    local BEARER_DAMAGE_TAKEN = 25
+    local BEARER_MULTIPLIER = 1 + BEARER_DAMAGE_TAKEN / 100
     local POLL_PERIOD = .2
     local POISON_INTERVAL = 5 -- Five crawl polls per second.
     local POISON_STEP = 2 -- Percent of max health per stack.
@@ -172,32 +174,66 @@ OnInit.final("ScarabCrawl", function(Require)
         for _, effect in ipairs(slot.effects) do remove_effect(effect) end
         slot.effects = {}
     end
-    local function set_lantern_visual(member, lit)
-        if member.lamp then remove_effect(member.lamp); member.lamp = nil end
-        if member.arrived then
-            BlzSetUnitRealField(member.hero, UNIT_RF_SIGHT_RADIUS,
-                lit and ScarabCrawl.vision.lamp or ScarabCrawl.vision.dark)
-            if lit then member.lamp = AddSpecialEffectTarget(ScarabCrawl.art.lamp, member.hero, 'origin') end
+    local function set_lantern_light(member, lit)
+        if not member.arrived then return end
+        BlzSetUnitRealField(member.hero, UNIT_RF_SIGHT_RADIUS,
+            lit and ScarabCrawl.vision.lamp or ScarabCrawl.vision.dark)
+        if lit and not member.lamp then
+            member.lamp = AddSpecialEffectTarget(ScarabCrawl.art.lamp, member.hero, 'origin')
+        elseif not lit and member.lamp then
+            remove_effect(member.lamp)
+            member.lamp = nil
         end
     end
     local function living_member(pid)
         local member = participants[pid]
         if member and Hero[pid] == member.hero and UnitAlive(member.hero) then return member end
     end
+    local function set_bearer(pid)
+        if run.bearer == pid then return end
+        local previous = participants[run.bearer]
+        if previous then
+            previous.data.dr = previous.data.dr / BEARER_MULTIPLIER
+            if previous.marker then remove_effect(previous.marker) end
+            previous.marker = nil
+            set_lantern_light(previous, false)
+        end
+        run.bearer, run.lantern_lit = pid, pid ~= nil
+        if not pid then return end
+        local member = participants[pid]
+        member.data.dr = member.data.dr * BEARER_MULTIPLIER
+        member.marker = AddSpecialEffectTarget('Abilities\\Spells\\Human\\InnerFire\\InnerFireTarget.mdl',
+            member.hero, 'overhead')
+        set_lantern_light(member, true)
+        message(pid, '|cffffcc00You carry the expedition lantern!|r Keep the party in its light. '
+            .. 'You take ' .. BEARER_DAMAGE_TAKEN .. '% more damage while carrying it.')
+        local name = GetPlayerName(Player(pid - 1))
+        for id in pairs(participants) do
+            if id ~= pid then message(id, '|cffffcc00' .. name .. '|r carries the expedition lantern.') end
+        end
+    end
     local function ensure_bearer()
         if living_member(run.bearer) then return end
-        local previous = participants[run.bearer]
-        if previous then set_lantern_visual(previous, false) end
-        run.bearer = nil
         for pid = 1, PLAYER_CAP do
-            local member = living_member(pid)
-            if member then
-                run.bearer, run.lantern_lit = pid, true
-                set_lantern_visual(member, true)
-                message(pid, 'You carry the expedition lantern. Keep the party in its light.')
+            if living_member(pid) then
+                set_bearer(pid)
                 return
             end
         end
+        set_bearer(nil)
+    end
+    function ScarabCrawl.lanternBearer()
+        return run and run.bearer
+    end
+    function ScarabCrawl.passLantern(pid, target_pid)
+        local member, target = living_member(pid), living_member(target_pid)
+        if not run or run.bearer ~= pid or not member or not member.arrived then return false end
+        if not target or target_pid == pid or not target.arrived or target.slot ~= member.slot
+            or not IsUnitInRange(member.hero, target.hero, PASS_RANGE) then
+            return false, 'Select a nearby living expedition member in this chamber to pass the lantern.'
+        end
+        set_bearer(target_pid)
+        return true
     end
     -- Development control for comparing the same chamber with and without light.
     function ScarabCrawl.setLamp(pid, enabled)
@@ -206,7 +242,7 @@ OnInit.final("ScarabCrawl", function(Require)
         end
         if enabled == nil then enabled = not run.lantern_lit end
         run.lantern_lit = enabled
-        set_lantern_visual(participants[pid], enabled)
+        set_lantern_light(participants[pid], enabled)
         return true, enabled and "Scarab lamp ON." or "Scarab lamp OFF."
     end
     function ScarabCrawl.lanternStatus(pid)
@@ -216,8 +252,10 @@ OnInit.final("ScarabCrawl", function(Require)
             return '|cffff7050Darkness poison: ' .. (member.poison_stacks * POISON_STEP) .. '% max health/sec|r'
         end
         if member.dark_polls > 0 then return '|cffffb86aOutside the lantern light|r' end
-        if run.bearer == pid then return '|cffffcc00You carry the expedition lantern|r' end
-        return 'Within the lantern light'
+        if run.bearer == pid then
+            return '|cffffcc00You carry the lantern|r  (+' .. BEARER_DAMAGE_TAKEN .. '% damage taken)'
+        end
+        return run.bearer and ('Lantern bearer: |cffffcc00' .. GetPlayerName(Player(run.bearer - 1)) .. '|r') or ''
     end
     local function update_darkness(pid, member)
         local bearer = run.lantern_lit and living_member(run.bearer)
@@ -225,7 +263,7 @@ OnInit.final("ScarabCrawl", function(Require)
         if bearer and bearer.arrived and bearer.slot == member.slot then
             local dx = GetUnitX(member.hero) - GetUnitX(bearer.hero)
             local dy = GetUnitY(member.hero) - GetUnitY(bearer.hero)
-            safe = dx * dx + dy * dy <= ScarabCrawl.vision.lamp ^ 2
+            safe = dx * dx + dy * dy <= LANTERN_RANGE ^ 2
         end
         if safe then
             member.dark_polls, member.poison_stacks = 0, 0
@@ -268,10 +306,7 @@ OnInit.final("ScarabCrawl", function(Require)
         member.arrived, member.entering = true, nil
         SetPlayerLightingOverride(pid, 'blacklight.mdx')
         if member.backpack then BlzSetUnitRealField(member.backpack, UNIT_RF_SIGHT_RADIUS, 0) end
-        set_lantern_visual(member, run.lantern_lit and run.bearer == pid)
-        local exits = {}
-        for _, d in ipairs(ScarabLayout.directions) do if slot.layout.portals[d[1]] then exits[#exits + 1] = string.upper(d[1]) end end
-        message(pid, "Scarab chamber " .. slot.room .. " | Exits: " .. table.concat(exits, ", "))
+        set_lantern_light(member, run.lantern_lit and run.bearer == pid)
         run.visited[slot.room] = true
         if slot.room == run.approach and not run.approach_found then
             run.approach_found = true
@@ -362,7 +397,7 @@ OnInit.final("ScarabCrawl", function(Require)
         target.members[pid] = true
         if target.room then move(pid, target, direction) else build(target, run.rooms[room_id]) end
     end
-    function ScarabCrawl.enter(pid, seed, retain_dead)
+    function ScarabCrawl.enter(pid, seed, expedition)
         if area_owner then return false, 'Close the cave-kit preview before entering the crawl.' end
         if restoring then return false, "Scarab pathing is still being restored; try again shortly." end
         if not seed then seed = 1 end
@@ -373,11 +408,6 @@ OnInit.final("ScarabCrawl", function(Require)
         if not prepared then return false, "Clear/flatten the corner first, then use -scarab ready." end
         if not Hero[pid] or not UnitAlive(Hero[pid]) then return false, "A living hero is required." end
         if participants[pid] then return false, "Already exploring the Scarab crawl." end
-        -- Fog is global: warn rather than changing visibility for other players.
-        -- Ambient darkness alone cannot conceal enemies when -vision is active.
-        if not IsFogEnabled() or not IsFogMaskEnabled() then
-            message(pid, '|cffffcc00Fog is disabled: enemies remain visible outside your light. Use -novision to test normal dungeon visibility.|r')
-        end
         if not run then
             run = ScarabLayout.generate(seed or 1)
             run.room_slots, run.slots, run.visited, run.party_size = {}, {}, {}, 1
@@ -394,11 +424,12 @@ OnInit.final("ScarabCrawl", function(Require)
             local active_run = run
             TimerQueue:callPeriodically(POLL_PERIOD, function() return run ~= active_run end, poll)
         end
-        participants[pid] = {x = GetUnitX(Hero[pid]), y = GetUnitY(Hero[pid]), hero = Hero[pid], backpack = Backpack[pid],
-            retain_dead = retain_dead,
+        local hero, backpack = Hero[pid], Backpack[pid]
+        participants[pid] = {x = GetUnitX(hero), y = GetUnitY(hero), hero = hero, backpack = backpack, data = Unit[hero],
+            expedition = expedition,
             dark_polls = 0, poison_stacks = 0,
-            sight = BlzGetUnitRealField(Hero[pid], UNIT_RF_SIGHT_RADIUS),
-            backpack_sight = Backpack[pid] and BlzGetUnitRealField(Backpack[pid], UNIT_RF_SIGHT_RADIUS)}
+            sight = BlzGetUnitRealField(hero, UNIT_RF_SIGHT_RADIUS),
+            backpack_sight = backpack and BlzGetUnitRealField(backpack, UNIT_RF_SIGHT_RADIUS)}
         ensure_bearer()
         update_party_size()
         attach(pid, run.start)
@@ -455,6 +486,11 @@ OnInit.final("ScarabCrawl", function(Require)
         if status ~= '' then
             lines[#lines + 1] = string.format('Lantern bearer: player %s | %s', tostring(run.bearer or 'none'), status)
         end
+        local exits = {}
+        for _, direction in ipairs(ScarabLayout.directions) do
+            if member.slot.layout.portals[direction[1]] then exits[#exits + 1] = string.upper(direction[1]) end
+        end
+        lines[#lines + 1] = 'Chamber ' .. member.slot.room .. ' | Exits: ' .. table.concat(exits, ', ')
         local enemies = {}
         for index, entry in ipairs(member.slot.enemies or {}) do
             if UnitAlive(entry.unit) then
@@ -479,6 +515,7 @@ OnInit.final("ScarabCrawl", function(Require)
         local member = participants[pid]
         if not member then return false end
         local slot = member.slot
+        if run.bearer == pid then set_bearer(nil) end
         participants[pid] = nil
         slot.members[pid] = nil
         if relocate ~= false and Hero[pid] and UnitAlive(Hero[pid]) then
@@ -558,11 +595,11 @@ OnInit.final("ScarabCrawl", function(Require)
                 if not hero or hero ~= member.hero then ScarabCrawl.leave(pid, false)
                 elseif not UnitAlive(hero) then
                     member.dark_polls, member.poison_stacks = 0, 0
-                    if not member.retain_dead then ScarabCrawl.leave(pid, false) end
+                    if not member.expedition then ScarabCrawl.leave(pid, false) end
                 elseif member.arrived then
                     local x, y = GetUnitX(hero), GetUnitY(hero)
                     if not RectContainsCoords(member.slot.rect, x, y) then
-                        ScarabCrawl.leave(pid, false)
+                        if member.expedition then move(pid, member.slot) else ScarabCrawl.leave(pid, false) end
                     else
                         update_darkness(pid, member)
                         if run ~= current then return end

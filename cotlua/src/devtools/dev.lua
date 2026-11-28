@@ -64,10 +64,11 @@
             'Use -lamp on. Damage should stop and the poison should reset. Clean up with -scarab stop.',
         }},
         {key = 'party', title = 'Party split and bearer handoff', steps = {
-            'Use -novision once for the lobby. Have two players use -scarab start 42.',
+            'Use -novision, then start a two-player expedition through the guide (see -scarab test 5).',
+            'Check the bearer marker and +25% damage taken. Select the other hero nearby and click Pass Lantern.',
+            'Check that the marker and penalty transfer. Try passing from across the room or to a nonmember.',
             'Split up in one room, then across a passage. Only the player outside the light takes poison.',
-            'Regroup to clear it. Have the bearer use -scarab leave and check that the other player gets the light.',
-            'Repeat with bearer death on a disposable hero. Use -scarab stop to clean up.',
+            'Regroup to clear the poison. On a disposable hero, check that bearer death passes the lantern automatically.',
         }},
         {key = 'rooms', title = 'Seed, doors, and encounter persistence', steps = {
             'Use -scarab start 42. Walk through a passage, defeat a pack, then leave and revisit the chamber.',
@@ -82,10 +83,11 @@
         }},
         {key = 'expedition', title = 'Full expedition, rewards, and exit', steps = {
             'On a disposable hero, use -enterchaos and wait. Select your hero, then use -lvl 450 and -scarab guide.',
-            'Click Scarab Expedition, choose Scarab Tunnels, and complete the ready check.',
+            'Try attacking Delver Bram. He should take no damage. Select him, choose Scarab Tunnels, and ready up.',
+            'Check that the expedition cannot start until everyone is ready, and has no exit during the run.',
             'Clear the approach and gather the party. Choose Enter Nest, then Challenge Scarab.',
             'Check the flask, milestone and shared drops. Leave a drop behind and check for it at the guide.',
-            'Repeat with full carried slots to check the bound flask at the guide. Try an early Leave and re-entry.',
+            'After victory, use Exit. Repeat with full carried slots to check the bound flask at the guide.',
         }},
     }
     local function show_scarab_checks(player, topic)
@@ -120,7 +122,7 @@
             SetUnitYBounded(backpack, y)
         end
         PanCameraToTimedForPlayer(player, x, dungeon.queue_y, 0.)
-        return 'Select Scarab Expedition and choose Scarab Tunnels.'
+        return 'Select Delver Bram and choose Scarab Tunnels.'
     end
 
     local help_table = {
@@ -555,7 +557,11 @@ modifiers:
             elseif action == "kitstop" then ScarabKitPreview.stop(); text = 'Cave-kit preview stopped; restoring pathing.'
             elseif action == "kitstatus" then text = ScarabKitPreview.status()
             elseif action == "ready" then success, text = ScarabCrawl.setPrepared(true)
-            elseif action == "start" then success, text = ScarabCrawl.enter(pid, seed)
+            elseif action == "start" then
+                success, text = ScarabCrawl.enter(pid, seed)
+                if success and (not IsFogEnabled() or not IsFogMaskEnabled()) then
+                    DisplayTextToPlayer(p, 0., 0., '[Dev] Fog is off. Use -novision to verify tunnel visibility.')
+                end
             elseif action == "leave" then ScarabCrawl.leave(pid); text = "Left the Scarab crawl."
             elseif action == "stop" then ScarabCrawl.stop(); text = "Scarab crawl stopped; restoring pathing."
             elseif action == "status" then text = ScarabCrawl.status()

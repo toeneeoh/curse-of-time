@@ -172,10 +172,10 @@ In a development map, type `-scarab` or `-help scarab` for the checklist. Type
 | Test | What to verify |
 | --- | --- |
 | `1` or `lantern` | Darkness warning, poison ramp, reset when relit. |
-| `2` or `party` | Separation and reunion, followed by bearer departure and death. Requires two players. |
+| `2` or `party` | Separation and reunion, voluntary handoff, bearer penalty, and automatic handoff on death. Requires two players. |
 | `3` or `rooms` | Seed replay, passage travel, and cleared packs staying cleared. |
 | `4` or `boss` | King slam warning and dodge, brood waves and population cap. |
-| `5` or `expedition` | Guide and ready check, nest handoff, rewards, full inventory fallback, and exit and re-entry. |
+| `5` or `expedition` | Guide invulnerability, ready check, nest handoff, rewards, full inventory fallback, and the post-victory exit. |
 
 Use `-scarab tools` for the preview and diagnostic commands. `-scarab guide`
 takes your hero to the guide after the Chaos transition. Run test 5 through the
@@ -227,8 +227,8 @@ suggestions against a repeat of the same route before changing the map.
    the tutorial and first hunt, the transition into Chaos, and waypoint return.
    Run Scarab from the level-450 guide through the ready check, crawl, nest,
    rewards and exit. Split from the lantern until poison ramps, then regroup.
-   Check bearer death and departure, and verify the nest handoff and aborted
-   expedition restore sight and camera. Finish the Eclipse hunt and obtain a
+   Check voluntary handoff and bearer death, and verify that the nest handoff
+   and defeat restore sight and camera. Finish the Eclipse hunt and obtain a
    matching drop or craft. Check that Impossible applies on the next respawn with stronger
    skills. Walk Xallarath's bridge and both platforms, destroy the gates, and
    check that ambush units spawn on the walking surface. Verify full-backpack
