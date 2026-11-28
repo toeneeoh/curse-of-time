@@ -31,7 +31,7 @@ OnInit.final("Socketables", function(Require)
         {'elusion', 'Elusion', ITEM_EVASION, 1, 4, 2},
         {'fortitude', 'Fortitude', ITEM_DAMAGE_RESIST, 1, 4, 2},
         {'warding', 'Warding', ITEM_MAGIC_RESIST, 1, 4, 2},
-        {'sorcery', 'Sorcery', ITEM_SPELL_POWER, 1, 16, 5},
+        {'sorcery', 'Sorcery', ITEM_SPELL_POWER, 1, 8, 3},
         {'reach', 'Reach', ITEM_SPELL_AREA, 1, 8, 3},
         {'continuance', 'Continuance', ITEM_SPELL_DURATION, 1, 8, 3},
         {'precision', 'Precision', ITEM_CRIT_CHANCE, 1, 4, 2},

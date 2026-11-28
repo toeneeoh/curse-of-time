@@ -54,7 +54,7 @@ Working release notes for changes since 1.35/1.35c.
 - Added 22 early-Chaos socket gem properties covering attributes, resources, damage, armor, regeneration, movement, evasion, resistances, spell utility, critical stats, attack speed, gold find and drop chance.
 - The Evil Shopkeeper sells fixed single-stat gems for 50 platinum and 5 crystals each during Chaos. Purchased gems cannot be refined.
 - Chaos enemies can drop gems with one or two rolled properties. Two-property jewels have lower individual stat caps, and high rolls are uncommon. Gems require level 175.
-- Increased attribute and Spell Power gem rolls, and renamed the Agility and Spell Power combination to Spellblade Jewel. Item Details show the actual rolls, including each socket.
+- Increased attribute gem rolls and renamed the Agility and Spell Power combination to Spellblade Jewel. It can roll up to +3,000 Agility and +6% Spell Power. Item Details show the actual rolls, including each socket.
 - The Anvil offers Upgrade Item, Unsocket Gem, and Refine Gem. Basic Chisels are sold by faction shops for 100 Faction Points; Advanced Chisels are sold by the Evil Shopkeeper during Chaos for 100 crystals. Each chisel inserts one gem; Advanced Chisels allow up to three sockets per item.
 - Added Anvil unsocketing for 10 platinum and 5 crystals per gem, shown in a separate currency-icon price row. Both items remain intact, and a free backpack slot is required.
 - Added refinement for dropped socket gems. Choose one property to reroll; that choice stays locked to the gem. Rolls can improve or worsen. Single-stat gems cost 25 platinum and 3 crystals times the attempt number, capped at 250 platinum and 30 crystals. Two-stat jewels cost twice as much.
