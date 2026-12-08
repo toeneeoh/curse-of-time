@@ -488,7 +488,7 @@ OnInit.final("ScarabCrawl", function(Require)
         if starting then
             for _, slot in ipairs(run.slots) do if not slot.room then cover_empty_slot(slot) end end
         end
-        return true, "Explore the tunnels and find the Scarab's approach. Walk into passages to travel between chambers."
+        return true, "Explore the tunnels and find the Scarab King. Walk into passages to travel between chambers."
     end
     function ScarabCrawl.atApproach(pid)
         local member = participants[pid]
